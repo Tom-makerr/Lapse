@@ -201,8 +201,8 @@ il reste en cache.
 
 ## Confidentialité
 
-Rien ne part. Pas de serveur, pas de télémétrie, pas d'appel réseau en dehors des
-polices Google, de PDF.js et de Tesseract, chargés depuis leur CDN, et de
+Rien ne part. Pas de serveur, pas de télémétrie, pas d'appel réseau en dehors de
+PDF.js et de Tesseract, chargés depuis leur CDN, et de
 RappelConso si tu lances la vérification (seules les marques sont envoyées).
 Le détail est dans `confidentialite.html` ; **avant de publier, remplace les
 deux champs entre crochets des mentions légales** par ton nom et une adresse
@@ -226,6 +226,8 @@ sauvegarde complète est là pour partir avec.
 | `serve.py` | Un serveur statique, si `file://` coince. |
 | `icon.svg` | Le favicon : le ticket de caisse qui retombe en L, noir ou blanc selon le thème. |
 | `logo/` | Le logo : le L seul (symbole) et le nom complet, une seule couleur, fond transparent. Le « APSE » est en Playfair Display (licence OFL). |
+| La police | Inter Tight (licence SIL OFL 1.1), rangée dans la page : aucun appel extérieur. |
+| Les logos de marques | Simple Icons (CC0), dans `artifact/page.html` (`BRANDS`). Ils servent seulement à reconnaître une fiche ; chaque marque reste à son propriétaire. |
 | `icon-180.png`, `icon-192.png`, `icon-512.png` | L'icône pleine, pour l'écran d'accueil. |
 | `manifest.webmanifest` | De quoi l'installer sur l'écran d'accueil d'un téléphone. |
 | `artifact/page.html` | La source telle que publiée sur claude.ai, sans l'enveloppe HTML. |
