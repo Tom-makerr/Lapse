@@ -8,26 +8,25 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
 :root{
-  --bg:#F1F2F6; --surface:#FFFFFF; --hair:rgba(60,60,67,.13);
-  --txt:#0B0C0E; --txt-2:#4C5460; --accent:#06708A;
+  --bg:#FFFFFF; --txt:#0A0A0A; --txt-2:#6E7278; --accent:#0A0A0A;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
-  :root{ --bg:#0A0B0D; --surface:#16181C; --hair:rgba(255,255,255,.1); --txt:#F2F4F7; --txt-2:#AEB6C2; --accent:#7ADAEE; color-scheme:dark; }
+  :root{ --bg:#0D0D0E; --txt:#FFFFFF; --txt-2:#A2A5AB; --accent:#FFFFFF; color-scheme:dark; }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:680px;margin:0 auto;padding:max(32px,env(safe-area-inset-top)) 16px 64px}
+main{max-width:680px;margin:0 auto;padding:max(32px,env(safe-area-inset-top)) 22px 64px}
 a{color:var(--accent)}
-.back{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:500;text-decoration:none}
-h1{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:16px 0 4px}
+.back{display:inline-flex;align-items:center;min-height:44px;font-size:16px;font-weight:700;text-decoration:none}
+h1{font-size:36px;line-height:1.04;font-weight:800;letter-spacing:-.042em;margin:16px 0 4px}
 .meta{color:var(--txt-2);font-size:14px;margin:0 0 32px}
-section{background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:20px;margin:0 0 16px}
-h2{font-size:18px;font-weight:600;margin:0 0 8px}
+section{margin:0 0 32px}
+h2{font-size:22px;line-height:1.15;font-weight:800;letter-spacing:-.032em;margin:0 0 8px}
 p,li{color:var(--txt-2);margin:0 0 8px}
 ul{padding-left:20px;margin:0}
 p:last-child,li:last-child{margin-bottom:0}
-strong{color:var(--txt);font-weight:600}
+strong{color:var(--txt);font-weight:700}
 </style>
 </head>
 <body>

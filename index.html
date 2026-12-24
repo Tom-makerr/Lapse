@@ -63,8 +63,8 @@ img{max-width:100%}
   --glass-hair:rgba(255,255,255,.7);
   --shadow-1:0 1px 2px rgba(16,24,40,.05),0 8px 24px -14px rgba(16,24,40,.18);
   --shadow-2:0 2px 8px rgba(16,24,40,.08),0 28px 60px -26px rgba(16,24,40,.34);
-  /* — accent par défaut : cyan — */
-  --accent:#0E9FBF; --accent-ink:#FFFFFF; --accent-txt:#06708A; --accent-wash:rgba(14,159,191,.12);
+  /* — l'accent : le noir, ou le blanc en sombre — */
+  --accent:#161616; --accent-ink:#FFFFFF; --accent-txt:#0A0A0A; --accent-wash:#F1F1F3;
   /* — la tuile du logo — */
   --mark-a:#FFFFFF; --mark-b:#EBEEF4; --mark-edge:rgba(60,60,67,.16);
   --mark-shadow:0 1px 2px rgba(16,24,40,.22);
@@ -77,14 +77,11 @@ img{max-width:100%}
   --ease:cubic-bezier(.22,1,.36,1);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter",system-ui,"Helvetica Neue",Arial,sans-serif;
 }
-/* accents réglables */
-:root[data-accent="blue"]  {--accent:#0A6CF1;--accent-txt:#0057C8;--accent-wash:rgba(10,108,241,.12)}
-:root[data-accent="indigo"]{--accent:#5A55D6;--accent-txt:#4A45BD;--accent-wash:rgba(90,85,214,.12)}
-:root[data-accent="violet"]{--accent:#9540C4;--accent-txt:#7D2DAA;--accent-wash:rgba(149,64,196,.12)}
 
-/* — mode sombre : suit le système, sauf choix manuel — */
+
+/* — mode sombre : suit le téléphone — */
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
+  :root:root{
     --bg:#0A0B0D;
     --surface:#16181C;
     --surface-2:#1D1F25;
@@ -104,43 +101,12 @@ img{max-width:100%}
     --glass-hair:rgba(255,255,255,.12);
     --shadow-1:0 1px 2px rgba(0,0,0,.4),0 10px 28px -16px rgba(0,0,0,.8);
     --shadow-2:0 2px 10px rgba(0,0,0,.5),0 30px 64px -28px rgba(0,0,0,.95);
-    --accent:#5FD0E8; --accent-ink:#04222A; --accent-txt:#7ADAEE; --accent-wash:rgba(95,208,232,.15);
+    --accent:#FFFFFF; --accent-ink:#0A0A0A; --accent-txt:#FFFFFF; --accent-wash:#212124;
     --mark-a:#2A2F3A; --mark-b:#13161C; --mark-edge:rgba(255,255,255,.15);
     --mark-shadow:0 1px 3px rgba(0,0,0,.6);
     color-scheme:dark;
   }
-  :root:not([data-theme="light"])[data-accent="blue"]  {--accent:#4C9BFF;--accent-ink:#04203F;--accent-txt:#7FB8FF;--accent-wash:rgba(76,155,255,.16)}
-  :root:not([data-theme="light"])[data-accent="indigo"]{--accent:#8E8AF5;--accent-ink:#13113A;--accent-txt:#A9A6F8;--accent-wash:rgba(142,138,245,.16)}
-  :root:not([data-theme="light"])[data-accent="violet"]{--accent:#C78BEC;--accent-ink:#2B0F3B;--accent-txt:#D4A6F2;--accent-wash:rgba(199,139,236,.16)}
 }
-:root[data-theme="dark"]{
-  --bg:#0A0B0D;
-  --surface:#16181C;
-  --surface-2:#1D1F25;
-  --surface-3:#262932;
-  --hair:rgba(255,255,255,.1);
-  --hair-2:rgba(255,255,255,.17);
-  --txt:#F2F4F7;
-  --txt-2:#AEB6C2;
-  --txt-3:#949CA7;
-  --red:#FF6F5F;    --red-wash:rgba(255,111,95,.14);
-  --orange:#F0A33C; --orange-wash:rgba(240,163,60,.14);
-  --green:#4FD99B;  --green-wash:rgba(79,217,155,.13);
-  --on-solid:#0B0C0E;
-  --glass:rgba(26,28,33,.34);
-  --glass-sheet:rgba(22,24,28,.94);
-  --glass-2:rgba(26,28,33,.24);
-  --glass-hair:rgba(255,255,255,.12);
-  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 10px 28px -16px rgba(0,0,0,.8);
-  --shadow-2:0 2px 10px rgba(0,0,0,.5),0 30px 64px -28px rgba(0,0,0,.95);
-  --accent:#5FD0E8; --accent-ink:#04222A; --accent-txt:#7ADAEE; --accent-wash:rgba(95,208,232,.15);
-  --mark-a:#2A2F3A; --mark-b:#13161C; --mark-edge:rgba(255,255,255,.15);
-  --mark-shadow:0 1px 3px rgba(0,0,0,.6);
-  color-scheme:dark;
-}
-:root[data-theme="dark"][data-accent="blue"]  {--accent:#4C9BFF;--accent-ink:#04203F;--accent-txt:#7FB8FF;--accent-wash:rgba(76,155,255,.16)}
-:root[data-theme="dark"][data-accent="indigo"]{--accent:#8E8AF5;--accent-ink:#13113A;--accent-txt:#A9A6F8;--accent-wash:rgba(142,138,245,.16)}
-:root[data-theme="dark"][data-accent="violet"]{--accent:#C78BEC;--accent-ink:#2B0F3B;--accent-txt:#D4A6F2;--accent-wash:rgba(199,139,236,.16)}
 
 *{box-sizing:border-box}
 html,body{min-height:100%}
@@ -164,51 +130,16 @@ a{color:var(--accent-txt)}
 .press{transition:transform .14s var(--ease)}
 .press:active{transform:scale(.97)}
 
-/* Le fond coloré, seulement en verre : il donne au flou quelque chose à
-   flouter. Il ne bouge pas. */
-.aura{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
-:root[data-glass="1"][data-aura="1"] .aura{display:block}
-.aura i{position:absolute;display:block;border-radius:50%;filter:blur(70px);opacity:.5}
-.aura i:nth-child(1){width:52vmax;height:52vmax;left:-14vmax;top:-18vmax;background:var(--accent);opacity:.38}
-.aura i:nth-child(2){width:44vmax;height:44vmax;right:-16vmax;top:6vmax;background:#8A7CF0;opacity:.24}
-.aura i:nth-child(3){width:40vmax;height:40vmax;left:18vmax;bottom:-20vmax;background:#49C8A0;opacity:.2}
-/* En sombre, le fond est noir : la même tache y pèse beaucoup plus lourd dans
-   le calcul de contraste. On l'atténue plutôt que d'éclaircir les gris, ce qui
-   écraserait la hiérarchie du texte. */
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .aura i:nth-child(1){opacity:.22}
-  :root:not([data-theme="light"]) .aura i:nth-child(2){opacity:.16}
-  :root:not([data-theme="light"]) .aura i:nth-child(3){opacity:.14}
-}
-:root[data-theme="dark"] .aura i:nth-child(1){opacity:.22}
-:root[data-theme="dark"] .aura i:nth-child(2){opacity:.16}
-:root[data-theme="dark"] .aura i:nth-child(3){opacity:.14}
-
 /* La pastille aux initiales. */
-:root{--ava:#0E9FBF;--ava-ink:#FFF}
-:root[data-accent="blue"]{--ava:#0A6CF1}:root[data-accent="indigo"]{--ava:#5A55D6}:root[data-accent="violet"]{--ava:#9540C4}
-:root[data-accent="mono"]{--ava:#161616}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-accent="mono"]{--ava:#FFF;--ava-ink:#0A0A0A}}
-:root[data-theme="dark"][data-accent="mono"]{--ava:#FFF;--ava-ink:#0A0A0A}
+:root{--ava:#161616;--ava-ink:#FFF}
+@media (prefers-color-scheme:dark){:root:root{--ava:#FFF;--ava-ink:#0A0A0A}}
 
 /* surfaces */
 .card{
   background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-lg);
   box-shadow:var(--shadow-1);
 }
-:root[data-glass="1"] .card,
-:root[data-glass="1"] .bar{
-  background:var(--glass);border-color:var(--glass-hair);
-  backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-}
-:root[data-glass="1"] .card{box-shadow:var(--shadow-1),inset 0 1px 0 rgba(255,255,255,.22)}
-@media (prefers-reduced-transparency:reduce){
-  .aura{display:none!important}
-  :root[data-glass="1"] .card,:root[data-glass="1"] .bar{
-    background:var(--surface);border-color:var(--hair);backdrop-filter:none;-webkit-backdrop-filter:none;
-  }
-}
+
 
 /* ------------------------------------------------------------- shell */
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30}
@@ -376,10 +307,6 @@ a{color:var(--accent-txt)}
   background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-md);box-shadow:var(--shadow-1);
   transition:border-color .18s var(--ease),transform .14s var(--ease);
 }
-:root[data-glass="1"] .ti,:root[data-glass="1"] .hero,:root[data-glass="1"] .hz{
-  backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-}
 .ti .dotw{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
 .ti .tx{flex:1;min-width:0}
 .ti .tx b{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -445,8 +372,6 @@ a{color:var(--accent-txt)}
   box-shadow:var(--shadow-1);min-height:72px;touch-action:pan-y;
   transition:transform .28s var(--ease),border-color .18s var(--ease);
 }
-:root[data-glass="1"] .c{background:var(--glass);border-color:var(--glass-hair);
-  backdrop-filter:blur(var(--blur)) saturate(var(--sat));-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
 .c.arch{opacity:.55}
 .c .thumb{
   width:48px;height:48px;border-radius:12px;flex:0 0 auto;overflow:hidden;background:var(--surface-3);
@@ -546,19 +471,8 @@ a{color:var(--accent-txt)}
   color:var(--txt);font-size:16px;font-weight:500;transition:background .16s var(--ease)}
 .stepper button:hover{background:var(--surface)}
 .stepper b{min-width:44px;text-align:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.swatches{display:flex;gap:12px;flex:0 0 auto}
-.swatch{width:32px;height:32px;border-radius:50%;border:2px solid transparent;position:relative;
-  transition:transform .14s var(--spring)}
-.swatch:active{transform:scale(.97)}
-.sw-mono{background:linear-gradient(135deg,#111 50%,#FFF 50%) border-box;border:1px solid var(--hair-2);color:var(--txt)}
 .srow[hidden]{display:none}
-.swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px currentColor}
-/* 32 px à l'œil, 44 au doigt. L'écart de 12 px entre deux pastilles suffit
-   pour que les zones élargies ne se chevauchent pas. */
-.swatch::after{
-  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:44px;height:44px;border-radius:50%;
-}
+
 .choice{display:flex;gap:4px;background:var(--surface-3);border-radius:12px;padding:4px;flex:0 0 auto}
 .choice button{font-size:14px;font-weight:500;padding:4px 12px;border-radius:8px;color:var(--txt-2);
   min-height:40px;transition:background-color .18s var(--ease),color .18s var(--ease)}
@@ -590,13 +504,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 }
 @media (min-width:700px){.sh{border-radius:var(--r-xl)}}
 @keyframes shUp{from{transform:translateY(34px);opacity:.6}to{transform:none;opacity:1}}
-:root[data-glass="1"] .sh{
-  background:var(--glass-sheet);border-color:var(--glass-hair);
-  backdrop-filter:blur(40px) saturate(var(--sat));-webkit-backdrop-filter:blur(40px) saturate(var(--sat));
-}
-@media (prefers-reduced-transparency:reduce){
-  :root[data-glass="1"] .sh{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
-}
+
 .sh-grab{width:36px;height:4px;border-radius:999px;background:var(--hair-2);margin:8px auto 0;flex:0 0 auto}
 .sh-head{display:flex;align-items:center;gap:10px;padding:12px 16px;flex:0 0 auto}
 .sh-head h2{flex:1;min-width:0;font-size:20px;font-weight:600;letter-spacing:-.02em}
@@ -794,11 +702,7 @@ label.f .hint{font-size:12px;color:var(--txt-3);line-height:1.4}
 :root[data-calm="1"] *{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
-/* ------------------------------------------------- le verre des panneaux
-   Les cases du tableau de bord portaient un fond opaque : en mode Liquid
-   Glass elles floutaient un arrière-plan qu'on ne voyait pas. Elles sont
-   maintenant vraiment translucides, teintées de leur propre couleur, avec
-   un liseré clair sur l'arête haute — ce qui donne l'épaisseur du verre. */
+/* ------------------------------------------------- les panneaux */
 
 .kpi, .chartbox, .sc-item{
   border-radius:20px;
@@ -815,28 +719,6 @@ label.f .hint{font-size:12px;color:var(--txt-3);line-height:1.4}
 .kpi.t-accent{ background:var(--accent-wash); border-color:transparent }
 .kpi.t-orange{ background:var(--orange-wash); border-color:transparent }
 
-:root[data-glass="1"] .kpi,
-:root[data-glass="1"] .chartbox,
-:root[data-glass="1"] .sc-item,
-:root[data-glass="1"] .cta-alt{
-  background:var(--glass);
-  border-color:var(--glass-hair);
-  backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-  box-shadow:0 1px 2px rgba(16,24,40,.05), 0 20px 42px -24px rgba(16,24,40,.42),
-             inset 0 1px 0 var(--glass-hair);
-}
-/* Sous le verre, le lavis se pose par-dessus le flou au lieu de le remplacer. */
-:root[data-glass="1"] .kpi.t-green{
-  background:linear-gradient(var(--green-wash),var(--green-wash)),var(--glass-2);
-}
-:root[data-glass="1"] .kpi.t-accent{
-  background:linear-gradient(var(--accent-wash),var(--accent-wash)),var(--glass-2);
-}
-:root[data-glass="1"] .kpi.t-orange{
-  background:linear-gradient(var(--orange-wash),var(--orange-wash)),var(--glass-2);
-}
-
 /* La pastille d'état gagne son point, comme « Holds » ou « Up to date ». */
 .chip::before{
   content:"";width:6px;height:6px;border-radius:50%;background:currentColor;
@@ -844,85 +726,8 @@ label.f .hint{font-size:12px;color:var(--txt-3);line-height:1.4}
 }
 .chip-flat::before{ opacity:.55 }
 
-
-@media (prefers-reduced-transparency:reduce){
-  :root[data-glass="1"] .kpi,
-  :root[data-glass="1"] .chartbox,
-  :root[data-glass="1"] .sc-item,
-  :root[data-glass="1"] .cta-alt{
-    background:var(--surface);border-color:var(--hair);
-    backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--shadow-1);
-  }
-  :root[data-glass="1"] .kpi.t-green{ background:var(--green-wash) }
-  :root[data-glass="1"] .kpi.t-accent{ background:var(--accent-wash) }
-  :root[data-glass="1"] .kpi.t-orange{ background:var(--orange-wash) }
-}
-
-/* ---------------------------------------- le verre, partout ailleurs
-   Même traitement que les panneaux du tableau de bord : translucidité
-   réelle, liseré clair sur l'arête haute, ombre basse et diffuse. Le
-   bandeau d'accueil garde son lavis d'urgence, posé par-dessus le flou. */
-
 .c, .ti{ border-radius:16px }
 .hero{ border-radius:20px }
-
-:root[data-glass="1"] .c,
-:root[data-glass="1"] .ti,
-:root[data-glass="1"] .hero,
-:root[data-glass="1"] .seg,
-:root[data-glass="1"] .pill-btn{
-  background:var(--glass);
-  border-color:var(--glass-hair);
-  backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-}
-:root[data-glass="1"] .c,
-:root[data-glass="1"] .ti,
-:root[data-glass="1"] .hero{
-  box-shadow:0 1px 2px rgba(16,24,40,.05), 0 18px 38px -24px rgba(16,24,40,.4),
-             inset 0 1px 0 var(--glass-hair);
-}
-
-/* Le bandeau : son lavis se pose sur le flou au lieu de le masquer. */
-:root[data-glass="1"] .hero.t-red{
-  background:linear-gradient(var(--red-wash),var(--red-wash)),var(--glass-2);
-}
-:root[data-glass="1"] .hero.t-orange{
-  background:linear-gradient(var(--orange-wash),var(--orange-wash)),var(--glass-2);
-}
-:root[data-glass="1"] .hero.t-green{
-  background:linear-gradient(var(--green-wash),var(--green-wash)),var(--glass-2);
-}
-
-/* Les feuilles gagnent l'arête claire et l'ombre basse. */
-:root[data-glass="1"] .sh{
-  box-shadow:0 -1px 0 var(--glass-hair) inset, 0 -24px 60px -30px rgba(16,24,40,.5),
-             inset 0 1px 0 var(--glass-hair);
-}
-
-/* Le contenu dense d'une feuille reste sur un fond plein : une liste de
-   chiffres par-dessus un arrière-plan flouté se lit mal. */
-:root[data-glass="1"] .kv,
-:root[data-glass="1"] .doc,
-:root[data-glass="1"] label.f input,
-:root[data-glass="1"] label.f select,
-:root[data-glass="1"] label.f textarea{
-  background:var(--surface-2);
-}
-
-@media (prefers-reduced-transparency:reduce){
-  :root[data-glass="1"] .c,
-  :root[data-glass="1"] .ti,
-  :root[data-glass="1"] .hero,
-  :root[data-glass="1"] .seg,
-  :root[data-glass="1"] .pill-btn{
-    background:var(--surface);border-color:var(--hair);
-    backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--shadow-1);
-  }
-  :root[data-glass="1"] .hero.t-red{ background:var(--red-wash) }
-  :root[data-glass="1"] .hero.t-orange{ background:var(--orange-wash) }
-  :root[data-glass="1"] .hero.t-green{ background:var(--green-wash) }
-}
 
 /* ------------------------------------------------- forme et mouvement
    Inspiré des tableaux de travail éditoriaux : une tranche de couleur sur
@@ -984,10 +789,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
 /* Sous le pointeur, la bordure monte d'un cran ; sous le doigt, la carte
    s'enfonce. Rien ne se soulève. */
 @media (hover:hover){
-  .c:hover,.sc-item:hover,.kpi:hover,.chartbox:hover,.ti:hover,
-  :root[data-glass="1"] .c:hover,:root[data-glass="1"] .sc-item:hover,
-  :root[data-glass="1"] .kpi:hover,:root[data-glass="1"] .chartbox:hover,
-  :root[data-glass="1"] .ti:hover{ border-color:var(--hair-2) }
+  .c:hover,.sc-item:hover,.kpi:hover,.chartbox:hover,.ti:hover{ border-color:var(--hair-2) }
 }
 .c,.sc-item,.kpi,.chartbox{ transition:transform .2s var(--ease), border-color .18s var(--ease) }
 
@@ -1042,7 +844,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
    Composition empruntée aux tableaux de bord financiers : un appel à
    l'action en tête, un grand panneau qui réunit les chiffres et la courbe,
    puis une bande d'échéances qui défile. Les couleurs, elles, restent celles
-   de Lapse — clair, sombre et verre compris. */
+   de Lapse, en clair comme en sombre. */
 
 /* L'appel à l'action : c'est à ça que sert l'application. */
 .cta{
@@ -1059,9 +861,8 @@ button, [role="button"], label.mi, label.pick, label.cta{
   display:inline-flex;align-items:center;justify-content:center;
   background:rgba(255,255,255,.2);color:var(--accent-ink);
 }
-:root[data-theme="dark"] .cta-ico,
-:root:not([data-theme="light"]) .cta-ico{background:rgba(0,0,0,.16)}
-@media (prefers-color-scheme:light){ :root:not([data-theme="dark"]) .cta-ico{background:rgba(255,255,255,.2)} }
+:root:root .cta-ico{background:rgba(0,0,0,.16)}
+@media (prefers-color-scheme:light){ :root:root .cta-ico{background:rgba(255,255,255,.2)} }
 .cta-txt{flex:1;min-width:0}
 .cta-txt b{display:block;font-size:18px;font-weight:600}
 .cta-txt small{display:block;font-size:13px;margin-top:2px;opacity:.86;line-height:1.35}
@@ -1157,10 +958,6 @@ button, [role="button"], label.mi, label.pick, label.cta{
 .chartbox{
   border-radius:var(--r-lg);padding:16px 16px 12px;display:flex;flex-direction:column;gap:2px;
   background:var(--surface);border:1px solid var(--hair);box-shadow:var(--shadow-1);min-height:208px;
-}
-:root[data-glass="1"] .chartbox,:root[data-glass="1"] .kpi{
-  backdrop-filter:blur(var(--blur)) saturate(var(--sat));
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));
 }
 .chart-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .chart-top u{text-decoration:none;font-size:13px;color:var(--txt-2);font-weight:500;width:100%}
@@ -1627,16 +1424,14 @@ button, [role="button"], label.mi, label.pick, label.cta{
 .inv-head b{font-weight:500;color:var(--txt)}
 .inv-head span{font-variant-numeric:tabular-nums}
 .lst{border-radius:var(--r-lg);overflow:hidden;background:var(--surface);border:1px solid var(--hair)}
-:root[data-glass="1"] .lst{background:var(--glass);border-color:var(--glass-hair);
-  backdrop-filter:blur(var(--blur)) saturate(var(--sat));-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
-@media (prefers-reduced-transparency:reduce){:root[data-glass="1"] .lst{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
 .lst .swipe{border-radius:0;background:transparent;overflow:hidden}
 .lst .swipe + .swipe::after{content:"";position:absolute;left:68px;right:0;top:0;border-top:1px solid var(--hair);z-index:2;pointer-events:none}
-:root .lst .c,:root[data-glass="1"] .lst .c{
+:root .lst .c{
   background:transparent;border:0;box-shadow:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;
   min-height:68px;padding:12px 16px;gap:12px;align-items:center}
 .lst .c::before{display:none}
-@media (hover:hover){:root .lst .c:hover,:root[data-glass="1"] .lst .c:hover{background:var(--hair);transform:none}}
+@media (hover:hover){:root .lst .c:hover{background:var(--hair);transform:none}}
 .lst .c:active{transform:none;background:var(--hair)}
 .lst .c .thumb{width:40px;height:40px;border-radius:50%;background:var(--surface-3);color:var(--txt-2)}
 .lst .c .thumb svg{width:18px;height:18px}
@@ -1733,9 +1528,8 @@ button, [role="button"], label.mi, label.pick, label.cta{
 .bal-c .dot{fill:var(--accent);stroke:var(--surface);stroke-width:3}
 .duo{display:grid;grid-template-columns:1fr;gap:12px}
 .add2{display:none}
-:root:not([data-glass="1"]) .duo{grid-template-columns:1fr 1fr}
+.duo{grid-template-columns:1fr 1fr}
 .fam,.opt{display:flex;align-items:center;gap:18px;width:100%;min-height:66px;padding:10px 0;text-align:left;cursor:pointer}
-:root[data-glass="1"] .fam,:root[data-glass="1"] .opt{padding:10px 16px;gap:14px}
 .fam > span:nth-child(2),.opt > span:nth-child(2){flex:1;min-width:0}
 .fam .nm,.opt .nm{display:block;font-size:16px;font-weight:500}
 .fam small,.opt small{display:block;font-size:13px;color:var(--txt-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1757,12 +1551,12 @@ button, [role="button"], label.mi, label.pick, label.cta{
 .tk-t svg{height:38px;width:38px;margin:-3px 0 0 -8px;fill:currentColor}
 .tk-b small{display:block;font-size:15px;font-weight:600;opacity:.92}
 .tk-b b{display:block;font-size:27px;line-height:1.1;font-weight:800;letter-spacing:-.035em}
+
 </style>
 <style id="nb">
 /* ======================================================= noir et blanc
-   Le style par défaut : fond blanc uni, caractères très gras, étiquettes
-   grises, listes sans filet, boutons noirs. Cette feuille se coupe d'un bloc
-   quand on choisit le style dégradé dans les Réglages (voir render()). */
+   Le style de l'app, en clair et en sombre : fond uni, caractères très gras, étiquettes
+   grises, listes sans filet, boutons noirs. */
 :root{
   --bg:#FFF; --surface:#FFF; --surface-2:#F5F5F6; --surface-3:#F1F1F3;
   --hair:rgba(0,0,0,.07); --hair-2:rgba(0,0,0,.16);
@@ -1772,38 +1566,20 @@ button, [role="button"], label.mi, label.pick, label.cta{
   --shadow-1:none; --shadow-2:0 -20px 60px -20px rgba(0,0,0,.18);
   --lift:0 12px 22px -10px rgba(0,0,0,.42); --later:#C6C9CE;
   --gl:rgba(255,255,255,.62);--gl-f:blur(22px) saturate(190%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1.500px 1px rgba(255,255,255,.95),0 0 0 .5px rgba(0,0,0,.13);--gl-s:0 14px 34px -14px rgba(10,20,40,.30),0 2px 6px rgba(10,20,40,.05);--lens:rgba(10,20,40,.075);--tab:#63676E;--gl-n:rgba(255,255,255,.76);--next:rgba(10,20,40,.24);
-  --r-xl:34px; --r-lg:26px; --r-md:20px; --r-sm:16px; --brand:#0B87A3;
+  --r-xl:34px; --r-lg:26px; --r-md:20px; --r-sm:16px; --brand:#0A0A0A;
 }
-:root[data-accent="mono"]{--brand:#0A0A0A}:root[data-accent="blue"]{--brand:#0A63DC}:root[data-accent="indigo"]{--brand:#5A55D6}:root[data-accent="violet"]{--brand:#8F3CBD}
 :root:root:root:root{--accent:#161616;--accent-ink:#FFF;--accent-txt:#0A0A0A;--accent-wash:#F1F1F3}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
+  :root:root{
     --bg:#0D0D0E; --surface:#171718; --surface-2:#1A1A1C; --surface-3:#212124;
     --hair:rgba(255,255,255,.09); --hair-2:rgba(255,255,255,.2);
     --txt:#FFF; --txt-2:#A2A5AB; --txt-3:#93969C;
     --red:#FF7065; --red-wash:#331716; --orange:#F0A33C; --orange-wash:#2E2110;
     --green:#4FD18B; --green-wash:#10281B; --glass:var(--bg); --glass-hair:transparent;
-    --shadow-1:none; --shadow-2:0 -20px 60px -20px #000; --lift:none; --later:#4A4B50; --gl:rgba(34,35,39,.58);--gl-f:blur(22px) saturate(180%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1.500px 1px rgba(255,255,255,.17),0 0 0 .5px rgba(0,0,0,.6);--gl-s:0 16px 36px -14px rgba(0,0,0,.8);--lens:rgba(255,255,255,.13);--tab:#A4A7AD;--gl-n:rgba(34,35,39,.74);--next:rgba(255,255,255,.3); --brand:#3FBDD8;
+    --shadow-1:none; --shadow-2:0 -20px 60px -20px #000; --lift:none; --later:#4A4B50; --gl:rgba(34,35,39,.58);--gl-f:blur(22px) saturate(180%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1.500px 1px rgba(255,255,255,.17),0 0 0 .5px rgba(0,0,0,.6);--gl-s:0 16px 36px -14px rgba(0,0,0,.8);--lens:rgba(255,255,255,.13);--tab:#A4A7AD;--gl-n:rgba(34,35,39,.74);--next:rgba(255,255,255,.3); --brand:#FFF;
   }
-  :root:not([data-theme="light"])[data-accent="mono"]{--brand:#FFF}
-  :root:not([data-theme="light"])[data-accent="blue"]{--brand:#5B9DFF}
-  :root:not([data-theme="light"])[data-accent="indigo"]{--brand:#918DFF}
-  :root:not([data-theme="light"])[data-accent="violet"]{--brand:#C583EC}
-  :root:root:root:root:not([data-theme="light"]){--accent:#FFF;--accent-ink:#0A0A0A;--accent-txt:#FFF;--accent-wash:#212124}
+  :root:root:root:root:root{--accent:#FFF;--accent-ink:#0A0A0A;--accent-txt:#FFF;--accent-wash:#212124}
 }
-:root[data-theme="dark"]{
-  --bg:#0D0D0E; --surface:#171718; --surface-2:#1A1A1C; --surface-3:#212124;
-  --hair:rgba(255,255,255,.09); --hair-2:rgba(255,255,255,.2);
-  --txt:#FFF; --txt-2:#A2A5AB; --txt-3:#93969C;
-  --red:#FF7065; --red-wash:#331716; --orange:#F0A33C; --orange-wash:#2E2110;
-  --green:#4FD18B; --green-wash:#10281B; --glass:var(--bg); --glass-hair:transparent;
-  --shadow-1:none; --shadow-2:0 -20px 60px -20px #000; --lift:none; --later:#4A4B50; --gl:rgba(34,35,39,.58);--gl-f:blur(22px) saturate(180%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1.500px 1px rgba(255,255,255,.17),0 0 0 .5px rgba(0,0,0,.6);--gl-s:0 16px 36px -14px rgba(0,0,0,.8);--lens:rgba(255,255,255,.13);--tab:#A4A7AD;--gl-n:rgba(34,35,39,.74);--next:rgba(255,255,255,.3); --brand:#3FBDD8;
-}
-:root[data-theme="dark"][data-accent="mono"]{--brand:#FFF}
-:root[data-theme="dark"][data-accent="blue"]{--brand:#5B9DFF}
-:root[data-theme="dark"][data-accent="indigo"]{--brand:#918DFF}
-:root[data-theme="dark"][data-accent="violet"]{--brand:#C583EC}
-:root:root:root:root[data-theme="dark"]{--accent:#FFF;--accent-ink:#0A0A0A;--accent-txt:#FFF;--accent-wash:#212124}
 
 body{font-weight:500;letter-spacing:-.011em}
 h1,h2,h3,h4{font-weight:800;letter-spacing:-.03em}
@@ -1892,14 +1668,7 @@ h1,h2,h3,h4{font-weight:800;letter-spacing:-.03em}
 .nudge .tx b{font-size:16px;font-weight:700;letter-spacing:-.02em}.nudge .tx span{font-size:14px}
 .nudge .tx{flex:1 1 170px}.nudge .b-sm{background:var(--bg)}
 
-/* ----------------------------------------------- l'accueil, en verre
-   Fond uni par défaut, blanc ou noir. Une couleur choisie dans les Réglages
-   pose son dégradé derrière les panneaux de verre, et sur l'accueil seulement. Le chiffre, la courbe et les listes gardent
-   l'aplomb du noir et blanc. */
-:root[data-view="home"][data-aura="1"] .aura{display:block}
-.aura i:nth-child(1){background:var(--brand);opacity:.34}
-.aura i:nth-child(2){background:color-mix(in srgb,var(--brand) 55%,#8A7CF0);opacity:.22}
-.aura i:nth-child(3){background:color-mix(in srgb,var(--brand) 65%,#49C8A0);opacity:.16}
+/* ---- l'accueil : des panneaux de verre sur un fond uni, blanc ou noir ---- */
 :root[data-view="home"] body::before{background:transparent}
 :root[data-view="home"] .topbar{top:0;padding-top:env(safe-area-inset-top,0px)}
 :root[data-view="home"] .topbar::before{content:"";position:absolute;inset:0 0 -18px;pointer-events:none;
@@ -1911,7 +1680,6 @@ h1,h2,h3,h4{font-weight:800;letter-spacing:-.03em}
 :root[data-view="home"] .search{box-shadow:var(--gl-e)}
 :root[data-view="home"] .search:focus-within{box-shadow:0 0 0 2px var(--txt)}
 #viewHome .hero{border-radius:30px}
-:root[data-aura="1"] #viewHome .hero.t-red{background:linear-gradient(105deg,color-mix(in srgb,var(--red) 11%,transparent),transparent 70%),var(--gl)!important}
 #viewHome .quick,#viewHome .nudge .b-sm{background:var(--lens)}
 #viewHome .hero .b2{background:var(--gl);box-shadow:var(--gl-e)}
 #viewHome .ti{gap:14px}#viewHome .fam,#viewHome .lst .c{gap:14px}
@@ -2074,9 +1842,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   .topbar .icon-btn{margin-left:auto}
 }
 @media (min-width:700px){.sh{border-radius:var(--r-xl)}.intro-page{padding-inline:max(38px,calc(50% - 280px))}}
-</style>
 
-<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+</style>
 
 <header class="topbar">
   <div class="bar">
@@ -2191,37 +1958,12 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       <div class="group">
         <span class="gt">Apparence</span>
         <div class="card rows-card">
-          <div class="srow">
-            <div class="lab"><p>Thème</p></div>
-            <div class="choice" id="themeChoice">
-              <button type="button" data-theme="auto" aria-pressed="true">Auto</button>
-              <button type="button" data-theme="light" aria-pressed="false">Clair</button>
-              <button type="button" data-theme="dark" aria-pressed="false">Sombre</button>
-            </div>
-          </div>
-          <div class="srow">
-            <div class="lab"><p>Couleur</p><small id="accentName">Noir et blanc</small></div>
-            <div class="swatches" id="swatches">
-              <button class="swatch sw-mono" type="button" data-accent="mono" aria-pressed="true" aria-label="Noir et blanc"></button>
-              <button class="swatch" type="button" data-accent="cyan" aria-pressed="false" aria-label="Cyan" style="background:#0E9FBF;color:#0E9FBF"></button>
-              <button class="swatch" type="button" data-accent="blue" aria-pressed="false" aria-label="Bleu" style="background:#0A6CF1;color:#0A6CF1"></button>
-              <button class="swatch" type="button" data-accent="indigo" aria-pressed="false" aria-label="Indigo" style="background:#5A55D6;color:#5A55D6"></button>
-              <button class="swatch" type="button" data-accent="violet" aria-pressed="false" aria-label="Violet" style="background:#9540C4;color:#9540C4"></button>
-            </div>
-          </div>
-          <label class="srow" id="rowAura" hidden>
-            <div class="lab"><p>Fond dégradé</p><small>Ta couleur derrière l'accueil. Coupé, le fond reste blanc ou noir selon le thème</small></div>
-            <input class="toggle" type="checkbox" id="setAura">
-          </label>
-          <label class="srow" id="rowGlass" hidden>
-            <div class="lab"><p>Ancien style</p><small>Boutons et panneaux dans ta couleur, sur toutes les pages</small></div>
-            <input class="toggle" type="checkbox" id="setGlass">
-          </label>
           <label class="srow">
             <div class="lab"><p>Réduire les animations</p></div>
             <input class="toggle" type="checkbox" id="setCalm">
           </label>
         </div>
+        <p class="note" style="padding:8px 16px 0">Clair ou sombre : Lapse suit le réglage de ton téléphone.</p>
       </div>
 
       <div class="group">
@@ -2892,15 +2634,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   var STATUS = { passe: "Dépassé", urgent: "À traiter", proche: "Bientôt", ok: "À jour", inconnu: "Incomplet", garde: "Conservé" };
   var CATS = { cosmetique:"Cosmétique", solaire:"Protection solaire", medicament:"Médicament", maquillage:"Maquillage", menager:"Entretien ménager" };
 
-  var ACCENTS = { mono: "Noir et blanc", cyan: "Cyan", blue: "Bleu", indigo: "Indigo", violet: "Violet" };
   var prefs = {
     lead: { garantie: 30, abonnement: 7, peremption: 30, entretien: 14, fin: 60 },
     defaultWarranty: "24",
     showArchived: false,
     calm: false,
-    glass: false, aura: true, look: 3,
-    theme: "auto",
-    accent: "mono",
     seenIntro: false,
     lastBackup: "", backupSnooze: "",
     notify: true, notifyChosen: false,
@@ -5068,15 +4806,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   function render(){
     document.documentElement.dataset.view = state.view;
     document.documentElement.dataset.calm = prefs.calm ? "1" : "";
-    // Sans couleur choisie, ni fond dégradé ni ancien style : tout est noir ou blanc.
-    var tinted = prefs.accent !== "mono", old = tinted && prefs.glass;
-    document.documentElement.dataset.glass = old ? "1" : "";
-    document.documentElement.dataset.aura = tinted && prefs.aura ? "1" : "";
-    // Le noir et blanc est une feuille à part : on la coupe pour l'ancien style.
-    el("nb").media = old ? "not all" : "all";
-    document.documentElement.dataset.accent = prefs.accent;
-    if (prefs.theme === "auto") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.dataset.theme = prefs.theme;
+    // Un thème posé par une ancienne version ne compte plus : on suit le téléphone.
+    document.documentElement.removeAttribute("data-theme");
     paintFavicon();
     paintAvatar();
     renderHome();
@@ -6599,15 +6330,13 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         leadGarantie: prefs.lead.garantie, leadAbonnement: prefs.lead.abonnement,
         leadPeremption: prefs.lead.peremption, leadEntretien: prefs.lead.entretien, leadFin: prefs.lead.fin,
         defaultWarranty: prefs.defaultWarranty, showArchived: !!prefs.showArchived,
-        calm: !!prefs.calm, glass: !!prefs.glass, aura: !!prefs.aura, look: 3, theme: prefs.theme,
-        accent: prefs.accent, seenIntro: !!prefs.seenIntro,
+        calm: !!prefs.calm, seenIntro: !!prefs.seenIntro,
         lastBackup: prefs.lastBackup || "", backupSnooze: prefs.backupSnooze || "",
         notify: !!prefs.notify, notifyChosen: !!prefs.notifyChosen, recallAuto: !!prefs.recallAuto, recallAt: prefs.recallAt || ""
       }).catch(function(){ if (!silent) toast("Réglage gardé pour cette visite seulement"); });
     }, 400);
   }
-  /* Le favicon prend la couleur du logo : l'accent choisi, dans sa nuance
-     pour le thème en cours. */
+  /* Le favicon prend la couleur du logo : noir en clair, blanc en sombre. */
   var FAVICON_L = document.querySelector("svg.s-logo");
   function paintFavicon(){
     try {
@@ -6658,14 +6387,6 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (s.defaultWarranty) prefs.defaultWarranty = String(s.defaultWarranty);
     prefs.showArchived = !!s.showArchived;
     prefs.calm = !!s.calm;
-    // Le noir et blanc est devenu le style par défaut : l'ancien réglage, posé
-    // d'office, ne compte plus ; un choix fait depuis, si.
-    if (s.look >= 2 && typeof s.glass === "boolean") prefs.glass = s.glass;
-    if (typeof s.aura === "boolean") prefs.aura = s.aura;
-    if (s.theme === "auto" || s.theme === "light" || s.theme === "dark") prefs.theme = s.theme;
-    // Même règle pour la couleur : le cyan d'avant était posé d'office. Seule
-    // une couleur choisie depuis que « Noir et blanc » existe compte.
-    if (s.look === 3 && ACCENTS[s.accent]) prefs.accent = s.accent;
     if (typeof s.lastBackup === "string") prefs.lastBackup = s.lastBackup;
     if (typeof s.backupSnooze === "string") prefs.backupSnooze = s.backupSnooze;
     // Activées par défaut : un « non » enregistré ne compte que s'il a été
@@ -6718,19 +6439,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       : "Fiches, réglages et photos de tickets dans un seul fichier";
     var ra = parseDate(prefs.recallAt);
     el("recallTxt").textContent = ra ? "Dernière vérification le " + fmtFull(ra) : "Vérifie tes produits dans la base officielle RappelConso";
-    document.querySelectorAll("#themeChoice button").forEach(function(b){
-      b.setAttribute("aria-pressed", String(b.dataset.theme === prefs.theme));
-    });
     document.querySelectorAll("#warChoice button").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.dataset.war === prefs.defaultWarranty));
     });
-    document.querySelectorAll("#swatches .swatch").forEach(function(b){
-      b.setAttribute("aria-pressed", String(b.dataset.accent === prefs.accent));
-    });
-    el("accentName").textContent = ACCENTS[prefs.accent];
-    el("rowAura").hidden = el("rowGlass").hidden = prefs.accent === "mono";
-    el("setAura").checked = !!prefs.aura;
-    el("setGlass").checked = !!prefs.glass;
     el("setCalm").checked = !!prefs.calm;
     el("setArch").checked = !!prefs.showArchived;
     el("btnWipeDemo").hidden = !state.hasDemo;
@@ -6740,17 +6451,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       if (b) b.textContent = prefs.lead[t] + " j";
     });
   }
-  document.querySelectorAll("#themeChoice button").forEach(function(b){
-    b.addEventListener("click", function(){ prefs.theme = b.dataset.theme; paintSettings(); savePrefs(); });
-  });
   document.querySelectorAll("#warChoice button").forEach(function(b){
     b.addEventListener("click", function(){ prefs.defaultWarranty = b.dataset.war; paintSettings(); savePrefs(); });
   });
-  document.querySelectorAll("#swatches .swatch").forEach(function(b){
-    b.addEventListener("click", function(){ prefs.accent = b.dataset.accent; paintSettings(); savePrefs(); });
-  });
-  el("setAura").addEventListener("change", function(){ prefs.aura = this.checked; savePrefs(); });
-  el("setGlass").addEventListener("change", function(){ prefs.glass = this.checked; savePrefs(); });
   el("setCalm").addEventListener("change", function(){ prefs.calm = this.checked; savePrefs(); });
   el("setArch").addEventListener("change", function(){ prefs.showArchived = this.checked; savePrefs(); });
   el("btnMe").addEventListener("click", function(){ go("set"); });
@@ -7516,10 +7219,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     { t: "Les réglages", intro: "Tout se règle depuis l'onglet Réglages.",
       items: [
         { h: "Apparence", list: [
-          "Thème : Auto (comme le téléphone), Clair ou Sombre",
-          "Couleur : « Noir et blanc » par défaut, logo compris. Choisis cyan, bleu, indigo ou violet, et le logo prend cette couleur",
-          "Fond dégradé : une fois une couleur choisie, elle colore aussi le fond de l'accueil. Coupe-le pour garder un fond blanc ou noir",
-          "Ancien style : boutons et panneaux dans ta couleur, sur toutes les pages",
+          "Clair ou sombre : Lapse suit le réglage de ton téléphone, tout seul",
           "Réduire les animations : tout devient immédiat"] },
         { h: "Rappels par défaut", p: "Le nombre de jours avant l'échéance où une fiche passe en priorité, pour chaque famille.",
           ex: "Abonnements à 7 jours : un prélèvement remonte dans l'accueil une semaine avant." },

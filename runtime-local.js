@@ -700,7 +700,7 @@
   }
 
   function avatarFor(acc) {
-    // La couleur choisie dans les Réglages, si la page la connaît déjà.
+    // Noir en clair, blanc en sombre.
     var css = window.getComputedStyle(document.documentElement);
     var bg = css.getPropertyValue("--ava").trim() || "#161616", ink = css.getPropertyValue("--ava-ink").trim() || "#fff";
     return "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -726,20 +726,20 @@
       "@keyframes lapseAuthIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
       "#lapseAuth h1{margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em}",
       "#lapseAuth p.lead{margin:0;font-size:16px;color:var(--txt-2,#5B6370);line-height:1.45}",
-      "#lapseAuth .mark{width:56px;height:56px;display:block;color:var(--accent-txt,#06708A)}",
+      "#lapseAuth .mark{width:56px;height:56px;display:block;color:var(--accent-txt,#0A0A0A)}",
       "#lapseAuth label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--txt-2,#5B6370)}",
       "#lapseAuth input{font:inherit;font-size:16px;padding:12px 16px;min-height:48px;border-radius:12px;",
       "border:1px solid var(--hair,rgba(60,60,67,.13));background:var(--surface,#fff);color:var(--txt,#0B0C0E);width:100%}",
-      "#lapseAuth input:focus{outline:none;border-color:var(--accent,#0E9FBF)}",
+      "#lapseAuth input:focus{outline:none;border-color:var(--accent,#161616)}",
       "#lapseAuth select{font:inherit;font-size:16px;padding:12px 16px;min-height:48px;border-radius:12px;width:100%;",
       "border:1px solid var(--hair,rgba(60,60,67,.13));background:var(--surface,#fff);color:var(--txt,#0B0C0E)}",
-      "#lapseAuth select:focus{outline:none;border-color:var(--accent,#0E9FBF)}",
+      "#lapseAuth select:focus{outline:none;border-color:var(--accent,#161616)}",
       "#lapseAuth .ask{font-size:17px;font-weight:600;line-height:1.4;padding:16px;border-radius:12px;",
       "background:var(--surface,#fff);border:1px solid var(--hair,rgba(60,60,67,.13))}",
       "#lapseAuth .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}",
       "@media (max-width:420px){#lapseAuth .two{grid-template-columns:1fr}}",
       "#lapseAuth button.go{font:inherit;font-size:16px;font-weight:600;min-height:48px;border:0;border-radius:12px;",
-      "background:var(--accent,#0E9FBF);color:var(--accent-ink,#fff);cursor:pointer;",
+      "background:var(--accent,#161616);color:var(--accent-ink,#fff);cursor:pointer;",
       "transition:transform .14s cubic-bezier(.22,1,.36,1),filter .2s}",
       "#lapseAuth button.go:active{transform:scale(.97)}",
       "#lapseAuth button.go[disabled]{opacity:.5;cursor:default}",
@@ -749,7 +749,7 @@
       "#lapseAuth button.alt:active{transform:scale(.97)}",
       "#lapseAuth .pair{display:flex;flex-direction:column;gap:12px}",
       "#lapseAuth button.link{font:inherit;font-size:14px;font-weight:500;background:none;border:0;cursor:pointer;",
-      "color:var(--accent-txt,#06708A);min-height:44px;padding:0}",
+      "color:var(--accent-txt,#0A0A0A);min-height:44px;padding:0}",
       "#lapseAuth .who{display:flex;flex-direction:column;gap:8px}",
       "#lapseAuth .who button{display:flex;align-items:center;gap:12px;font:inherit;text-align:left;cursor:pointer;",
       "background:var(--surface,#fff);border:1px solid var(--hair,rgba(60,60,67,.13));border-radius:12px;",
@@ -765,7 +765,7 @@
       "text-align:center;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}",
       "#lapseAuth .row{display:flex;gap:24px;justify-content:center}",
       "#lapseAuth label.check{flex-direction:row;align-items:center;gap:12px;font-size:15px;min-height:44px;cursor:pointer}",
-      "#lapseAuth label.check input{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--accent,#0E9FBF)}",
+      "#lapseAuth label.check input{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--accent,#161616)}",
       "@media (prefers-reduced-motion:reduce){#lapseAuth .box{animation:none}}"
     ].join("");
     document.head.appendChild(st);
@@ -1194,7 +1194,7 @@
     me: function () {
       return ready().then(function (a) {
         return {
-          id: a.id, name: fullName(), avatarUrl: avatarFor(a), color: "#0E9FBF",
+          id: a.id, name: fullName(), avatarUrl: avatarFor(a), color: "#161616",
           email: null, isOwner: true, canEdit: true,
           role: subtle ? "Compte local, sur cet appareil" : "Cet appareil"
         };
