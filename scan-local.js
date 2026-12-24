@@ -366,6 +366,31 @@
     return out;
   }
 
+  /* Un prix ne dépasse pas le total payé. « HP 15 599,00 » pour un total de
+   * 599 € : le 15 est la fin du nom, le prix est 599 €. On retire donc les
+   * premiers groupes de chiffres tant que le nombre est trop grand. Rend le
+   * prix et ce qui a été retiré, ou null si rien ne tient sous le plafond. */
+  function fitPrice(whole, cents, ceiling) {
+    var g = whole.split(/\s/), cut = [];
+    for (;;) {
+      var v = parseFloat(g.join("") + "." + cents);
+      if (!ceiling || v <= ceiling + 0.01) return { price: v, cut: cut };
+      if (g.length < 2) return null;
+      cut.push(g.shift());
+    }
+  }
+  function pricesUnder(line, ceiling) {
+    var out = [], m;
+    AMOUNT.lastIndex = 0;
+    while ((m = AMOUNT.exec(line))) {
+      var whole = m[1], at = whole.search(/\s/);
+      if (at !== -1 && m.index > 0 && /[A-Za-zÀ-ÿ0-9-]/.test(line.charAt(m.index - 1))) whole = whole.slice(at + 1);
+      var f = fitPrice(whole, m[2], ceiling);
+      if (f && f.price > 0 && f.price < 100000) out.push(f.price);
+    }
+    return out;
+  }
+
   /* Le total payé.
    *
    * Sur une facture française, plusieurs totaux cohabitent : hors taxes, taxes,
@@ -592,13 +617,19 @@
 
   // Le libellé, débarrassé des codes-barres, de la quantité et du fabricant
   // répété derrière une barre oblique.
-  function cleanLabel(raw) {
+  function cleanLabel(raw, ceiling) {
     var label = raw
       // Un montant ôté, mais pas le bout de référence qui lui était collé.
       .replace(AMOUNT, function (all, g1, g2, at, str) {
         var before = at > 0 ? str.charAt(at - 1) : "";
         var cut = g1.search(/\s/);
-        return (cut !== -1 && /[A-Za-zÀ-ÿ0-9-]/.test(before)) ? g1.slice(0, cut) + " " : " ";
+        var glued = cut !== -1 && /[A-Za-zÀ-ÿ0-9-]/.test(before);
+        // Les chiffres du modèle reviennent au nom ; ceux d'une colonne de
+        // quantité non (1, ou quantité × prix écrit sur la ligne ou au total).
+        var f = ceiling ? fitPrice(glued ? g1.slice(cut + 1) : g1, g2, ceiling) : null;
+        var n = f ? f.cut.join(" ") : "";
+        if (n && f.cut.length === 1 && (n === "1" || pricesUnder(str, ceiling).concat(ceiling).some(function (v) { return Math.abs(v - n * f.price) < 0.02; }))) n = "";
+        return (glued ? g1.slice(0, cut) : "") + " " + n + " ";
       })
       // La monnaie seulement : « Téléviseur » et « Aspirateur » finissent aussi par « eur ».
       .replace(/€/g, " ")
@@ -634,17 +665,15 @@
       var up = strip(raw);
       if (/TOTAL|TVA|PAYER|CARTE|\bCB\b|CB |ESPECE|RENDU|MONNAIE|REMISE|TICKET|MERCI|CAISSE|SIRET|\bTEL\b|TEL |FACTURE|DATE|HEURE|CLIENT|FIDELITE|FIDÉLITÉ|NB ARTICLE|ARTICLES|\bPOINTS?\b|AVANTAGE|CAGNOTTE|COUPON|\bBON\b|SOLDE|\bVISA\b|MASTERCARD|SANS CONTACT|PAIEMENT|REGLEMENT|ECONOMIE|CAPITAL|\bRCS\b|\bNAF\b|\bTAUX\b/.test(up)) return;
       if (NOT_ARTICLE.test(up)) return;
-      var amts = amountsIn(raw);
-      if (!amts.length) return;
+      var amts = pricesUnder(raw, ceiling);
       // Entre le prix unitaire HT, le prix unitaire TTC et le montant HT d'une
       // même ligne de facture, le plus élevé est le TTC : c'est le prix payé.
       // Une colonne de quantité collée au prix (« 1 374,99 ») gonfle le
-      // montant : on ne garde que ce qui tient sous le total.
-      if (ceiling) amts = amts.filter(function (v) { return v <= ceiling + 0.01; });
+      // montant, un numéro de modèle aussi : fitPrice les a retirés.
       if (!amts.length) return;
       var price = Math.max.apply(null, amts);
       if (price <= 0) return;
-      var label = cleanLabel(raw);
+      var label = cleanLabel(raw, ceiling);
       var letters = (label.match(/[A-Za-zÀ-ÿ]/g) || []).length;
       // Ticket de caisse en colonnes : le nom de l'article est écrit au-dessus,
       // sur une ou deux lignes, et les prix sur la ligne du code.
