@@ -3422,7 +3422,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       eye.appendChild(node("span", null, "Tout est à jour"));
       box.appendChild(eye);
       var next = null;
-      for (var i = 0; i < l.length && !next; i++) next = dueDate(l[i]);
+      // Une garantie finie ou une échéance déjà cochée n'est pas « la prochaine ».
+      l.forEach(function(it){
+        var d = acked(it) ? null : dueDate(it);
+        if (d && daysUntil(d) >= 0 && (!next || d < next)) next = d;
+      });
       box.appendChild(node("h2", null, "Rien à faire aujourd'hui"));
       box.appendChild(node("p", null, next
         ? "La prochaine échéance tombe le " + fmtFull(next) + ", dans " + span(daysUntil(next)) + "."
