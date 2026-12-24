@@ -1339,6 +1339,13 @@ button, [role="button"], label.mi, label.pick, label.cta{
 .hero.leaving{opacity:0;transform:translateY(-8px) scale(.98)}
 
 /* ------------------------------------------------------------- le guide */
+/* Les 30 pages illustrées : une page à la fois, la barre reste sous le pouce. */
+#shGuide .sh{height:100%}#shGuide .sh-body{flex:1;padding-bottom:12px}
+@media (min-width:900px){#shGuide .sh{max-width:1120px}}
+.gnav{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 24px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--hair)}
+.gnav button{flex:0 0 auto}.gnav .b1,.gnav .b2{min-height:52px}.gnav #gToc{flex:1;min-width:0;padding:0;font-size:15px;white-space:nowrap;justify-content:center;background:none;box-shadow:none;font-variant-numeric:tabular-nums}
+.gnav #gPrev{width:52px;padding:0;justify-content:center}.gnav #gPrev[disabled]{opacity:.35;cursor:default}.gnav #gNext{gap:10px}
+@media (max-width:359px){.gnav #gNext{width:52px;padding:0;justify-content:center}.gnav #gNext span:last-child{display:none}}
 .guide{display:flex;flex-direction:column;gap:8px}
 .guide-intro{font-size:15px;color:var(--txt-2);line-height:1.5}
 .guide details{border:1px solid var(--hair);border-radius:var(--r-md);background:var(--surface-2);overflow:hidden}
@@ -2332,6 +2339,22 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     <div class="sh-body">
       <div class="shotfull" id="shotFull"></div>
       <div class="acts" id="shotActs"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="shGuide" hidden>
+  <div class="sh" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+    <div class="sh-grab"></div>
+    <div class="sh-head">
+      <h2 id="gTitle">Guide d'utilisation</h2>
+      <button class="icon-btn press" type="button" data-close="shGuide" aria-label="Fermer"><span class="i" data-icon="close"></span></button>
+    </div>
+    <div class="sh-body" id="gBody"><div id="gHost"></div></div>
+    <div class="gnav">
+      <button class="b2 press" type="button" id="gPrev" aria-label="Page précédente"><span class="i" data-icon="left"></span></button>
+      <button class="b2 press" type="button" id="gToc">Sommaire</button>
+      <button class="b1 press" type="button" id="gNext" aria-label="Suivant"><span class="i" data-icon="right"></span><span>Suivant</span></button>
     </div>
   </div>
 </div>
@@ -7377,7 +7400,73 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       ] }
   ];
 
+  /* Le guide illustré : les mêmes 30 pages que le PDF (guide/pages.html, écrit
+   * par guide/guide_app.py). Il est rangé dans un shadow root pour que son
+   * style et celui de l'app ne se mélangent pas. Sans réseau et jamais ouvert,
+   * ou dans la version Claude qui n'a pas ces fichiers, le guide écrit prend
+   * le relais. */
+  var pages = null, pageAt = 0, dark = window.matchMedia("(prefers-color-scheme: dark)");
+  function pageSrc(v){ return "guide/" + v + (dark.matches ? "-s" : "") + ".webp"; }
+  function fillPage(i){
+    if (pages && pages[i]) pages[i].querySelectorAll("img").forEach(function(im){
+      var v = im.getAttribute("data-v"), src = pageSrc(v);
+      if (im.getAttribute("src") === src) return;
+      // Sans réseau, seul un des deux thèmes est peut-être gardé : on prend l'autre.
+      im.onerror = function(){ im.onerror = null; im.src = "guide/" + v + (/-s\.webp$/.test(src) ? "" : "-s") + ".webp"; };
+      im.setAttribute("src", src);
+    });
+  }
+  function showPage(i, focus){
+    pageAt = Math.max(0, Math.min(pages.length - 1, i));
+    pages.forEach(function(p, k){ p.classList.toggle("on", k === pageAt); });
+    fillPage(pageAt); fillPage(pageAt + 1);
+    el("gBody").scrollTop = 0;
+    el("gToc").textContent = "Sommaire · " + (pageAt + 1) + "/" + pages.length;
+    el("gPrev").disabled = pageAt === 0;
+    el("gNext").disabled = pageAt === pages.length - 1;
+    if (focus) pages[pageAt].querySelector("h1").focus({ preventScroll: true });
+  }
+  // Ouvert une fois, le guide reste lisible sans réseau : ses images se rangent une à une.
+  function keepPages(){
+    if (navigator.connection && navigator.connection.saveData) return;
+    var seen = {}, list = [];
+    pages.forEach(function(p){ p.querySelectorAll("img").forEach(function(im){ var v = im.getAttribute("data-v"); if (!seen[v]){ seen[v] = 1; list.push(v); } }); });
+    (function next(){
+      if (!list.length) return;
+      var im = new Image(); im.onload = im.onerror = next; im.src = pageSrc(list.shift());
+    })();
+  }
   function openGuide(){
+    if (!state.local || !el("gHost").attachShadow){ openWritten(); return; }
+    if (pages){ openSheet("shGuide"); showPage(pageAt, true); return; }
+    fetch("guide/pages.html").then(function(r){ if (!r.ok) throw new Error(r.status); return r.text(); }).then(function(html){
+      if (pages) return;
+      var root = el("gHost").shadowRoot || el("gHost").attachShadow({ mode: "open" });
+      root.innerHTML = html;
+      var list = Array.prototype.slice.call(root.querySelectorAll("section"));
+      if (!list.length) throw new Error("vide");
+      pages = list;
+      root.addEventListener("click", function(e){ var b = e.target.closest("[data-p]"); if (b) showPage(+b.getAttribute("data-p") - 1, true); });
+      openSheet("shGuide"); showPage(0, true); keepPages();
+    }).catch(openWritten);
+  }
+  el("gPrev").addEventListener("click", function(){ showPage(pageAt - 1, true); });
+  el("gNext").addEventListener("click", function(){ showPage(pageAt + 1, true); });
+  el("gToc").addEventListener("click", function(){ showPage(1, true); });
+  if (dark.addEventListener) dark.addEventListener("change", function(){ if (pages){ fillPage(pageAt); fillPage(pageAt + 1); } });
+  (function(){ // glisser vers la gauche ou la droite tourne la page
+    var x = 0, y = 0, ok = false;
+    el("gBody").addEventListener("touchstart", function(e){ ok = e.touches.length === 1; x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    el("gBody").addEventListener("touchend", function(e){
+      if (!ok || !pages) return; ok = false;
+      var dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+      var to = pageAt + (dx < 0 ? 1 : -1);
+      if (to >= 0 && to < pages.length) showPage(to, false);
+    }, { passive: true });
+  })();
+
+  function openWritten(){
     var body = el("accBody");
     body.textContent = "";
     el("accTitle").textContent = "Guide d'utilisation";

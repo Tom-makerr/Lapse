@@ -36,7 +36,7 @@ avant la garantie restante et la preuve d'achat.
 
 ---
 
-Un **guide d'utilisation** complet, chapitre par chapitre et avec des exemples,
+Un **guide d'utilisation** illustré de 30 pages (dossier `guide/`)
 est dans l'app : Réglages → Guide d'utilisation.
 
 ## Démarrer
