@@ -1456,6 +1456,11 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:.012em}
 .bal-n b{font-size:38px;line-height:1.05;letter-spacing:.012em;font-weight:600}
 .bal-n span{font-size:16px;font-weight:600}
 .bal-l{font-weight:600;color:var(--txt-2)}
+.bal-o{cursor:pointer;position:relative}
+/* le détail du chiffre, dans sa feuille */
+.bal-d .note{margin-top:6px}.bal-d .lst{margin-top:6px}
+#accBody .lst .c{width:100%;text-align:left;background:none;border:0}
+.bal-d + .kv{margin:0}#accBody .lst .c .sub{white-space:normal}#accBody .lst .c .mid{gap:2px}#accBody .lst .c .nm{display:block}
 .bal-r button{font-size:15px;font-weight:600;color:var(--mute)}
 .bal-r button[aria-pressed="true"]{color:var(--txt)}
 .bal-c .past{stroke:var(--txt);stroke-width:3}.bal-c .next{stroke:var(--later);stroke-width:3}
@@ -3452,7 +3457,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var host = el("balance");
     var list = !state.ready ? [] : live().filter(function(it){
       return it.type === "garantie" && Number(it.price) > 0 && parseDate(it.purchaseDate) && dueDate(it);
-    }).map(function(it){ return { n: titleOf(it), p: Number(it.price), a: +parseDate(it.purchaseDate), e: +dueDate(it) }; });
+    }).map(function(it){ return { it: it, n: titleOf(it), p: Number(it.price), a: +parseDate(it.purchaseDate), e: +dueDate(it) }; });
     var now = +today();
     function at(t){ return list.reduce(function(x, w){ return x + (w.a <= t && w.e > t ? w.p : 0); }, 0); }
     var cur = at(now);
@@ -3462,7 +3467,13 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     host.textContent = "";
     var lab = node("div", "bal-l"), top = node("div", "bal-n"), big = node("b"), side = node("span");
     top.appendChild(big); top.appendChild(side);
-    host.appendChild(lab); host.appendChild(top);
+    // Le chiffre s'ouvre comme une ligne de la vue d'ensemble.
+    var open = node("div", "bal-o");
+    open.setAttribute("role", "button"); open.tabIndex = 0;
+    open.appendChild(lab); open.appendChild(top); open.appendChild(node("span", "sr", "Voir le détail"));
+    open.addEventListener("click", detail);
+    open.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); detail(); } });
+    host.appendChild(open);
 
     var rg = node("div", "bal-r");
     BAL_RANGES.forEach(function(o){
@@ -3488,7 +3499,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     }
     var evs = [];
     list.forEach(function(w){
-      evs.push({ t: w.a, s: w.n + " : achat" }); evs.push({ t: w.e, s: w.n + " : fin de garantie" });
+      evs.push({ t: w.a, s: w.n + " : achat", w: w, d: w.p }); evs.push({ t: w.e, s: w.n + " : fin de garantie", w: w, d: -w.p });
     });
     evs.sort(function(x, y){ return x.t - y.t; });
     function X(t){ return t <= now ? (t - t0) / (now - t0) * PX : PX + (t - now) / (t1 - now) * (W - PX); }
@@ -3562,14 +3573,72 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     show(now, false);
     requestAnimationFrame(function(){ show(pos, false); });
     function from(e){ var b = c.getBoundingClientRect(); show(T(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * W), true); }
-    c.addEventListener("pointerdown", function(e){ try { c.setPointerCapture(e.pointerId); } catch (x){ /* ignore */ } from(e); });
-    c.addEventListener("pointermove", function(e){ if (e.pointerType === "mouse" || e.buttons) from(e); });
+    // Un appui bref ouvre le détail ; glisser ou rester appuyé lit la courbe.
+    var press = null;
+    c.addEventListener("pointerdown", function(e){ press = { x: e.clientX, y: e.clientY, t: Date.now(), far: false }; try { c.setPointerCapture(e.pointerId); } catch (x){ /* ignore */ } from(e); });
+    c.addEventListener("pointermove", function(e){
+      if (press && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 10) press.far = true;
+      if (e.pointerType === "mouse" || e.buttons) from(e);
+    });
+    c.addEventListener("click", function(){
+      var tap = !press || (!press.far && Date.now() - press.t < 600);
+      press = null;
+      if (tap) detail();
+    });
     ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(function(k){ c.addEventListener(k, function(){ show(now, false); }); });
     c.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " "){ e.preventDefault(); detail(); return; }
       var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!d) return;
       e.preventDefault(); show(T(Math.max(0, Math.min(W, X(pos) + d * W / 40))), true);
     });
+
+    /* Le détail : d'où vient l'écart affiché, puis ce qui est couvert. */
+    function detail(){
+      show(now, false);
+      var body = el("accBody"), when = balRange ? "Il y a " + (balRange < 12 ? balRange + " mois" : plural(balRange / 12, "an")) : "Le " + fmtFull(new Date(t0));
+      var on = list.filter(function(w){ return w.a <= now && w.e > now; }).sort(function(x, y){ return x.e - y.e; });
+      var moved = evs.filter(function(e){ return e.t > t0 && e.t <= now; }).reverse();
+      body.textContent = "";
+      el("accTitle").textContent = "Ce qui est couvert";
+      body.appendChild(node("p", "sh-sub", euro(Math.round(cur)) + " · " + plural(on.length, "garantie")));
+      function line(w, sub, amount, rel){
+        var b = node("button", "c"), th = node("span", "thumb logo-t"), mid = node("span", "mid"), end = node("span", "end");
+        b.type = "button";
+        th.innerHTML = tileSvg(w.it);
+        mid.appendChild(node("span", "nm", w.n)); mid.appendChild(node("span", "sub", sub));
+        end.appendChild(node("b", null, amount)); if (rel) end.appendChild(node("span", "rel", rel));
+        b.appendChild(th); b.appendChild(mid); b.appendChild(end);
+        b.addEventListener("click", function(){ closeSheet("shAcc"); openItem(w.it.id); });
+        return b;
+      }
+      function part(title, note, rows){
+        var box = node("div", "bal-d");
+        box.appendChild(node("h3", null, title));
+        if (note) box.appendChild(node("p", "note", note));
+        if (rows.length){ var l = node("div", "lst"); rows.forEach(function(x){ l.appendChild(x); }); box.appendChild(l); }
+        body.appendChild(box);
+      }
+      var ended = moved.some(function(e){ return e.d < 0; });
+      part(gap ? "Pourquoi " + euro(Math.abs(gap)) + (gap > 0 ? " de plus" : " de moins") : "Pas d'écart",
+        !moved.length ? "Aucun achat ni fin de garantie sur la période choisie."
+          : when + ", " + (start ? "tes garanties couvraient " + euro(Math.round(start)) : "rien n'était couvert") + ". Aujourd'hui, " + euro(Math.round(cur)) + "." +
+            (ended ? " Quand une garantie se termine, son prix sort du total." : ""),
+        moved.map(function(e){
+          return line(e.w, (e.d < 0 ? "Garantie finie le " : "Acheté le ") + fmtFull(new Date(e.t)), (e.d < 0 ? "−" : "+") + euro(Math.abs(e.d), true));
+        }));
+      part("Couvert aujourd'hui", "", on.map(function(w){ return line(w, "Jusqu'au " + fmtFull(new Date(w.e)), euro(w.p, true), leftLabel(w.it)); }));
+      var dl = node("dl", "kv");
+      kvAdd(dl, "Prochaine baisse", "−" + euro(on[0].p, true) + " le " + fmtFull(new Date(on[0].e)));
+      body.appendChild(dl);
+      var out = live().filter(function(it){ var d = dueDate(it); return it.type === "garantie" && d && daysUntil(d) > 0; }).length - on.length;
+      if (out > 0) body.appendChild(node("p", "note", (out > 1 ? out + " autres garanties ne comptent pas ici : il leur manque" : "Une autre garantie ne compte pas ici : il lui manque") + " un prix ou une date d'achat."));
+      var acts = node("div", "acts");
+      acts.appendChild(btn("b1", "Voir tout", function(){ closeSheet("shAcc"); goInv("garantie"); }, "stack"));
+      acts.appendChild(btn("b2", "Ajouter", function(){ closeSheet("shAcc"); formType = "garantie"; state.pendingReceipt = ""; openForm(null); }, "plus"));
+      body.appendChild(acts);
+      openSheet("shAcc");
+    }
   }
 
   function renderTodo(){
@@ -7183,7 +7252,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       ] },
     { t: "L'accueil", intro: "L'accueil te dit ce qu'il y a à faire, dans l'ordre.",
       items: [
-        { h: "Le grand chiffre", p: "Ce que tes garanties couvrent aujourd'hui. La courbe monte à chaque achat et descend à chaque fin de garantie : en noir ce qui est passé, en gris ce qui vient. Le pointillé marque la valeur du début, ▲ ou ▼ dit ce qui a changé depuis. Glisse le doigt dessus pour lire une date ; « 6 M », « 1 A », « 2 A » et « Max » changent la période.",
+        { h: "Le grand chiffre", p: "Ce que tes garanties couvrent aujourd'hui. La courbe monte à chaque achat et descend à chaque fin de garantie : en noir ce qui est passé, en gris ce qui vient. Le pointillé marque la valeur du début, ▲ ou ▼ dit ce qui a changé depuis. Touche le chiffre ou la courbe pour savoir d'où vient l'écart. Glisse le doigt dessus pour lire une date ; « 6 M », « 1 A », « 2 A » et « Max » changent la période.",
           ex: "Tu glisses jusqu'au 7 février 2027 : le chiffre perd 549 €, « Lave-linge : fin de garantie »." },
         { h: "« À faire maintenant »", p: "Le bandeau montre l'échéance la plus pressante, avec le bouton qui la règle : « J'ai payé », « Résilier », « Remplacé », « Jeté »… Touche l'anneau en haut à droite pour valider : la coche se dessine, puis le bandeau laisse sa place à la tâche suivante. Sans geste à faire (une garantie, par exemple), l'échéance est notée réglée ; « Annuler » apparaît quelques secondes en bas de l'écran.",
           ex: "« Netflix, prélèvement de 13,49 € le 17/11 » : un appui sur l'anneau note le paiement et reporte l'échéance au 17/12." },
