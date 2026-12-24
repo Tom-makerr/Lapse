@@ -1497,7 +1497,7 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:.012em}
 /* le chiffre et sa courbe */
 .bal{gap:0}
 .bal-n{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.bal-n b{font-size:38px;line-height:1.05;letter-spacing:.012em;font-weight:600}
+.bal-n b{font-size:38px;line-height:40px;letter-spacing:.012em;font-weight:600}
 /* Ce que lit le doigt s'écrit sous le chiffre, dans la place libre : le graphique ne bouge pas. */
 .bal-n span{position:absolute;left:0;top:100%;margin:3px 0 0;font-size:14px;line-height:18px;font-weight:600;color:var(--txt-2);white-space:nowrap;max-width:calc(100% + 44px);overflow:hidden;text-overflow:ellipsis}
 .bal-l{font-weight:600;color:var(--txt-2)}
@@ -1510,6 +1510,23 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:.012em}
 .bal-r button[aria-pressed="true"]{color:var(--txt)}
 .bal-c .past{stroke:var(--txt);stroke-width:3}.bal-c .next{stroke:var(--later);stroke-width:3}
 .bal-c .dot{fill:var(--brand);stroke:var(--bg)}
+
+/* En tête d'accueil, deux pages l'une sous l'autre : les garanties, puis les
+   abonnements. La première donne la hauteur, la seconde la remplit. */
+.bv{position:relative}.bv[hidden],.bv-d[hidden]{display:none}
+.bv-s{position:relative;margin:0 -22px;padding:0 22px;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.bv-s::-webkit-scrollbar{display:none}
+.bv-s > .bal{scroll-snap-align:start;scroll-snap-stop:always}
+.bv.pair #balance{min-height:228px}
+#outgo{min-height:228px}.bv.pair #outgo{position:absolute;top:100%;left:22px;right:22px;height:100%}
+#outgo .bal-n small{font-size:16px;font-weight:600;color:var(--txt-2)}#outgo .bal-n{gap:8px}#outgo .bal-n span{max-width:100%}
+#outgo .bal-c{flex:1 1 0;height:auto;min-height:90px;margin-top:34px}
+.og-x{position:relative;height:18px;margin:8px -22px 0;font-size:13px;line-height:18px;font-weight:500;color:var(--txt-3)}
+.og-x span{position:absolute;transform:translateX(-50%)}.og-x .sel{color:var(--txt);font-weight:600}
+.bv-d{position:absolute;right:-22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column}
+.bv-d button{width:22px;height:30px;padding:0;display:grid;place-items:center}
+.bv-d i{width:6px;height:6px;border-radius:3px;background:var(--later);transition:height .25s var(--ease),background .25s var(--ease)}
+.bv-d [aria-current="true"] i{height:20px;background:var(--txt)}
 
 /* boutons */
 .b1,.b2,.b3,.cta,.add2,#lapseAuth button.go,#lapseAuth button.alt{min-height:56px;border-radius:18px;font-size:16px;font-weight:600;letter-spacing:.012em;padding:0 20px}
@@ -1699,7 +1716,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   .nav{font-size:16px;font-weight:600;min-height:44px;border-radius:14px}.nav[aria-current="page"]{color:var(--txt);background:none}
   .side .add{min-height:52px;border-radius:18px;font-size:16px;font-weight:600;justify-content:space-between;flex-direction:row-reverse;padding:0 18px;box-shadow:var(--lift)}
   .main{max-width:680px}
-  .bal-c{width:100%;margin-inline:0}
+  .bal-c{width:100%;margin-inline:0}.og-x{margin-inline:0}
   .topbar .icon-btn{margin-left:auto}
 }
 @media (min-width:700px){.sh{border-radius:var(--r-xl)}}
@@ -1748,7 +1765,13 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         <h1 id="homeHello">Aujourd'hui</h1>
         <p id="homeSummary">Lecture de ton inventaire…</p>
       </div>
-      <div class="bal" id="balance" hidden></div>
+      <div class="bv" id="bv" hidden>
+        <div class="bv-s" id="bvS">
+          <div class="bal" id="balance" hidden></div>
+          <div class="bal" id="outgo" hidden></div>
+        </div>
+        <div class="bv-d" id="bvD" hidden></div>
+      </div>
 
       <div class="duo">
       <label class="cta" id="ctaScan" role="button" tabindex="0">
@@ -3193,6 +3216,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       else b.removeAttribute("aria-current");
     });
     paintIndicators();
+    if (v === "home") el("bvS").scrollTop = topPage * el("bvS").clientHeight;
     if (v === "set") refreshUsage();
     if (v === "cal") renderCal();
     window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
@@ -3530,7 +3554,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       b.addEventListener("click", function(){
         balView = o[0]; balDrawn = -1;
         try { localStorage.setItem("lapse-bal-view", balView); } catch (e){ /* ignore */ }
-        closeSheet("shAcc"); renderBalance();
+        closeSheet("shAcc"); renderTop();
       });
       m.appendChild(b);
     });
@@ -3583,8 +3607,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     function at(t){ return list.reduce(function(x, w){ return x + (w.a <= t && w.e > t ? w.p : 0); }, 0); }
     var cur = at(now), frise = balView !== "euro" || !cur;
     host.hidden = !kept.length;
-    el("homeHead").classList.toggle("mini", !!kept.length);
-    if (!kept.length) return;
+    if (!kept.length){ host.textContent = ""; return; }
     host.textContent = "";
     var lab = node("div", "bal-l"), top = node("div", "bal-n"), big = node("b"), side = node("span");
     top.appendChild(big); top.appendChild(side);
@@ -3608,7 +3631,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       var b = btn("", o[1], function(){
         balRange = o[0];
         try { localStorage.setItem("lapse-bal-range", balRange); } catch (e){ /* ignore */ }
-        renderBalance();
+        renderTop();
       });
       b.setAttribute("aria-pressed", String(balRange === o[0]));
       b.setAttribute("aria-label", o[0] ? plural(o[0], "mois", "mois") + " avant et après aujourd'hui" : "Toute la période");
@@ -3769,6 +3792,126 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     }
   }
 
+  /* Les abonnements, sous les garanties : ce qui sera prélevé, un point par
+     mois sur les douze prochains mois entiers. Chaque abonnement annuel y
+     passe donc une fois. Rend vrai s'il y a quelque chose à montrer. */
+  function renderOutgo(){
+    var host = el("outgo"), subs = !state.ready ? [] : live().filter(function(it){ return it.type === "abonnement" && reconduit(it); });
+    var per = subs.reduce(function(x, it){
+      var a = Number(it.amount);
+      return x + (isFinite(a) && a > 0 ? a * (PERIODS[it.period] || PERIODS.mensuel).perYear / 12 : 0);
+    }, 0);
+    var months = monthlyOutgo(subs, 1, 12), max = Math.max.apply(null, months.map(function(m){ return m.v; }));
+    host.textContent = "";
+    host.hidden = !(per > 0 && max > 0);
+    if (host.hidden) return false;
+    var next = sorted(subs.filter(function(it){ var d = dueDate(it); return d && daysUntil(d) >= 0; }))[0];
+    var open = node("div", "bal-o"), lab = node("div", "bal-l"), top = node("div", "bal-n"), big = node("b"), unit = node("small"), side = node("span");
+    function detail(){ var f = document.querySelector('#board [data-fam="abonnement"]'); if (f) f.click(); }
+    open.setAttribute("role", "button"); open.tabIndex = 0;
+    top.appendChild(big); top.appendChild(unit); top.appendChild(side);
+    open.appendChild(lab); open.appendChild(top); open.appendChild(node("span", "sr", "Voir le détail"));
+    open.addEventListener("click", detail);
+    open.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); detail(); } });
+    host.appendChild(open);
+
+    var W = 400, H = 100, last = months.length - 1;
+    function X(i){ return W * (.1 + .8 * i / last); }
+    function Y(v){ return 92 - v / max * 84; }
+    var c = svgEl("svg", { "class": "bal-c", viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", tabindex: "0", role: "slider",
+      "aria-label": "Prélèvements des douze prochains mois", "aria-valuemin": "1", "aria-valuemax": String(last + 1) });
+    function path(cls, d){ var p = svgEl("path", { "class": cls, d: d, "vector-effect": "non-scaling-stroke" }); c.appendChild(p); return p; }
+    path("base", "M" + X(0) + " 92H" + X(last));
+    // Tangentes à plat : la ligne passe par chaque mois sans jamais le dépasser.
+    path("past", months.reduce(function(d, m, i){
+      if (!i) return "M" + X(0) + " " + Y(m.v);
+      var h = (X(i - 1) + X(i)) / 2;
+      return d + "C" + h + " " + Y(months[i - 1].v) + " " + h + " " + Y(m.v) + " " + X(i) + " " + Y(m.v);
+    }, ""));
+    var line = path("cur", "M0 0V" + H), dot = svgEl("ellipse", { "class": "dot", "vector-effect": "non-scaling-stroke" });
+    c.appendChild(dot); host.appendChild(c);
+    var x = node("div", "og-x"), at = -1;
+    months.forEach(function(m, i){
+      var n = node("span", null, MSHORT[m.d.getUTCMonth()]);
+      n.style.left = X(i) / W * 100 + "%"; n.hidden = i % 2 === 1; x.appendChild(n);
+    });
+    host.appendChild(x);
+
+    function show(i){
+      at = i;
+      line.style.opacity = dot.style.opacity = i < 0 ? 0 : 1;
+      Array.prototype.forEach.call(x.children, function(n, k){ n.hidden = i < 0 ? k % 2 === 1 : k !== i && (k % 2 === 1 || Math.abs(k - i) < 2); n.className = k === i ? "sel" : ""; });
+      if (i < 0){
+        lab.textContent = "Abonnements"; big.textContent = euro(Math.round(per * 100) / 100, true); unit.textContent = "par mois";
+        side.textContent = next ? "Prochain : " + titleOf(next) + ", " + fmtDay(dueDate(next)) : plural(subs.length, "abonnement");
+        c.setAttribute("aria-valuetext", "Par mois en moyenne, " + big.textContent);
+        return;
+      }
+      var m = months[i], b = c.getBoundingClientRect(), names = [];
+      m.items.forEach(function(e){ if (names.indexOf(e.name) < 0) names.push(e.name); });
+      var mo = MONTHS[m.d.getUTCMonth()];
+      lab.textContent = mo.charAt(0).toUpperCase() + mo.slice(1) + " " + m.d.getUTCFullYear();
+      big.textContent = euro(m.v, true); unit.textContent = "";
+      side.textContent = names.length ? names.join(", ") : "Aucun prélèvement";
+      dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(m.v));
+      dot.setAttribute("rx", b.width ? 6 * W / b.width : 6); dot.setAttribute("ry", b.height ? 6 * H / b.height : 6);
+      line.setAttribute("d", "M" + X(i) + " 0V" + H);
+      c.setAttribute("aria-valuenow", i + 1); c.setAttribute("aria-valuetext", lab.textContent + ", " + big.textContent);
+    }
+    show(-1);
+    function from(e){ var b = c.getBoundingClientRect(); show(Math.max(0, Math.min(last, Math.round(((e.clientX - b.left) / b.width - .1) / .8 * last)))); }
+    var press = null;
+    c.addEventListener("pointerdown", function(e){ press = { x: e.clientX, y: e.clientY, t: Date.now(), far: false }; try { c.setPointerCapture(e.pointerId); } catch (err){ /* ignore */ } if (e.pointerType === "mouse") from(e); });
+    c.addEventListener("pointermove", function(e){
+      if (press && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 10) press.far = true;
+      if (e.pointerType === "mouse" || press && press.far) from(e);
+    });
+    c.addEventListener("click", function(){
+      var tap = !press || (!press.far && Date.now() - press.t < 600);
+      press = null;
+      if (tap){ show(-1); detail(); }
+    });
+    ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(function(k){ c.addEventListener(k, function(){ show(-1); }); });
+    c.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " "){ e.preventDefault(); show(-1); detail(); return; }
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d){ e.preventDefault(); show(Math.max(0, Math.min(last, at + d))); }
+    });
+    return true;
+  }
+  /* Les deux pages et leurs repères. On glisse vers le haut pour passer aux
+     abonnements ; un second glissement fait défiler l'accueil comme avant. */
+  var topPage = 0;
+  function renderTop(){
+    var box = el("bv"), s = el("bvS"), d = el("bvD"), keep = topPage;
+    renderBalance();
+    var subs = renderOutgo(), kept = !el("balance").hidden, two = kept && subs;
+    box.hidden = !kept && !subs; box.classList.toggle("pair", two); d.hidden = !two;
+    el("homeHead").classList.toggle("mini", kept || subs);
+    d.textContent = "";
+    if (!two){ topPage = 0; s.onscroll = null; return; }
+    ["Mes garanties", "Mes abonnements"].forEach(function(t, i){
+      var b = btn("", "", function(){
+        try { s.scrollTo({ top: i * s.clientHeight, behavior: calm() ? "auto" : "smooth" }); } catch (e){ s.scrollTop = i * s.clientHeight; }
+      });
+      b.setAttribute("aria-label", t); b.appendChild(node("i")); d.appendChild(b);
+    });
+    function mark(){ Array.prototype.forEach.call(d.children, function(b, i){ b.setAttribute("aria-current", String(i === topPage)); }); }
+    s.scrollTop = keep ? s.clientHeight : 0;
+    topPage = keep; mark();
+    s.onscroll = function(){
+      var i = s.clientHeight && s.scrollTop > s.clientHeight / 2 ? 1 : 0;
+      if (s.clientHeight && i !== topPage){ topPage = i; mark(); }
+      // Une hauteur à virgule laisserait un rien à défiler, et le glissement
+      // suivant resterait pris dans le bloc au lieu de descendre l'accueil.
+      clearTimeout(s._end);
+      s._end = setTimeout(function(){
+        var rest = s.scrollHeight - s.clientHeight - s.scrollTop;
+        if (rest > 0 && rest < 2) s.scrollTop = s.scrollHeight;
+      }, 140);
+    };
+  }
+
   function renderTodo(){
     var host = el("homeTodo");
     host.textContent = "";
@@ -3842,7 +3985,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   function renderHome(){
     el("homeHello").textContent = greeting();
     el("homeSummary").textContent = state.ready ? summarySentence() : "Lecture de ton inventaire…";
-    renderBalance();
+    renderTop();
     renderHero();
     renderTodo();
     renderNudges();
@@ -3931,14 +4074,14 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     return n;
   }
 
-  // Les prélèvements prévus, mois par mois, sur six mois — avec le détail de
+  // Les prélèvements prévus, mois par mois, sur six mois par défaut — avec le détail de
   // ce qui tombe dans chacun, puisque c'est ça qu'on veut comprendre.
-  function monthlyOutgo(l){
+  function monthlyOutgo(l, skip, count){
     var base = today();
-    var first = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), 1));
-    var limit = addMonths(first, 6);
+    var first = addMonths(new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), 1)), skip || 0);
+    var limit = addMonths(first, count || 6);
     var months = [];
-    for (var i = 0; i < 6; i++) months.push({ d: addMonths(first, i), v: 0, items: [] });
+    for (var i = 0; i < (count || 6); i++) months.push({ d: addMonths(first, i), v: 0, items: [] });
     l.forEach(function(it){
       if (it.type !== "abonnement") return;
       if (!(Number(it.amount) > 0) && !(Number(it.amountAfter) > 0)) return;
@@ -4392,6 +4535,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         b.appendChild(mr);
         b.appendChild(node("span", "sr", "Il reste " + Math.round(left * 100) + " %"));
       }
+      b.setAttribute("data-fam", type);
       b.addEventListener("click", function(){
         var body = el("accBody");
         body.textContent = "";
@@ -7383,7 +7527,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       ] },
     { t: "L'accueil", intro: "L'accueil te dit ce qu'il y a à faire, dans l'ordre.",
       items: [
-        { h: "Ce qui est sous garantie", p: "Une ligne par objet, de l'achat à la fin de garantie : la partie grise est passée, l'autre est le temps qu'il reste. Touche une ligne pour ouvrir sa fiche, ou le nombre d'objets pour tout voir. Les trois points à droite changent l'affichage : « Montant couvert » montre le total en euros et sa courbe, à lire au doigt.",
+        { h: "Ce qui est sous garantie", p: "Une ligne par objet, de l'achat à la fin de garantie : la partie grise est passée, l'autre est le temps qu'il reste. Touche une ligne pour ouvrir sa fiche, ou le nombre d'objets pour tout voir. Les trois points à droite changent l'affichage : « Montant couvert » montre le total en euros et sa courbe, à lire au doigt. Glisse ce bloc vers le haut, ou touche les deux points au bord : tes abonnements apparaissent, avec leur coût par mois et les prélèvements des douze prochains mois.",
           ex: "« Lave-linge, 24 jours » en rouge : c'est le moment de le tester avant la fin de la garantie." },
         { h: "« À faire maintenant »", p: "Le bandeau montre l'échéance la plus pressante, avec le bouton qui la règle : « J'ai payé », « Résilier », « Remplacé », « Jeté »… Touche l'anneau en haut à droite pour valider : la coche se dessine, puis le bandeau laisse sa place à la tâche suivante. Sans geste à faire (une garantie, par exemple), l'échéance est notée réglée ; « Annuler » apparaît quelques secondes en bas de l'écran.",
           ex: "« Netflix, prélèvement de 13,49 € le 17/11 » : un appui sur l'anneau note le paiement et reporte l'échéance au 17/12." },
