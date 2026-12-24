@@ -289,10 +289,15 @@
       });
     },
     list: function () {
-      return withFiles("readonly", function (s) { return s.getAllKeys ? s.getAllKeys() : null; })
-        .then(function (keys) {
-          keys = keys || [];
-          var bytes = 0;
+      return Promise.all([
+        withFiles("readonly", function (s) { return s.getAllKeys ? s.getAllKeys() : null; }),
+        withFiles("readonly", function (s) { return s.getAll ? s.getAll() : null; })
+      ]).then(function (r) {
+          var keys = r[0] || [];
+          // Le poids réel de ce qui est rangé : scellé (enc), ou d'avant le chiffrement (Blob).
+          var bytes = (r[1] || []).reduce(function (n, rec) {
+            return n + (!rec ? 0 : rec.enc ? rec.enc.byteLength : rec.size || 0);
+          }, 0);
           return {
             assets: keys.map(function (k) { return { id: k, url: window.__lapseBlobs[k] || "" }; }),
             usage: { files: keys.length, bytes: bytes, maxFiles: 0, maxBytes: 0 }

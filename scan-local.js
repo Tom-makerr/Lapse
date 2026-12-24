@@ -600,7 +600,9 @@
         var cut = g1.search(/\s/);
         return (cut !== -1 && /[A-Za-zÀ-ÿ0-9-]/.test(before)) ? g1.slice(0, cut) + " " : " ";
       })
-      .replace(/[€]|EUR\b/gi, " ")
+      // La monnaie seulement : « Téléviseur » et « Aspirateur » finissent aussi par « eur ».
+      .replace(/€/g, " ")
+      .replace(/(^|[^A-Za-zÀ-ÿ])EUR(?![A-Za-zÀ-ÿ])/gi, "$1 ")
       .replace(/\b\d{6,}\b/g, " ")
       .replace(/\b\d{1,3}\s*\|\s*(?=[A-Za-zÀ-ÿ])/g, " ")
       .replace(/^\s*\d{1,3}\s*[xX*]\s*/, "")

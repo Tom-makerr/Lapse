@@ -6607,9 +6607,12 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     assets.list().then(function(res){
       var u = res && res.usage;
       if (!u){ el("useTxt").textContent = txt + "."; return; }
-      var mb = u.bytes / 1048576, maxMb = u.maxBytes / 1048576;
+      var mb = u.bytes / 1048576;
+      var size = mb > 0 && mb < 0.1 ? "moins de 0,1 Mo" : mb.toFixed(1).replace(".", ",") + " Mo";
+      // Installée sur le téléphone, l'app n'a pas de plafond à elle : ni « sur … », ni jauge.
+      el("useBar").parentNode.style.display = u.maxBytes ? "" : "none";
       el("useBar").style.transform = "scaleX(" + (u.maxBytes ? Math.min(1, u.bytes / u.maxBytes) : 0) + ")";
-      el("useTxt").textContent = txt + " · " + plural(u.files, "photo") + " · " + mb.toFixed(1) + " Mo sur " + Math.round(maxMb) + " Mo";
+      el("useTxt").textContent = txt + " · " + plural(u.files, "photo") + (u.files ? " · " + size : "") + (u.maxBytes ? " sur " + Math.round(u.maxBytes / 1048576) + " Mo" : "");
     }).catch(function(){ el("useTxt").textContent = txt + "."; });
   }
 
