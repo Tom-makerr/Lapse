@@ -26,8 +26,27 @@
     "BUT", "IKEA", "LEROY MERLIN", "CASTORAMA", "BRICO DEPOT", "BRICO DÉPÔT",
     "BRICORAMA", "WELDOM", "MR BRICOLAGE", "DECATHLON", "INTERSPORT", "GO SPORT",
     "CULTURA", "MAISONS DU MONDE", "ALINEA", "LAPEYRE", "APPLE STORE",
-    "SAMSUNG", "LDLC", "MATERIEL.NET", "CDISCOUNT", "AMAZON", "NORAUTO",
-    "FEU VERT", "MIDAS", "DIGITAL", "ICOZA"
+    "SAMSUNG STORE", "LDLC", "MATERIEL.NET", "CDISCOUNT", "AMAZON", "NORAUTO",
+    "FEU VERT", "MIDAS", "SPEEDY", "POINT S", "EUROMASTER", "ICOZA",
+    "UBALDI", "BACK MARKET", "BACKMARKET", "RUE DU COMMERCE", "TOPACHAT", "GRosbill",
+    "BRICOMARCHE", "BRICOMARCHÉ", "BRICOMAN", "TRUFFAUT", "JARDILAND", "BOTANIC", "GAMM VERT",
+    "HABITAT", "ROCHE BOBOIS", "CAMIF", "MATELSOM", "MAISON DE LA LITERIE", "CUISINELLA",
+    "SCHMIDT", "MOBALPA", "SPORT 2000", "SKIMIUM", "CYCLES", "ALLTRICKS",
+    "MICROMANIA", "KING JOUET", "JOUE CLUB", "JOUÉCLUB", "LA GRANDE RECRE", "TOYS R US",
+    "NATURE & DECOUVERTES", "NATURE ET DECOUVERTES",
+    "AFFLELOU", "KRYS", "OPTIC 2000", "GRANDOPTICAL", "ATOL", "OPTICAL CENTER", "GENERALE D'OPTIQUE",
+    "HISTOIRE D'OR", "MARC ORIAN", "CLEOR", "TOUT L'OR", "SAMSONITE", "DELSEY"
+  ];
+
+  // Marques propres des enseignes : sur la ligne d'article, elles donnent la
+  // marque de la fiche autant que « Samsung » ou « Bosch ».
+  var PRIVATE_LABELS = [
+    "Quechua", "Kalenji", "Kiprun", "Btwin", "B'Twin", "Rockrider", "Riverside", "Triban", "Van Rysel",
+    "Domyos", "Kipsta", "Tribord", "Olaian", "Itiwit", "Artengo", "Forclaz", "Simond", "Nabaiji",
+    "Inesis", "Elops", "Oxelo", "Wedze", "Solognac", "Caperlan", "Newfeel", "Aptonia", "Corength",
+    "Perfly", "Kuikma", "Geonaute", "Dexter", "Sensea", "Equation", "Naterial", "Inspire", "Lexman",
+    "Delinia", "Spaceo", "GoodHome", "Mac Allister", "Erbauer", "Titan", "Essentielb", "Listo",
+    "Valberg", "Oceanic", "Proline", "Qilive", "Selecline", "Parkside", "Silvercrest"
   ];
 
   // Enseignes où il n'y a presque jamais de date à suivre.
@@ -88,11 +107,32 @@
     "Sharp", "Garmin", "Fitbit", "Razer", "Corsair", "SteelSeries", "HyperX",
     "Anker", "Belkin", "Kingston", "SanDisk", "Seagate", "Western Digital", "Netgear",
     "TP-Link", "Makita", "Ryobi", "Black+Decker", "Black & Decker", "Dewalt",
-    "Karcher", "Kärcher", "Thomson", "Fairphone", "Nothing", "OnePlus", "Honor", "Realme"
+    "Karcher", "Kärcher", "Thomson", "Fairphone", "OnePlus", "Honor", "Realme",
+    "Beats", "Jabra", "Bang & Olufsen", "Ultimate Ears", "Harman Kardon", "Teufel", "Polaroid",
+    "Fujifilm", "Olympus", "DJI", "Ecovacs", "Roborock", "iRobot", "Calor", "Magimix", "Smeg",
+    "Russell Hobbs", "Ninja", "Cecotec", "Vorwerk", "Thermomix", "AEG", "Liebherr", "Grundig",
+    "Oral-B", "Wahl", "Dremel", "Stanley", "Einhell", "Worx", "Stihl", "Husqvarna", "Gardena",
+    "Weber", "Seiko", "Casio", "Fossil", "Swatch", "Tissot", "Withings", "Amazfit", "Xbox",
+    "PlayStation", "Meta", "Crosscall", "Motorola", "Nokia", "Vivo", "Cannondale", "Trek",
+    "Giant", "Specialized", "Lapierre", "Moustache", "Gitane", "Eastpak", "Samsonite", "Delsey",
+    "Ray-Ban", "Oakley", "Michelin", "Bridgestone", "Continental", "Pirelli", "Goodyear",
+    "Dunlop", "Hankook", "Varta", "Bosch", "Tempur", "Emma", "Simmons", "Bultex", "Epeda", "Dunlopillo"
   ];
+  MAKERS = MAKERS.concat(PRIVATE_LABELS);
 
   // Mots d'articles qui ont une garantie, même à petit prix.
-  var GOODS = /\bSOURIS\b|CLAVIER|CASQUE|ECOUTEUR|ENCEINTE|CHARGEUR|BATTERIE EXTERNE|POWERBANK|SMARTPHONE|TELEPHONE|PORTABLE|ORDINATEUR|\bPC\b|TABLETTE|\bTV\b|TELEVISEUR|\bECRAN\b|MONITEUR|CONSOLE|MANETTE|IMPRIMANTE|APPAREIL PHOTO|CAMERA|OBJECTIF|MONTRE|ASPIRATEUR|ROBOT|MIXEUR|BLENDER|CAFETIERE|EXPRESSO|BOUILLOIRE|GRILLE.PAIN|FRITEUSE|MICRO.ONDES|\bFOUR\b|PLAQUE|HOTTE|REFRIGERATEUR|FRIGO|CONGELATEUR|LAVE.LINGE|LAVE.VAISSELLE|SECHE.LINGE|SECHE.CHEVEUX|LISSEUR|RASOIR|TONDEUSE|BROSSE A DENTS ELECTRIQUE|PERCEUSE|VISSEUSE|SCIE|PONCEUSE|NETTOYEUR|TROTTINETTE|\bVELO\b|DISQUE DUR|\bSSD\b|CLE USB|ROUTEUR|BOX WIFI|\bWEBCAM\b|MICROPHONE|BARRE DE SON|\bHUB\b|ADAPTATEUR|\bCABLE\b|RADIATEUR|VENTILATEUR|CLIMATISEUR|\bLAMPE\b|\bMATELAS\b|CANAPE/;
+  var GOODS = /\bSOURIS\b|CLAVIER|CASQUE|ECOUTEUR|ENCEINTE|CHARGEUR|BATTERIE EXTERNE|POWERBANK|SMARTPHONE|TELEPHONE|PORTABLE|ORDINATEUR|\bPC\b|TABLETTE|\bTV\b|TELEVISEUR|\bECRAN\b|MONITEUR|CONSOLE|MANETTE|IMPRIMANTE|APPAREIL PHOTO|CAMERA|OBJECTIF|MONTRE|ASPIRATEUR|ROBOT|MIXEUR|BLENDER|CAFETIERE|EXPRESSO|BOUILLOIRE|GRILLE.PAIN|FRITEUSE|MICRO.ONDES|\bFOUR\b|PLAQUE|HOTTE|REFRIGERATEUR|FRIGO|CONGELATEUR|LAVE.LINGE|LAVE.VAISSELLE|SECHE.LINGE|SECHE.CHEVEUX|LISSEUR|RASOIR|TONDEUSE|BROSSE A DENTS ELECTRIQUE|PERCEUSE|VISSEUSE|SCIE|PONCEUSE|NETTOYEUR|TROTTINETTE|\bVELO\b|DISQUE DUR|\bSSD\b|CLE USB|ROUTEUR|BOX WIFI|\bWEBCAM\b|MICROPHONE|BARRE DE SON|\bHUB\b|ADAPTATEUR|\bCABLE\b|RADIATEUR|VENTILATEUR|CLIMATISEUR|\bLAMPE\b|\bMATELAS\b|CANAPE|SOMMIER|\bLIT\b|ARMOIRE|COMMODE|\bTABLE\b|CHAISE|FAUTEUIL|BUREAU|ETAGERE|MEUBLE|CUISINE|VALISE|BAGAGE|POUSSETTE|SIEGE AUTO|LUNETTES|MONTURE|VERRES|\bPNEU|BATTERIE|AMPOULE|BARBECUE|PLANCHA|TAILLE.HAIE|SOUFFLEUR|DEBROUSSAILL|COUPE.BORDURE|OUTIL|MARTEAU|PERFORATEUR|MEULEUSE|COMPRESSEUR|ESCABEAU|ECHELLE|IPHONE|IPAD|MACBOOK|IMAC|AIRPODS|APPLE WATCH|GALAXY|PIXEL|\bPS5\b|\bPS4\b|SWITCH|KINDLE|LISEUSE|AIRFRYER|MACHINE A CAFE|CENTRALE VAPEUR|\bFER A REPASSER|BALANCE|THERMOSTAT|ALARME|CAMERA|INTERPHONE|SERRURE|ROBINET|MITIGEUR|CHAUFFE.EAU|BIJOU|BRACELET|COLLIER|TENTE|SAC A DOS|RAQUETTE|SKI|SNOWBOARD|TAPIS DE COURSE|HALTERE|KAYAK|PADDLE/;
+
+  // Ce qui se mange, se boit ou s'use en quelques jours : jamais de garantie.
+  var FOOD = /\bLAIT\b|\bPAIN\b|FROMAGE|YAOURT|BEURRE|OEUF|VIANDE|POULET|JAMBON|POISSON|FRUIT|LEGUME|POMME|BANANE|SALADE|TOMATE|PATES|\bRIZ\b|FARINE|SUCRE|CAFE MOULU|CAPSULES|\bTHE\b|BISCUIT|GATEAU|CHOCOLAT|BONBON|BIERE|\bVIN\b|SODA|\bEAU\b|JUS|CHIPS|SURGELE|PIZZA|SANDWICH|CROISSANT|BAGUETTE|PAPIER TOILETTE|ESSUIE.TOUT|LESSIVE|LIQUIDE VAISSELLE|SHAMPOING|DENTIFRICE|DEODORANT|COUCHES/;
+
+  // Produits à date de péremption après ouverture (le pot ouvert « 12M »).
+  var COSMETIC = /CREME|SERUM|SÉRUM|SHAMPOING|APRES.SHAMPOING|MASCARA|PARFUM|EAU DE TOILETTE|EAU DE PARFUM|LOTION|FOND DE TEINT|ROUGE A LEVRES|RAL\b|VERNIS|BAUME|SOIN|GEL DOUCHE|LAIT CORPS|DEMAQUILLANT|CORRECTEUR|POUDRE|FARD|CRAYON|SPF|SOLAIRE|HUILE/;
+
+  // Enseignes de tout le reste : seulement pour bien nommer le vendeur.
+  var OTHER_STORES = ["MONOPRIX", "PRINTEMPS", "GALERIES LAFAYETTE", "BHV", "LE BON MARCHE", "TATI", "LA HALLE",
+    "VERTBAUDET", "OKAIDI", "ORCHESTRA", "AUBERT", "BOULANGER", "LEROY MERLIN", "ACTION", "HEMA", "FLYING TIGER",
+    "SOSTRENE GRENE", "CASA", "ZODIO", "DU BRUIT DANS LA CUISINE", "ALICE DELICE", "NORAUTO"];
 
   var PHARMA = ["PHARMACIE", "PARAPHARMACIE", "SEPHORA", "NOCIBE", "NOCIBÉ", "MARIONNAUD", "YVES ROCHER", "KIKO"];
 
@@ -303,7 +343,7 @@
   }
 
   // Un montant, pas un pourcentage : « TVA 20.00% » n'est pas vingt euros.
-  var AMOUNT = /(\d{1,3}(?:[  ]\d{3})*|\d+)[,.](\d{2})(?!\d)(?!\s*%)/g;
+  var AMOUNT = /(\d{1,3}(?:[  ]\d{3})*|\d+)[,.](\d{2})(?!\d)(?![.\/]\d)(?!\s*%)/g;
 
   // Lignes qui portent un montant sans être l'article acheté. Sur une facture
   // Fnac, l'éco-participation à 0,20 € ne doit jamais devenir « le produit ».
@@ -319,7 +359,7 @@
       // premier groupe collé à une lettre ne fait pas partie du nombre.
       var before = m.index > 0 ? line.charAt(m.index - 1) : "";
       var cut = whole.search(/[[  ]/);
-      if (cut !== -1 && /[A-Za-zÀ-ÿ-]/.test(before)) whole = whole.slice(cut + 1);
+      if (cut !== -1 && /[A-Za-zÀ-ÿ0-9-]/.test(before)) whole = whole.slice(cut + 1);
       var v = parseFloat(whole.replace(/[  ]/g, "") + "." + m[2]);
       if (isFinite(v) && v > 0 && v < 100000) out.push(v);
     }
@@ -394,11 +434,48 @@
     return hit || picked;
   }
 
+  /* Le bon total, par ordre de confiance :
+   *   3. ce qui reste à payer après remises (« Net à payer », « Total net ») ;
+   *   2. le total TTC ;
+   *   1. un « Total » seul.
+   * Un montant qu'on retrouve sur la ligne de paiement (CB, carte…) gagne en
+   * confiance : c'est ce qui a quitté le compte. Sous-total, HT, TVA, remises,
+   * rendu de monnaie et espèces données ne sont jamais le total. */
+  var RANKED = [
+    { re: /NET A PAYER|TOTAL NET|TOTAL A PAYER|MONTANT A PAYER|MONTANT DU|TOTAL DU|(?:^|[^A-Z])A PAYER/, w: 3 },
+    { re: /TOTAL TTC|MONTANT TTC|TOTAL GENERAL|TOTAL EUR|TOTAL CLIENT|TOTAL CB|TOTAL CARTE|TOTAL VENTE|TOTAL TICKET|TOTAL COMMANDE|TOTAL FACTURE/, w: 2 },
+    { re: /(?:^|[^A-Z])TOTAL(?![A-Z])/, w: 1, guard: true }
+  ];
+  var PAY = /CARTE BANCAIRE|CARTE BLEUE|\bCB\b|\bVISA\b|MASTERCARD|\bAMEX\b|SANS CONTACT|PAIEMENT|REGLEMENT|\bCHEQUE\b|DEBIT|\bEMV\b|PAYE\b|MONTANT PAYE|APPLE PAY|GOOGLE PAY|PAYPAL/;
+
   function pickTotal(lines) {
-    var v = totalFromKeys(lines, TTC_KEYS, false);
-    if (v) return addVat(lines, v);
-    v = totalFromKeys(lines, WEAK_KEYS, true);
-    if (v) return addVat(lines, v);
+    var cands = [], paid = [];
+    lines.forEach(function (raw, i) {
+      var up = strip(raw);
+      if (PAY.test(up) && !/RENDU|MONNAIE|ESPECE|REMISE|AVOIR/.test(up)) paid = paid.concat(amountsIn(raw));
+      for (var r = 0; r < RANKED.length; r++) {
+        var m = RANKED[r].re.exec(up);
+        if (!m) continue;
+        var at = m.index + m[0].length;
+        var before = up.slice(Math.max(0, m.index - 8), m.index + 1);
+        if (/RESTE|SOUS|DONT/.test(before)) continue;
+        var after = up.slice(m.index, m.index + 28);
+        if (RANKED[r].guard && (HT_MARK.test(after) || NOISE.test(after) || /ARTICLE|LIGNE|POINT|ECONOMI|REMISE/.test(after))) continue;
+        if (!RANKED[r].guard && /\bHT\b|HORS TAXE/.test(after)) continue;
+        var v = amountAfter(lines, i, at);
+        if (v > 0) cands.push({ v: v, w: RANKED[r].w, i: i });
+        break;
+      }
+    });
+    if (cands.length) {
+      var best = null, bestScore = -1;
+      cands.forEach(function (c) {
+        var score = c.w * 10 + (paid.some(function (p) { return Math.abs(p - c.v) < 0.011; }) ? 5 : 0) + c.i / 1000;
+        if (score > bestScore) { bestScore = score; best = c; }
+      });
+      return best.w >= 2 ? best.v : addVat(lines, best.v);
+    }
+    if (paid.length) return Math.max.apply(null, paid);
     var all = [];
     lines.forEach(function (l) {
       var up = strip(l);
@@ -410,11 +487,19 @@
   }
 
   // La marque écrite le plus tôt : « FNAC DARTY SERVICES » est une Fnac.
+  // Un nom en mot entier : « CORA » n'est pas dans « DÉCORATION », ni
+  // « ACTION » dans « TRANSACTION », ni « ESSO » dans « ACCESSOIRE ».
+  var brandRe = {};
+  function brandPattern(name) {
+    var k = strip(name);
+    if (!brandRe[k]) brandRe[k] = new RegExp("(?:^|[^A-Z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*") + "(?![A-Z0-9])");
+    return brandRe[k];
+  }
   function matchBrand(text, list) {
     var up = strip(text), best = "", at = Infinity;
     for (var i = 0; i < list.length; i++) {
-      var k = up.indexOf(strip(list[i]));
-      if (k !== -1 && k < at) { at = k; best = list[i]; }
+      var m = brandPattern(list[i]).exec(up);
+      if (m && m.index < at) { at = m.index; best = list[i]; }
     }
     return best;
   }
@@ -432,7 +517,7 @@
   // Mots qui nomment le document, pas celui qui l'a émis.
   var PAPERWORK = /FACTURE|RECU|TICKET|COMMANDE|DEVIS|CLIENT|FACTURATION|PAIEMENT|LIVRAISON|TOTAL|^DATE|MERCI|DOCUMENT|SEQUENCE|COMPTE|ADRESSE|NUMERO|REFERENCE|DUPLICATA|ORIGINAL|\bPAGE\b/;
 
-  var STORES = DURABLE.concat(GROCERY, KEEPSAKE, PHARMA, CONSUMABLE);
+  var STORES = DURABLE.concat(GROCERY, KEEPSAKE, PHARMA, CONSUMABLE, OTHER_STORES);
 
   function signature(text) {
     var up = strip(text);
@@ -469,10 +554,15 @@
   // première ligne qui ressemble à un nom — ni une adresse, ni une ville, ni
   // la société qui exploite le magasin, ni le nom du client.
   function pickSeller(lines, text) {
-    var known = matchBrand(text, STORES);
+    // L'en-tête d'abord : une marque citée plus bas (« écouteurs Samsung »)
+    // n'est pas le magasin.
+    var head = lines.slice(0, 8).join("\n");
+    var known = matchBrand(head, STORES) || signature(text) || fuzzyStore(head);
     if (known) return known.replace(/\s+$/, "");
-    known = signature(text) || fuzzyStore(lines.slice(0, 8).join("\n"));
-    if (known) return known;
+    var makers = {};
+    MAKERS.forEach(function (m) { makers[strip(m)] = 1; });
+    known = matchBrand(text, STORES.filter(function (st) { return !makers[strip(st)]; }));
+    if (known) return known.replace(/\s+$/, "");
     known = matchBrand(text, SERVICES);
     if (known) return known;
     var up = strip(text), towns = {};
@@ -508,7 +598,7 @@
       .replace(AMOUNT, function (all, g1, g2, at, str) {
         var before = at > 0 ? str.charAt(at - 1) : "";
         var cut = g1.search(/\s/);
-        return (cut !== -1 && /[A-Za-zÀ-ÿ-]/.test(before)) ? g1.slice(0, cut) + " " : " ";
+        return (cut !== -1 && /[A-Za-zÀ-ÿ0-9-]/.test(before)) ? g1.slice(0, cut) + " " : " ";
       })
       .replace(/[€]|EUR\b/gi, " ")
       .replace(/\b\d{6,}\b/g, " ")
@@ -531,9 +621,16 @@
   // L'article : la ligne de prix la plus chère, taxes et frais annexes exclus.
   function articleCandidates(lines, total) {
     var cands = [];
+    // Après une remise, l'article peut coûter plus que le net payé : le
+    // plafond est le plus gros total écrit, avant remise.
+    var ceiling = total;
+    lines.forEach(function (l) {
+      var u = strip(l);
+      if (/TOTAL/.test(u) && !HT_MARK.test(u)) amountsIn(l).forEach(function (v) { if (v > ceiling) ceiling = v; });
+    });
     lines.forEach(function (raw, idx) {
       var up = strip(raw);
-      if (/TOTAL|TVA|PAYER|CARTE|CB |ESPECE|RENDU|MONNAIE|REMISE|TICKET|MERCI|CAISSE|SIRET|TEL|FACTURE|DATE|HEURE|CLIENT|FIDELITE|FIDÉLITÉ/.test(up)) return;
+      if (/TOTAL|TVA|PAYER|CARTE|\bCB\b|CB |ESPECE|RENDU|MONNAIE|REMISE|TICKET|MERCI|CAISSE|SIRET|\bTEL\b|TEL |FACTURE|DATE|HEURE|CLIENT|FIDELITE|FIDÉLITÉ|NB ARTICLE|ARTICLES|\bPOINTS?\b|AVANTAGE|CAGNOTTE|COUPON|\bBON\b|SOLDE|\bVISA\b|MASTERCARD|SANS CONTACT|PAIEMENT|REGLEMENT|ECONOMIE|CAPITAL|\bRCS\b|\bNAF\b|\bTAUX\b/.test(up)) return;
       if (NOT_ARTICLE.test(up)) return;
       var amts = amountsIn(raw);
       if (!amts.length) return;
@@ -541,7 +638,7 @@
       // même ligne de facture, le plus élevé est le TTC : c'est le prix payé.
       // Une colonne de quantité collée au prix (« 1 374,99 ») gonfle le
       // montant : on ne garde que ce qui tient sous le total.
-      if (total) amts = amts.filter(function (v) { return v <= total + 0.01; });
+      if (ceiling) amts = amts.filter(function (v) { return v <= ceiling + 0.01; });
       if (!amts.length) return;
       var price = Math.max.apply(null, amts);
       if (price <= 0) return;
@@ -554,6 +651,7 @@
         for (var k = idx - 1; k >= Math.max(0, idx - 2); k--) {
           var prev = lines[k], pu = strip(prev);
           if (amountsIn(prev).length) break;
+          if (/\d{1,2}\s*[\/.-]\s*\d{1,2}\s*[\/.-]\s*\d{2,4}|\b\d{5}\b/.test(prev)) break;
           if (/DESIGNATION|\bQTE\b|\bCODE\b|LIBRE ?SERVICE|^VENTE$|TOTAL|TVA|TICKET|CAISSE|GARANTIE|DONT /.test(pu)) break;
           var pl = cleanLabel(prev);
           if (!pl) continue;
@@ -592,28 +690,69 @@
     return [3, 6, 9, 12, 18, 24, 36].indexOf(v) !== -1 ? String(v) : "";
   }
 
+  // Des modèles si connus que la marque n'est pas écrite.
+  var MODELS = [
+    [/\bIPHONE|\bIPAD|MACBOOK|\bIMAC\b|AIRPODS|APPLE WATCH|\bAIRTAG|HOMEPOD/, "Apple"],
+    [/\bGALAXY\b/, "Samsung"], [/\bPIXEL\b/, "Google"], [/PLAYSTATION|\bPS5\b|\bPS4\b|DUALSENSE/, "Sony"],
+    [/NINTENDO|\bSWITCH 2\b|SWITCH OLED|\bJOY.CON/, "Nintendo"], [/\bXBOX\b|\bSURFACE\b/, "Microsoft"],
+    [/\bKINDLE\b|\bECHO DOT\b|FIRE TV/, "Amazon"], [/THERMOMIX/, "Vorwerk"], [/\bREDMI\b/, "Xiaomi"]
+  ];
   function makerOf(label) {
-    var up = " " + strip(label).replace(/[^A-Z0-9+&' -]/g, " ") + " ";
+    var up = " " + strip(label).replace(/[^A-Z0-9+&' -]/g, " ").replace(/\s+/g, " ") + " ";
     for (var i = 0; i < MAKERS.length; i++) {
       if (up.indexOf(" " + strip(MAKERS[i]) + " ") !== -1) return MAKERS[i];
     }
+    for (var j = 0; j < MODELS.length; j++) if (MODELS[j][0].test(up)) return MODELS[j][1];
     return "";
   }
 
-  // « Garantie : 24 mois » imprimé sous l'article, pas la mention légale de bas de ticket.
-  function statedWarranty(text) {
-    var m = /GARANTIE\s*(?:CONSTRUCTEUR|FABRICANT|COMMERCIALE)?\s*:?\s*(\d{1,2})\s*(ANS?|MOIS)/.exec(strip(text));
-    if (!m) return "";
-    return m[2].indexOf("AN") === 0 ? String(+m[1] * 12) : String(+m[1]);
-  }
+  /* Toutes les garanties qu'un ticket peut écrire, et leur durée en mois :
+   *   « Garantie : 24 mois », « GARANTIE 2 ANS », « Gtie 2A », « GAR. 3 ANS »,
+   *   « garantie constructeur 1 an », « garantie légale de conformité : 2 ans »,
+   *   « extension de garantie 3 ans », « garantie +3 ans », « 5 ans de garantie »,
+   *   « garantie pièces et main d'œuvre 2 ans », « garantie casse 2 ans »,
+   *   « garantie à vie ».
+   * Sur un même ticket, on garde la plus longue : c'est jusque-là qu'on est
+   * couvert (une extension s'ajoute à la garantie légale). « Vices cachés »
+   * et « retour sous 30 jours » ne sont pas des durées de garantie. */
+  var NUMBERS = { UN: 1, UNE: 1, DEUX: 2, TROIS: 3, QUATRE: 4, CINQ: 5, SIX: 6, SEPT: 7, DIX: 10, DOUZE: 12, QUINZE: 15, VINGT: 20, TRENTE: 30 };
+  var G = "(?:^|[^A-Z])(?:GARANTIES|GARANTIE|GARANTI|GARANT1E|GARANTLE|GTIE|GAR\\.|GAR(?= ))(?![A-Z])";
+  var N = "(\\d{1,3}|UN|UNE|DEUX|TROIS|QUATRE|CINQ|SIX|SEPT|DIX|DOUZE|QUINZE|VINGT|TRENTE)";
+  var U = "(ANS?|ANNEES?|MOIS|A|M)(?![A-Z])";
+  var W_AFTER = new RegExp(G + "([^\\n\\d]{0,40}?)(\\+\\s*)?" + N + "\\s*" + U, "g");
+  var W_BEFORE = new RegExp("(\\+\\s*)?" + N + "\\s*" + U + "\\s*(SUPPLEMENTAIRES?\\s*)?(?:DE\\s+)?" + G, "g");
+  var W_LIFE = new RegExp(G + "\\s*(?:A\\s*VIE|LIFETIME)");
 
-  function warrantyFrom(text) {
-    var up = strip(text);
-    var m = /GARANTIE\D{0,12}(\d{1,2})\s*(ANS?|MOIS)/.exec(up);
-    if (!m) return "";
-    var n = +m[1];
-    return m[2].indexOf("AN") === 0 ? String(n * 12) : String(n);
+  function toMonths(n, unit) {
+    var v = /^\d+$/.test(n) ? +n : (NUMBERS[n] || 0);
+    if (!v) return 0;
+    var months = /^A|^ANN/.test(unit) ? v * 12 : v;
+    return months >= 1 && months <= 360 ? months : 0;
   }
+  function warrantyInfo(text) {
+    var up = strip(text), best = 0, kinds = [], m;
+    function take(months, ctx, plus) {
+      if (!months) return;
+      if (/VICE|CACHE|RETOUR|ECHANGE SOUS|SATISFAIT|REMBOURSE|PRESOMPTION/.test(ctx)) return;
+      if (plus || /SUPPLEMENTAIRE/.test(ctx)) months += 24;
+      if (/EXTENSION|CONTRAT|\+|SERENITE|PREMIUM|PROTECT|DARTY MAX|ASSURANCE/.test(ctx) && kinds.indexOf("extension") === -1) kinds.push("extension");
+      else if (/CONSTRUCTEUR|FABRICANT|MARQUE/.test(ctx) && kinds.indexOf("constructeur") === -1) kinds.push("constructeur");
+      else if (/LEGALE|CONFORMITE/.test(ctx) && kinds.indexOf("légale") === -1) kinds.push("légale");
+      if (months > best) best = months;
+    }
+    W_AFTER.lastIndex = 0;
+    while ((m = W_AFTER.exec(up))) {
+      take(toMonths(m[3], m[4]), up.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30), !!m[2] || /SUPPLEMENTAIRE/.test(m[1]));
+    }
+    W_BEFORE.lastIndex = 0;
+    while ((m = W_BEFORE.exec(up))) {
+      take(toMonths(m[2], m[3]), up.slice(Math.max(0, m.index - 30), m.index + m[0].length + 20), !!m[1] || !!m[4]);
+    }
+    if (W_LIFE.test(up)) { best = Math.max(best, 120); kinds.push("à vie"); }
+    return { months: best ? String(best) : "", kinds: kinds };
+  }
+  function statedWarranty(text) { return warrantyInfo(text).months; }
+  function warrantyFrom(text) { return warrantyInfo(text).months; }
 
   /* ---------------------------------------------------------- l'analyse */
 
@@ -657,9 +796,43 @@
       return finish(out, article, total, lines);
     }
 
-    // Péremption : une PAO ou une date limite imprimée.
-    var pao = paoFrom(joined);
-    var dlu = /DLUO|DLC|A CONSOMMER|À CONSOMMER|EXP\b|PEREMPTION|PÉREMPTION/.test(up);
+    // Une garantie écrite sur le ticket, ou un objet qui en a une : c'est une
+    // garantie, quel que soit le produit et quelle que soit sa durée.
+    var winfo = warrantyInfo(joined);
+    var headStores = lines.slice(0, 8).join("\n");
+    var isConsumable = matchBrand(headStores, CONSUMABLE) || (CONSUMABLE_WORDS.test(up) ? "repas ou carburant" : "");
+    var isGrocery = matchBrand(headStores, GROCERY);
+    var aLabel = article ? strip(article.label) : "";
+    var aMaker = article ? makerOf(article.label) : "";
+    var aGoods = !!article && GOODS.test(aLabel);
+    var aFood = !!article && FOOD.test(aLabel) && !aGoods && !aMaker;
+    var durableStore = matchBrand(headStores, DURABLE) || (DURABLE.indexOf(seller) !== -1 ? seller : "");
+    var looksGood = !!article && (aGoods || aMaker || (isGrocery ? article.price >= 25 && !aFood : !aFood));
+    if (!isConsumable && (
+          (winfo.months && (looksGood || (durableStore && !aFood))) ||
+          (durableStore && total >= 5 && !aFood) ||
+          (article && (aMaker || aGoods) && !aFood))) {
+      out.type = "garantie";
+      // Le ticket fait foi : la durée écrite est appliquée telle quelle, même
+      // courte (« garantie 6 mois » → 6 mois). Sans durée écrite, rien n'est
+      // inventé : la durée reste à préciser sur la fiche.
+      var stated = Number(winfo.months) || 0;
+      out.warrantyMonths = stated ? String(stated) : "";
+      out.name = article ? article.label : "Achat " + (durableStore || seller || "");
+      out.brand = aMaker || (seller && strip(seller) === "IKEA" ? "IKEA" : "");
+      var how = winfo.kinds.indexOf("extension") !== -1 ? "extension de garantie comprise"
+        : winfo.kinds.indexOf("constructeur") !== -1 ? "garantie constructeur"
+        : winfo.kinds.indexOf("à vie") !== -1 ? "garantie à vie, suivie sur 10 ans"
+        : "";
+      out.commentaire = !stated
+        ? "Aucune durée de garantie écrite sur le ticket : précise-la sur la fiche."
+        : "Garantie de " + stated + " mois lue sur le ticket" + (how ? " (" + how + ")" : "") + ".";
+      return finish(out, article, total, lines);
+    }
+
+    // Péremption : une PAO ou une date limite imprimée, sur un produit qui en a.
+    var pao = (matchBrand(headStores, PHARMA) || COSMETIC.test(aLabel || up)) ? paoFrom(joined) : "";
+    var dlu = /DLUO|\bDLC\b|A CONSOMMER|À CONSOMMER|\bEXP\b|PEREMPTION|PÉREMPTION/.test(up);
     if (pao || dlu) {
       out.type = "peremption";
       out.name = article ? article.label : (seller || "Produit");
@@ -679,7 +852,7 @@
     var pharma = matchBrand(header, PHARMA);
     var grocery = matchBrand(header, GROCERY);
 
-    if (stated && article || (durable && total >= 5) || (article && (maker || goods) && !consumable && !grocery)) {
+    if (false) {
       out.type = "garantie";
       out.warrantyMonths = stated || warrantyFrom(joined) || "24";
       out.name = article ? article.label : "Achat " + durable;
@@ -731,7 +904,7 @@
       // centimes, l'écart est de la taxe ou de l'arrondi — c'est le total qui a
       // été payé. Un écart plus large veut dire qu'il y a un deuxième article,
       // et là c'est bien le prix de la ligne qui compte.
-      if (article && total && total - article.price <= Math.max(1, total * 0.01)) out.price = String(total);
+      if (article && total && total >= article.price && total - article.price <= Math.max(1, total * 0.01)) out.price = String(total);
       else if (article) out.price = String(article.price);
       else out.price = total ? String(total) : "";
     }
@@ -762,11 +935,53 @@
 
   var PDF_MARK = "Texte extrait du PDF :";
 
+  /* Un long ticket photographié en plusieurs morceaux, du haut vers le bas.
+   * Deux photos qui se suivent se chevauchent souvent de quelques lignes : on
+   * retrouve ce chevauchement et on ne le garde qu'une fois, sinon un article
+   * à cheval sur deux photos compterait double. */
+  function normLine(l) { return strip(l).replace(/[^A-Z0-9]/g, ""); }
+  function sameLine(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    var n = Math.max(a.length, b.length);
+    if (n < 6) return false;
+    // Une ou deux lettres mal lues d'une photo à l'autre.
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length] <= Math.max(1, Math.floor(n * 0.15));
+  }
+  function mergeParts(texts) {
+    var acc = [];
+    texts.forEach(function (t, part) {
+      var lines = String(t || "").split(/\r?\n/).filter(function (l) { return l.trim(); });
+      if (!part || !acc.length) { acc = acc.concat(lines); return; }
+      var a = acc.map(normLine), b = lines.map(normLine), best = 0;
+      var max = Math.min(a.length, b.length, 20);
+      for (var k = max; k >= 1 && !best; k--) {
+        var hits = 0, long = 0;
+        for (var i = 0; i < k; i++) {
+          if (sameLine(a[a.length - k + i], b[i])) { hits++; if (b[i].length >= 6) long++; }
+        }
+        if (long >= 1 && hits >= Math.ceil(k * 0.7)) best = k;
+      }
+      acc = acc.concat(lines.slice(best));
+    });
+    return acc.join("\n");
+  }
+
   function ocrAll(list) {
     var texts = [];
-    return list.reduce(function (p, blob) {
-      return p.then(function () { return ocr(blob).then(function (t) { texts.push(t); }); });
-    }, Promise.resolve()).then(function () { return texts.join("\n"); });
+    return list.reduce(function (p, blob, i) {
+      return p.then(function () {
+        if (list.length > 1) say("Lecture de la photo " + (i + 1) + " sur " + list.length + "…");
+        return ocr(blob).then(function (t) { texts.push(t); });
+      });
+    }, Promise.resolve()).then(function () { return list.length > 1 ? mergeParts(texts) : texts.join("\n"); });
   }
 
   function run(input, opts) {
@@ -783,6 +998,7 @@
       var list = images.length ? Array.prototype.slice.call(images) : [images];
       return ocrAll(list).then(function (text) {
         var res = analyse(text);
+        if (list.length > 1) res.commentaire = "Ticket lu en " + list.length + " photos, recollées en un seul. " + (res.commentaire || "");
         res.commentaire = (res.commentaire ? res.commentaire + " " : "") +
           "Lecture faite par l'OCR du navigateur : relis les champs avant d'enregistrer.";
         return res;
@@ -801,7 +1017,7 @@
   sample.limits = function () {
     return Promise.resolve({
       maxPromptBytes: 262144,
-      images: { maxCount: 4, maxInputBytes: 20971520, mediaTypes: ["image/jpeg", "image/png", "image/webp"] }
+      images: { maxCount: 6, maxInputBytes: 20971520, mediaTypes: ["image/jpeg", "image/png", "image/webp"] }
     });
   };
 
@@ -810,5 +1026,6 @@
   // lecture d'une image sans passer par l'application.
   window.__lapseAnalyse = analyse;
   window.__lapseAnalyseEmail = analyseEmail;
+  window.__lapseMergeParts = mergeParts;
   window.__lapseOcr = ocr;
 })();

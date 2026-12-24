@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Lapse suit les dates qui coûtent de l'argent quand on les oublie : fin de garantie, renouvellement d'abonnement, péremption, entretien.">
-<meta name="theme-color" content="#F1F2F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0D0E" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -35,8 +35,9 @@ img{max-width:100%}
 </head>
 <body>
 <title>Lapse</title>
+<meta name="claude:search" content="Application mobile qui suit les garanties, abonnements, dates de péremption et entretiens. On photographie un ticket de caisse et la fiche se remplit ; l'accueil montre la valeur couverte, ce qu'il y a à faire et les prochaines échéances. Style noir et blanc, gros chiffres et listes nues, façon appli de bourse. Suivi de garanties, gestionnaire d'abonnements, rappels.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* Shell type iOS : barre de titre, onglets flottants en bas (sidebar au-delà de 900px), contenu en pile de cartes. Tous les jetons vivent ici. */
 :root{
@@ -166,7 +167,7 @@ a{color:var(--accent-txt)}
 /* Le fond coloré, seulement en verre : il donne au flou quelque chose à
    flouter. Il ne bouge pas. */
 .aura{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
-:root[data-glass="1"] .aura{display:block}
+:root[data-glass="1"][data-aura="1"] .aura{display:block}
 .aura i{position:absolute;display:block;border-radius:50%;filter:blur(70px);opacity:.5}
 .aura i:nth-child(1){width:52vmax;height:52vmax;left:-14vmax;top:-18vmax;background:var(--accent);opacity:.38}
 .aura i:nth-child(2){width:44vmax;height:44vmax;right:-16vmax;top:6vmax;background:#8A7CF0;opacity:.24}
@@ -182,6 +183,13 @@ a{color:var(--accent-txt)}
 :root[data-theme="dark"] .aura i:nth-child(1){opacity:.22}
 :root[data-theme="dark"] .aura i:nth-child(2){opacity:.16}
 :root[data-theme="dark"] .aura i:nth-child(3){opacity:.14}
+
+/* La pastille aux initiales. */
+:root{--ava:#0E9FBF;--ava-ink:#FFF}
+:root[data-accent="blue"]{--ava:#0A6CF1}:root[data-accent="indigo"]{--ava:#5A55D6}:root[data-accent="violet"]{--ava:#9540C4}
+:root[data-accent="mono"]{--ava:#161616}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-accent="mono"]{--ava:#FFF;--ava-ink:#0A0A0A}}
+:root[data-theme="dark"][data-accent="mono"]{--ava:#FFF;--ava-ink:#0A0A0A}
 
 /* surfaces */
 .card{
@@ -542,6 +550,8 @@ a{color:var(--accent-txt)}
 .swatch{width:32px;height:32px;border-radius:50%;border:2px solid transparent;position:relative;
   transition:transform .14s var(--spring)}
 .swatch:active{transform:scale(.97)}
+.sw-mono{background:linear-gradient(135deg,#111 50%,#FFF 50%) border-box;border:1px solid var(--hair-2);color:var(--txt)}
+.srow[hidden]{display:none}
 .swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px currentColor}
 /* 32 px à l'œil, 44 au doigt. L'écart de 12 px entre deux pastilles suffit
    pour que les zones élargies ne se chevauchent pas. */
@@ -710,6 +720,14 @@ label.f textarea{min-height:76px;resize:vertical}
 .c .thumb.open{cursor:zoom-in}
 .c .thumb.open:hover{box-shadow:0 0 0 2px var(--accent)}
 .scan-mini .shotbox{width:96px;flex:0 0 auto}
+.long-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:12px 0}
+.long-part{position:relative;aspect-ratio:3/4;border-radius:var(--r-sm,10px);overflow:hidden;border:1px solid var(--hair);background:var(--surface-2)}
+.long-part img{display:block;width:100%;height:100%;object-fit:cover}
+.long-n{position:absolute;left:6px;bottom:6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;
+  font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--surface);color:var(--txt)}
+.long-rm{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:16px;border:0;display:grid;place-items:center;
+  background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
+.long-rm .i,.long-rm svg{width:16px;height:16px}
 .scan-mini .shotbox img{max-height:120px}
 
 /* ---------------------------------------------------------- squelettes */
@@ -1693,6 +1711,369 @@ button, [role="button"], label.mi, label.pick, label.cta{
   background:var(--accent-wash);font-size:13px;line-height:1.5;color:var(--txt)}
 .guide .ex b{font-weight:600;color:var(--accent-txt)}
 .guide kbd{font:inherit;font-size:12px;border:1px solid var(--hair-2);border-radius:4px;padding:0 4px}
+
+/* ---------------------------------------- pièces communes aux deux styles */
+/* Le chiffre de l'accueil : ce que les garanties couvrent, et sa courbe. */
+.bal{display:flex;flex-direction:column;gap:2px}
+.bal[hidden]{display:none}
+.bal-l{font-size:16px;color:var(--txt-2);min-height:24px}
+.bal-n b{font-size:40px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bal-n span{margin-left:8px;font-size:15px}
+.bal-r{display:flex;gap:26px;margin-top:14px}
+.bal-r button{padding:0;min-height:44px;min-width:34px;text-align:left;color:var(--txt-3);font-weight:500}
+.bal-r button[aria-pressed="true"]{color:var(--txt);font-weight:700}
+.bal-c{display:block;height:176px;width:calc(100% + 44px);margin:4px -22px 0;touch-action:pan-y;cursor:ew-resize;overflow:visible}
+.bal-c path{fill:none;stroke-width:2.500;stroke-linejoin:round;stroke-linecap:round}
+.bal-c .past{stroke:var(--accent)}.bal-c .next{stroke:var(--hair-2)}
+.bal-c .base{stroke:var(--hair-2);stroke-width:2;stroke-dasharray:.1 7}
+.bal-c .past.draw{animation:balDraw .9s var(--ease) both}
+@keyframes balDraw{from{clip-path:inset(-12px 100% -12px -12px)}to{clip-path:inset(-12px)}}
+@media (prefers-reduced-motion:reduce){.bal-c .past.draw{animation:none}}
+.bal-c .cur{stroke:var(--txt);stroke-width:1.500}
+.bal-c .dot{fill:var(--accent);stroke:var(--surface);stroke-width:3}
+.duo{display:grid;grid-template-columns:1fr;gap:12px}
+.add2{display:none}
+:root:not([data-glass="1"]) .duo{grid-template-columns:1fr 1fr}
+.fam,.opt{display:flex;align-items:center;gap:18px;width:100%;min-height:66px;padding:10px 0;text-align:left;cursor:pointer}
+:root[data-glass="1"] .fam,:root[data-glass="1"] .opt{padding:10px 16px;gap:14px}
+.fam > span:nth-child(2),.opt > span:nth-child(2){flex:1;min-width:0}
+.fam .nm,.opt .nm{display:block;font-size:16px;font-weight:500}
+.fam small,.opt small{display:block;font-size:13px;color:var(--txt-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fam em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fam.none em{color:var(--txt-3)}
+.opt input{display:none}
+.opt.bad .nm{color:var(--red)}
+.pas{width:32px;height:32px;border-radius:50%;background:var(--accent-wash);color:var(--accent-txt);display:grid;place-items:center;flex:0 0 auto}
+/* Le ticket de la fiche : un objet, pas une illustration. */
+.tk{position:relative;perspective:900px;padding:2px 0 12px;touch-action:pan-y}
+.tk-c{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1.62;padding:22px 24px 34px;color:#fff;overflow:hidden;
+  border-radius:16px 16px 0 0;background:linear-gradient(118deg,#686c71 0%,#878b90 34%,#74787d 60%,#5f6368 100%);transition:transform .35s var(--ease);
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  -webkit-mask:conic-gradient(from 135deg at 50% 0,#000 90deg,#0000 0) 0 100%/18px 9px repeat-x,linear-gradient(#000 0 0) 0 0/100% calc(100% - 8.500px) no-repeat;
+  mask:conic-gradient(from -45deg at 50% 100%,#000 90deg,#0000 0) 0 100%/18px 9px repeat-x,linear-gradient(#000 0 0) 0 0/100% calc(100% - 8.500px) no-repeat}
+.tk-c::before{content:"";position:absolute;inset:0;background:linear-gradient(104deg,transparent 32%,rgba(255,255,255,.34) 47%,transparent 60%);transform:translateX(var(--sh,-14%));transition:transform .35s var(--ease)}
+.tk-c > *{position:relative}
+.tk-t{display:flex;justify-content:space-between;align-items:flex-start;font-size:15px;font-weight:700}
+.tk-t svg{height:38px;width:38px;margin:-3px 0 0 -8px;fill:currentColor}
+.tk-b small{display:block;font-size:15px;font-weight:600;opacity:.92}
+.tk-b b{display:block;font-size:27px;line-height:1.1;font-weight:800;letter-spacing:-.035em}
+</style>
+<style id="nb">
+/* ======================================================= noir et blanc
+   Le style par défaut : fond blanc uni, caractères très gras, étiquettes
+   grises, listes sans filet, boutons noirs. Cette feuille se coupe d'un bloc
+   quand on choisit le style dégradé dans les Réglages (voir render()). */
+:root{
+  --bg:#FFF; --surface:#FFF; --surface-2:#F5F5F6; --surface-3:#F1F1F3;
+  --hair:rgba(0,0,0,.07); --hair-2:rgba(0,0,0,.16);
+  --txt:#0A0A0A; --txt-2:#6E7278; --txt-3:#73777D;
+  --red:#D92B1F; --red-wash:#FCEDEC; --orange:#A85B00; --orange-wash:#FBF1E4;
+  --green:#0B7F45; --green-wash:#E9F6EF; --glass:var(--bg); --glass-hair:transparent;
+  --shadow-1:none; --shadow-2:0 -20px 60px -20px rgba(0,0,0,.18);
+  --lift:0 12px 22px -10px rgba(0,0,0,.42); --later:#C6C9CE;
+  --gl:rgba(255,255,255,.62);--gl-f:blur(22px) saturate(190%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1.500px 1px rgba(255,255,255,.95),0 0 0 .5px rgba(0,0,0,.13);--gl-s:0 14px 34px -14px rgba(10,20,40,.30),0 2px 6px rgba(10,20,40,.05);--lens:rgba(10,20,40,.075);--tab:#63676E;--gl-n:rgba(255,255,255,.76);--next:rgba(10,20,40,.24);
+  --r-xl:34px; --r-lg:26px; --r-md:20px; --r-sm:16px; --brand:#0B87A3;
+}
+:root[data-accent="mono"]{--brand:#0A0A0A}:root[data-accent="blue"]{--brand:#0A63DC}:root[data-accent="indigo"]{--brand:#5A55D6}:root[data-accent="violet"]{--brand:#8F3CBD}
+:root:root:root:root{--accent:#161616;--accent-ink:#FFF;--accent-txt:#0A0A0A;--accent-wash:#F1F1F3}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D0D0E; --surface:#171718; --surface-2:#1A1A1C; --surface-3:#212124;
+    --hair:rgba(255,255,255,.09); --hair-2:rgba(255,255,255,.2);
+    --txt:#FFF; --txt-2:#A2A5AB; --txt-3:#93969C;
+    --red:#FF7065; --red-wash:#331716; --orange:#F0A33C; --orange-wash:#2E2110;
+    --green:#4FD18B; --green-wash:#10281B; --glass:var(--bg); --glass-hair:transparent;
+    --shadow-1:none; --shadow-2:0 -20px 60px -20px #000; --lift:none; --later:#4A4B50; --gl:rgba(34,35,39,.58);--gl-f:blur(22px) saturate(180%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1.500px 1px rgba(255,255,255,.17),0 0 0 .5px rgba(0,0,0,.6);--gl-s:0 16px 36px -14px rgba(0,0,0,.8);--lens:rgba(255,255,255,.13);--tab:#A4A7AD;--gl-n:rgba(34,35,39,.74);--next:rgba(255,255,255,.3); --brand:#3FBDD8;
+  }
+  :root:not([data-theme="light"])[data-accent="mono"]{--brand:#FFF}
+  :root:not([data-theme="light"])[data-accent="blue"]{--brand:#5B9DFF}
+  :root:not([data-theme="light"])[data-accent="indigo"]{--brand:#918DFF}
+  :root:not([data-theme="light"])[data-accent="violet"]{--brand:#C583EC}
+  :root:root:root:root:not([data-theme="light"]){--accent:#FFF;--accent-ink:#0A0A0A;--accent-txt:#FFF;--accent-wash:#212124}
+}
+:root[data-theme="dark"]{
+  --bg:#0D0D0E; --surface:#171718; --surface-2:#1A1A1C; --surface-3:#212124;
+  --hair:rgba(255,255,255,.09); --hair-2:rgba(255,255,255,.2);
+  --txt:#FFF; --txt-2:#A2A5AB; --txt-3:#93969C;
+  --red:#FF7065; --red-wash:#331716; --orange:#F0A33C; --orange-wash:#2E2110;
+  --green:#4FD18B; --green-wash:#10281B; --glass:var(--bg); --glass-hair:transparent;
+  --shadow-1:none; --shadow-2:0 -20px 60px -20px #000; --lift:none; --later:#4A4B50; --gl:rgba(34,35,39,.58);--gl-f:blur(22px) saturate(180%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1.500px 1px rgba(255,255,255,.17),0 0 0 .5px rgba(0,0,0,.6);--gl-s:0 16px 36px -14px rgba(0,0,0,.8);--lens:rgba(255,255,255,.13);--tab:#A4A7AD;--gl-n:rgba(34,35,39,.74);--next:rgba(255,255,255,.3); --brand:#3FBDD8;
+}
+:root[data-theme="dark"][data-accent="mono"]{--brand:#FFF}
+:root[data-theme="dark"][data-accent="blue"]{--brand:#5B9DFF}
+:root[data-theme="dark"][data-accent="indigo"]{--brand:#918DFF}
+:root[data-theme="dark"][data-accent="violet"]{--brand:#C583EC}
+:root:root:root:root[data-theme="dark"]{--accent:#FFF;--accent-ink:#0A0A0A;--accent-txt:#FFF;--accent-wash:#212124}
+
+body{font-weight:500;letter-spacing:-.011em}
+h1,h2,h3,h4{font-weight:800;letter-spacing:-.03em}
+.card{border:0;box-shadow:none;background:transparent;border-radius:0}
+
+/* la barre du haut et les onglets */
+.topbar .bar{background:var(--bg);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.topbar-in{gap:14px;padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.wordmark,.s-logo,#lapseAuth .mark{color:var(--brand)}
+.search{border-radius:999px;padding:0 16px;border:0;background:var(--surface-3)}
+.search:focus-within{background:var(--surface-3);box-shadow:0 0 0 2px var(--txt)}
+.search input{font-weight:600}
+.shell{padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px));padding-top:12px}
+/* le menu : une capsule de verre posée sur la page, glyphes pleins, noir et gris */
+.tabs{padding:0 14px calc(12px + env(safe-area-inset-bottom,0px))}
+.tabs::before{content:"";position:absolute;inset:-26px 0 0;pointer-events:none;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  -webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}
+.tabs .bar{--gl:var(--gl-n);width:100%;max-width:430px;justify-content:space-between;gap:0;padding:7px;border:0;border-radius:32px;
+  background:var(--gl);backdrop-filter:var(--gl-f);-webkit-backdrop-filter:var(--gl-f);box-shadow:var(--gl-e),var(--gl-s)}
+.tab{flex:1;min-width:0;color:var(--tab);height:52px;gap:3px;padding:0;border-radius:25px}
+.tab span{font-size:11px;font-weight:700;letter-spacing:-.01em}
+.tab svg{width:23px;height:23px}
+.tabs .tab[aria-current="page"]{color:var(--txt);background:none}
+.seg-ind{display:none}
+.tab-ind{background:var(--lens)}
+.tab-add{width:58px;height:52px;border-radius:22px;margin:0 4px;box-shadow:var(--lift)}
+.tab-add svg{width:24px;height:24px;stroke-width:2.200}
+
+/* titres */
+.view{gap:26px}
+.head h1{font-size:36px;line-height:1.02;letter-spacing:-.042em;font-weight:800}
+.head p{font-weight:600;color:var(--txt-2);font-size:16px;margin-top:8px}
+.head.mini{display:none}
+.sect,.board-head{padding:0;align-items:center}
+.sect h2,.board-head h2{font-size:22px;font-weight:800;color:var(--txt);letter-spacing:-.032em}
+.link{font-weight:700;color:var(--txt-2);font-size:15px}
+.note{font-size:15px;font-weight:500;color:var(--txt-2)}
+
+/* pastille noire, glyphe blanc : le seul signe qui revient partout */
+.pas,.mi .g,.sc .g,.nudge .g,.lst .c .thumb,.guide summary .n{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+  display:grid!important;place-items:center;justify-content:center;flex:0 0 auto}
+.pas svg,.mi .g svg,.sc .g svg,.nudge .g svg,.lst .c .thumb svg{width:18px;height:18px;stroke-width:1.8}
+.pas.bad,.nudge.warn .g{background:var(--red);color:#FFF}
+
+/* le chiffre et sa courbe */
+.bal{gap:0}
+.bal-n{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.bal-n b{font-size:46px;line-height:1.05;letter-spacing:-.05em;font-weight:800}
+.bal-n span{font-size:16px;font-weight:700}
+.bal-l{font-weight:600;color:var(--txt-2)}
+.bal-r button{font-size:15px;font-weight:700;color:var(--txt-3)}
+.bal-r button[aria-pressed="true"]{color:var(--txt)}
+.bal-c .past{stroke:var(--txt);stroke-width:3}.bal-c .next{stroke:var(--later);stroke-width:3}
+.bal-c .dot{fill:var(--brand);stroke:var(--bg)}
+
+/* boutons */
+.b1,.b2,.b3,.cta,.add2,#lapseAuth button.go,#lapseAuth button.alt{min-height:56px;border-radius:18px;font-size:16px;font-weight:700;letter-spacing:-.015em;padding:0 20px}
+.b1,.b2,.b3{justify-content:space-between;text-align:left}
+.b1 > span:first-child,.b2 > span:first-child,.b3 > span:first-child{order:2}
+.b1{box-shadow:var(--lift)}
+.b2,.add2{background:var(--surface-3)}.b2:hover{background:var(--surface-3);filter:brightness(.97)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px}
+.b-sm{font-weight:700;border-radius:14px;background:var(--surface-3)}
+.duo{gap:10px}
+.cta,.add2{box-shadow:var(--lift);background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:space-between}
+.cta{min-height:58px;gap:0}.cta-ico{order:2;background:none!important;width:auto;height:auto}
+.cta-txt b{font-size:16px;font-weight:700}
+.cta-txt small,.cta-go,.cta-more,.cta .lg{display:none!important}
+
+/* à faire maintenant */
+.hero{background:var(--surface-2)!important;border:0;box-shadow:none;border-radius:28px;padding:20px 22px 22px;gap:8px}
+.hero .eyebrow{font-size:15px;font-weight:700}.hero .eyebrow > span:first-child:not(.f){display:none!important}
+.hero.t-red .eyebrow{color:var(--red)}
+.hero h2{font-size:25px;font-weight:800;letter-spacing:-.038em;line-height:1.1}
+.hero p{font-weight:500;font-size:16px}
+.hero .acts{padding-top:12px}.hero .b2{background:var(--bg)}
+.ring{width:26px;height:26px;border-color:var(--hair-2);border-width:2px}
+.ring-hero{width:30px;height:30px;border-color:currentColor}
+#homeTodo,.todo{gap:4px}#homeTodo .sect{margin-bottom:6px}
+.ti{background:transparent;border:0;box-shadow:none;border-radius:0;padding:10px 0;gap:16px;overflow:visible;min-height:62px}
+.ti::before,.c::before,.sc-item::before{display:none}
+.ti .tx b{font-size:17px;font-weight:700;letter-spacing:-.022em}
+.ti .tx span{font-size:15px;font-weight:500}
+.quick{border-radius:50%;background:var(--surface-3);color:var(--txt);padding:0;width:44px}.quick .lab{display:none}
+.nudge{padding:16px;background:var(--surface-2);border-radius:24px;flex-wrap:wrap}
+.nudge .tx b{font-size:16px;font-weight:700;letter-spacing:-.02em}.nudge .tx span{font-size:14px}
+.nudge .tx{flex:1 1 170px}.nudge .b-sm{background:var(--bg)}
+
+/* ----------------------------------------------- l'accueil, en verre
+   Fond uni par défaut, blanc ou noir. Une couleur choisie dans les Réglages
+   pose son dégradé derrière les panneaux de verre, et sur l'accueil seulement. Le chiffre, la courbe et les listes gardent
+   l'aplomb du noir et blanc. */
+:root[data-view="home"][data-aura="1"] .aura{display:block}
+.aura i:nth-child(1){background:var(--brand);opacity:.34}
+.aura i:nth-child(2){background:color-mix(in srgb,var(--brand) 55%,#8A7CF0);opacity:.22}
+.aura i:nth-child(3){background:color-mix(in srgb,var(--brand) 65%,#49C8A0);opacity:.16}
+:root[data-view="home"] body::before{background:transparent}
+:root[data-view="home"] .topbar{top:0;padding-top:env(safe-area-inset-top,0px)}
+:root[data-view="home"] .topbar::before{content:"";position:absolute;inset:0 0 -18px;pointer-events:none;
+  backdrop-filter:blur(14px) saturate(170%);-webkit-backdrop-filter:blur(14px) saturate(170%);
+  -webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+:root[data-view="home"] .topbar .bar{background:none;position:relative}
+:root[data-view="home"] .search,#viewHome .hero,#viewHome .ti,#viewHome .nudge,#viewHome .todo,#viewHome .lst,#viewHome .duo .add2{
+  background:var(--gl)!important;backdrop-filter:var(--gl-f);-webkit-backdrop-filter:var(--gl-f);box-shadow:var(--gl-e),var(--gl-s)}
+:root[data-view="home"] .search{box-shadow:var(--gl-e)}
+:root[data-view="home"] .search:focus-within{box-shadow:0 0 0 2px var(--txt)}
+#viewHome .hero{border-radius:30px}
+:root[data-aura="1"] #viewHome .hero.t-red{background:linear-gradient(105deg,color-mix(in srgb,var(--red) 11%,transparent),transparent 70%),var(--gl)!important}
+#viewHome .quick,#viewHome .nudge .b-sm{background:var(--lens)}
+#viewHome .hero .b2{background:var(--gl);box-shadow:var(--gl-e)}
+#viewHome .ti{gap:14px}#viewHome .fam,#viewHome .lst .c{gap:14px}
+#viewHome .cta,#viewHome .hero .b1{box-shadow:inset 0 1px 0 rgba(255,255,255,.24),var(--lift)}
+#viewHome .duo .add2{color:var(--txt)}
+#viewHome .todo,#viewHome .lst{border-radius:30px;padding:8px 18px;gap:0}
+#viewHome .ti{background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+:root #viewHome .lst .c,:root #viewHome .lst .c:hover,#viewHome .lst .swipe{background:none}
+#viewHome .bal-c .dot{stroke:#FFF}#viewHome .bal-c .next,#viewHome .bal-c .base{stroke:var(--next)}
+#viewHome .bal-l,#viewHome .link{color:var(--txt-2)}
+@media (prefers-reduced-transparency:reduce){
+  :root{--gl:var(--surface);--gl-f:none}
+  :root[data-view="home"] .topbar::before{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+/* listes */
+.lst{background:transparent;border:0;border-radius:0;overflow:visible}
+.lst .swipe{overflow:hidden}.lst .swipe + .swipe::after{display:none}
+:root .lst .c{padding:12px 0;gap:18px;min-height:66px;background:var(--bg);opacity:1}
+:root .lst .c.arch{opacity:.5}
+@media (hover:hover){:root .lst .c:hover{background:var(--bg)}}
+.lst .c:active{background:var(--bg);opacity:.6}
+.lst .c .nm,.fam .nm,.opt .nm{font-size:17px;font-weight:700;letter-spacing:-.022em}
+.lst .c .sub,.lst .c .rel,.fam small,.opt small{font-size:14.500px;font-weight:500;color:var(--txt-2)}
+.lst .c .end b,.fam em{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.lst .c .end .sev-ok,.lst .c .end .sev-proche{color:var(--txt)}
+.swipe-acts button{border-radius:18px;margin:4px 0 4px 6px;font-weight:700}
+.swipe-acts .a-edit{background:var(--surface-3);color:var(--txt)}.swipe-acts .a-ok{background:var(--green)}.swipe-acts .a-arch{background:var(--accent);color:var(--accent-ink)}
+.inv-group{gap:6px}.inv-group + .inv-group{margin-top:22px}
+.inv-head{padding:0;justify-content:flex-start;gap:8px}
+.inv-head b{font-size:20px;font-weight:800;letter-spacing:-.03em}.inv-head span{font-size:20px;font-weight:700;color:var(--txt-3)}
+.segs{gap:22px;padding:0}
+.segs .seg,.segs .seg[aria-pressed="true"]{background:none;border:0;padding:0;font-size:16px;font-weight:700;color:var(--txt-3);border-radius:0}
+.segs .seg[aria-pressed="true"]{color:var(--txt)}
+.pill-btn,.pill-btn.on{border:0;background:var(--surface-3);font-weight:700;color:var(--txt);padding:8px 16px}
+.empty{padding:0;gap:14px}.empty h3{font-size:25px;letter-spacing:-.035em}.empty p{font-size:16px;font-weight:500}
+.shortcuts{grid-template-columns:1fr;gap:2px}
+.sc{background:none;border:0;padding:8px 0;gap:18px;font-size:17px;font-weight:700;letter-spacing:-.022em}
+
+/* agenda */
+.cal{padding:0}.cal-head{padding:0;gap:4px}
+.cal-head h3{font-size:22px;font-weight:800;letter-spacing:-.032em}
+.cal-dow span,.wk-d small{font-size:13px;font-weight:700;color:var(--txt-3)}
+.cal-grid{gap:2px}
+.day .dots{position:absolute;bottom:14%}.day{position:relative;min-width:0;min-height:0;width:100%;border-radius:50%;font-size:16px;font-weight:700;letter-spacing:0}
+.day.out{font-weight:500}.day.now{font-weight:800;color:var(--txt);background:var(--surface-3)}.day.sel{font-weight:800}
+.wk-d{border-radius:18px}.wk-d span{font-weight:700;font-size:17px}.wk-d.now{background:var(--accent)}.wk-d.now span,.wk-d.now small{color:var(--accent-ink)}
+.wk{gap:24px}.wk-none{padding:0;font-size:15px}
+.choice{background:none;padding:0;gap:16px}
+.choice button,.choice button[aria-pressed="true"]{background:none;box-shadow:none;padding:0;font-size:16px;font-weight:700;color:var(--txt-3)}
+.choice button[aria-pressed="true"]{color:var(--txt)}
+
+/* feuilles */
+.sheet{background:rgba(0,0,0,.32)}
+.sh{border:0;border-radius:var(--r-xl) var(--r-xl) 0 0}
+.sh-grab{width:38px;height:5px;margin-top:12px;background:var(--hair-2)}
+.sh-head{padding:18px 24px 6px;align-items:flex-start}
+.sh-head h2{font-size:27px;line-height:1.08;font-weight:800;letter-spacing:-.04em;padding-top:5px;overflow-wrap:anywhere}
+.sh-head .icon-btn{width:44px;height:44px;margin:-4px -6px 0 0;background:var(--surface);color:var(--txt);box-shadow:inset 0 0 0 1px var(--hair-2)}
+.sh-head .icon-btn svg{width:20px;height:20px;stroke-width:1.8}
+.sh-body{padding:0 24px calc(26px + env(safe-area-inset-bottom,0px));gap:22px}
+.sh-body h3{font-size:20px!important;font-weight:800;letter-spacing:-.03em}
+.sh-sub{font-weight:600;color:var(--txt-2);font-size:16px}
+.menu{gap:4px}.mi{padding:12px 0;gap:18px}.mi:hover{background:none}
+.mi b{font-size:17px;font-weight:700;letter-spacing:-.022em}.mi small{font-size:14.500px;font-weight:500}
+
+/* fiche */
+.verdict{background:none!important;padding:0;gap:6px;border-radius:0}
+.verdict b{font-size:16px;font-weight:700}.verdict.v-passe b,.verdict.v-urgent b{color:var(--red)}.verdict.v-proche b{color:var(--orange)}.verdict.v-ok b{color:var(--green)}
+.verdict p{font-size:16px;font-weight:500;color:var(--txt-2)}
+.kv{background:none;border-radius:0;gap:0}
+.kv div{padding:10px 0;font-size:16px;justify-content:space-between}.kv div + div{border:0}
+.kv dt{font-size:16px;font-weight:600;color:var(--txt-2);min-width:0}
+.kv dd{font-weight:700;text-align:right;letter-spacing:-.015em}
+.rem button{border:0;border-radius:16px;min-height:48px;padding:0 20px;font-size:16px;font-weight:700;background:var(--surface-3)}
+.rem button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.col img{border:0}
+.doc{border:0;font-family:inherit;font-size:15px;line-height:1.55;border-radius:22px;padding:20px}
+.wire{border:0;border-radius:16px;padding:16px}
+
+/* formulaires et réglages */
+.kinds{grid-template-columns:1fr 1fr!important}
+.kind{border:0;background:var(--surface-3);border-radius:18px;padding:14px 16px}
+.kind:last-child:nth-child(odd){grid-column:1/-1}.kind{min-height:0}.kind b{font-weight:700;font-size:16px}.kind[aria-pressed="true"]{background:var(--accent)}
+.kind[aria-pressed="true"] b,.kind[aria-pressed="true"] small{color:var(--accent-ink)}
+.fields{gap:18px}.two{gap:18px 12px}
+label.f > span{font-size:15px;font-weight:700;color:var(--txt-2)}
+label.f input,label.f select,label.f textarea,#lapseAuth input,#lapseAuth select{background:var(--surface-3);border:2px solid transparent;border-radius:16px;min-height:54px;padding:12px 16px;font-weight:600}
+label.f input:focus,label.f select:focus,label.f textarea:focus,#lapseAuth input:focus,#lapseAuth select:focus{background:var(--surface-3);border-color:var(--txt)}
+label.f .hint{font-size:14px}
+label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding-right:44px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23808489' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.500l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important}
+.group{padding:0}.group .gt{font-size:22px;font-weight:800;color:var(--txt);letter-spacing:-.032em;padding:10px 0 6px}
+.group .note{padding:6px 0 0!important}
+.rows-card{overflow:visible}
+.srow{padding:11px 0;min-height:60px;gap:18px;background:transparent}.srow + .srow{border:0}
+.srow .lab p{font-size:17px;font-weight:700;letter-spacing:-.022em}.srow .lab small{font-size:14.500px;font-weight:500;color:var(--txt-2)}
+.srow .pas + .lab + .i{display:none!important}
+.me{padding:4px 0}.me strong{font-size:22px;font-weight:800;letter-spacing:-.032em}.me span{font-size:15px}
+.toggle{border:0;background:var(--later)}.toggle::after{top:3px;left:3px}.toggle:checked::after{background:var(--accent-ink)}
+.stepper{border-radius:14px}.stepper b{font-weight:700}
+.recall{padding:12px 0}.recall + .recall{border:0}.recall .tx b{font-weight:700}
+.picklist{border:0;border-radius:22px}.pickrow + .pickrow{border:0}.pickrow .pk-name,.pickrow .pk-price{font-weight:700}
+.picklist legend{float:left;width:100%;font-weight:700;padding:12px 16px 4px;margin:0}
+.guide details{border:0;background:none;border-radius:0}.guide summary{padding:8px 0;gap:18px}.guide summary b{font-size:17px;font-weight:700;letter-spacing:-.022em}
+.guide summary .n{font-size:14px;font-weight:700}.guide .gbody{padding:6px 0 18px}.guide .gi h4{font-weight:700}
+.guide .ex{border:0;border-radius:16px;padding:14px 16px;background:var(--surface-2)}
+.toast{background:#161616;color:#FFF;border:0;border-radius:18px;font-weight:700;box-shadow:0 16px 40px -12px rgba(0,0,0,.5);padding:15px 20px}
+.toast-act{color:#FFF;text-decoration:underline;text-underline-offset:3px}
+
+/* familles */
+.kb-dn .sg,.kb-dn .tr{stroke-width:11}.kb-dn .mid b{font-weight:800;letter-spacing:-.03em}
+.kb-name,.kb-val{font-size:15px;font-weight:600}.kb-legend .kb-row{padding:8px 0;margin:0}.kb-legend .kb-row.on{background:none}
+.kb-legend .kb-row.on .kb-name{font-weight:800}
+.chartbox{background:none;border:0;box-shadow:none;border-radius:0;padding:0;min-height:0}
+.chart-top u{font-size:15px;font-weight:600}.chart-top b{font-size:32px;font-weight:800;letter-spacing:-.045em}
+.chip{background:none;padding:0;font-size:15px;font-weight:700;color:var(--txt);align-self:baseline}.chip::before{display:none}
+.chart{min-height:150px;margin-top:10px}.chart .line{stroke-width:3}.chart .area{fill:none}
+.chart .grid-l:first-of-type{display:none}.chart .grid-l{stroke-dasharray:1 5;stroke:var(--hair-2);stroke-width:2;stroke-linecap:round}
+.chart-x span{font-size:14px;font-weight:700}.chart-x span.now{color:var(--txt)}.chart-hint{font-size:14px;font-weight:500}
+
+/* la lecture d'un ticket se passe sur une feuille sombre */
+#shScan .sh{--surface:#161617;--bg:#161617;--surface-2:#222224;--surface-3:#2B2B2E;--hair:rgba(255,255,255,.1);--hair-2:rgba(255,255,255,.24);
+  --txt:#FFF;--txt-2:#A9ACB2;--txt-3:#9A9DA3;--accent:#FFF;--accent-ink:#0A0A0A;--accent-txt:#FFF;--accent-wash:rgba(255,255,255,.22);
+  --red:#FF7F75;--green:#4FD18B;--orange:#F0A33C;--lift:none;background:var(--surface);color:var(--txt)}
+.steps{gap:6px}.steps i{height:5px}
+.shotbox{border-width:0;border-radius:20px}.shotbox.ok{border:0}.shotbox.ko{border:2px solid var(--red)}
+.scan-mini{gap:16px}
+.pick{border:0;background:var(--surface-3);font-weight:700;border-radius:18px;color:var(--txt)}
+.long-part{border:0;border-radius:18px}
+
+/* présentation : une grande carte grise, le titre d'abord, le téléphone dessous */
+.intro-page{position:relative;isolation:isolate;gap:12px;padding:34px 38px 0;overflow:hidden}
+.intro-page{background:var(--surface-2);clip-path:inset(10px 14px 6px round 40px)}
+.s-top{border:0}.s-card{border:0;padding:3% 0;margin-bottom:1%;background:var(--bg)}.s-ico{border-radius:50%;width:12%;background:var(--accent)}.s-swipe .s-card{padding:3% 0}
+.s-segs i{border:0;height:.7em;background:var(--hair-2)}.s-dot{background:var(--brand)}.s-num{font-weight:800}
+.s-hero,.s-widget{border:0;background:var(--surface-2)}.s-hero u{background:var(--red)}.s-btn{border-radius:.8em}
+.s-tabs{left:0;right:0;bottom:0;height:10%;border:0;border-radius:0;box-shadow:0 -1px 0 var(--hair);backdrop-filter:none;-webkit-backdrop-filter:none}.s-tabs i.plus{border-radius:32%;width:17%}
+.s-sheet{border:0;border-radius:26px 26px 0 0}.s-shot{border:0}
+.intro-page h2{order:-2;font-size:34px;line-height:1.03;letter-spacing:-.045em;font-weight:800;max-width:none}
+.intro-page p{order:-1;font-size:16px;font-weight:500;line-height:1.4;max-width:none}
+.intro-page .phone{--h:min(520px,58vh);margin-top:14px}
+.intro-dots i.on{background:var(--txt)}
+.intro-foot .b1{justify-content:center}
+
+/* connexion */
+#lapseAuth h1{font-size:40px;line-height:1.02;font-weight:800;letter-spacing:-.045em}
+#lapseAuth p.lead{font-size:17px;font-weight:500}
+#lapseAuth label{font-size:15px;font-weight:700}
+#lapseAuth button.go{box-shadow:var(--lift)}#lapseAuth button.alt{border:0;background:var(--surface-3)}
+#lapseAuth button.link{font-weight:700;font-size:15px;color:var(--txt-2)}
+#lapseAuth .who button{border:0;background:var(--surface-3);border-radius:20px}#lapseAuth .who b{font-weight:700}
+#lapseAuth .ask{border:0;background:var(--surface-3);border-radius:18px;font-weight:700}
+#lapseAuth .fine{font-size:14px}
+
+@media (min-width:900px){
+  .nav{font-size:16px;font-weight:700;min-height:44px;border-radius:14px}.nav[aria-current="page"]{color:var(--txt);background:none}
+  .side .add{min-height:52px;border-radius:18px;font-size:16px;font-weight:700;justify-content:space-between;flex-direction:row-reverse;padding:0 18px;box-shadow:var(--lift)}
+  .main{max-width:680px}
+  .bal-c{width:100%;margin-inline:0}
+  .topbar .icon-btn{margin-left:auto}
+}
+@media (min-width:700px){.sh{border-radius:var(--r-xl)}.intro-page{padding-inline:max(38px,calc(50% - 280px))}}
 </style>
 
 <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -1734,21 +2115,26 @@ button, [role="button"], label.mi, label.pick, label.cta{
     <div class="card" id="flag" hidden style="padding:12px 16px;font-size:14px"></div>
 
     <section class="view" id="viewHome">
-      <div class="head">
+      <div class="head" id="homeHead">
         <h1 id="homeHello">Aujourd'hui</h1>
         <p id="homeSummary">Lecture de ton inventaire…</p>
       </div>
+      <div class="bal" id="balance" hidden></div>
 
+      <div class="duo">
       <label class="cta" id="ctaScan" role="button" tabindex="0">
         <span class="cta-ico i" data-icon="camera"></span>
         <span class="cta-txt">
-          <b>Scanne ton ticket</b>
+          <b>Scanner<span class="lg"> un ticket</span></b>
           <small>Photo, facture PDF ou e-mail : les dates se remplissent toutes seules</small>
         </span>
         <span class="cta-go i" data-icon="right"></span>
         <input id="scanInputHome" type="file" accept="image/*" capture="environment">
       </label>
+      <button class="add2" type="button" data-add>Ajouter<span class="i" data-icon="plus"></span></button>
+      </div>
       <div class="cta-more">
+        <button class="cta-alt" type="button" data-cta="long"><span class="i" data-icon="camera"></span>Long ticket</button>
         <button class="cta-alt" type="button" data-cta="file"><span class="i" data-icon="doc"></span>Importer une facture</button>
         <button class="cta-alt" type="button" data-cta="mail"><span class="i" data-icon="mail"></span>Coller un e-mail</button>
         <button class="cta-alt" type="button" data-cta="manual"><span class="i" data-icon="pencil"></span>Saisie manuelle</button>
@@ -1813,19 +2199,24 @@ button, [role="button"], label.mi, label.pick, label.cta{
               <button type="button" data-theme="dark" aria-pressed="false">Sombre</button>
             </div>
           </div>
-          <label class="srow">
-            <div class="lab"><p>Liquid Glass</p><small>Surfaces translucides sur un fond coloré. Désactivé, l'app passe en opaque.</small></div>
-            <input class="toggle" type="checkbox" id="setGlass">
-          </label>
           <div class="srow">
-            <div class="lab"><p>Accent</p></div>
+            <div class="lab"><p>Couleur</p><small id="accentName">Noir et blanc</small></div>
             <div class="swatches" id="swatches">
-              <button class="swatch" type="button" data-accent="cyan" aria-pressed="true" aria-label="Cyan" style="background:#0E9FBF;color:#0E9FBF"></button>
+              <button class="swatch sw-mono" type="button" data-accent="mono" aria-pressed="true" aria-label="Noir et blanc"></button>
+              <button class="swatch" type="button" data-accent="cyan" aria-pressed="false" aria-label="Cyan" style="background:#0E9FBF;color:#0E9FBF"></button>
               <button class="swatch" type="button" data-accent="blue" aria-pressed="false" aria-label="Bleu" style="background:#0A6CF1;color:#0A6CF1"></button>
               <button class="swatch" type="button" data-accent="indigo" aria-pressed="false" aria-label="Indigo" style="background:#5A55D6;color:#5A55D6"></button>
               <button class="swatch" type="button" data-accent="violet" aria-pressed="false" aria-label="Violet" style="background:#9540C4;color:#9540C4"></button>
             </div>
           </div>
+          <label class="srow" id="rowAura" hidden>
+            <div class="lab"><p>Fond dégradé</p><small>Ta couleur derrière l'accueil. Coupé, le fond reste blanc ou noir selon le thème</small></div>
+            <input class="toggle" type="checkbox" id="setAura">
+          </label>
+          <label class="srow" id="rowGlass" hidden>
+            <div class="lab"><p>Ancien style</p><small>Boutons et panneaux dans ta couleur, sur toutes les pages</small></div>
+            <input class="toggle" type="checkbox" id="setGlass">
+          </label>
           <label class="srow">
             <div class="lab"><p>Réduire les animations</p></div>
             <input class="toggle" type="checkbox" id="setCalm">
@@ -1872,27 +2263,33 @@ button, [role="button"], label.mi, label.pick, label.cta{
             </div>
           </div>
           <button class="srow press" type="button" id="btnExport">
+            <span class="pas" data-icon="doc"></span>
             <div class="lab"><p>Exporter en CSV</p><small>Toutes les fiches, échéances calculées comprises</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <button class="srow press" type="button" id="btnIcs">
+            <span class="pas" data-icon="calendar"></span>
             <div class="lab"><p>Exporter vers mon agenda</p><small>Toutes les échéances à venir, avec leurs rappels</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <button class="srow press" type="button" id="btnBackup">
+            <span class="pas" data-icon="arch"></span>
             <div class="lab"><p>Sauvegarde complète</p><small id="backupTxt">Fiches, réglages et photos de tickets dans un seul fichier</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <label class="srow press" id="rowRestore" role="button" tabindex="0">
+            <span class="pas" data-icon="cycle"></span>
             <div class="lab"><p>Restaurer une sauvegarde</p><small>Les fiches du fichier s'ajoutent, sans doublon</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
             <input id="restoreInput" type="file" accept="application/json,.json" hidden>
           </label>
           <button class="srow press" type="button" id="btnRecall" hidden>
+            <span class="pas" data-icon="bell"></span>
             <div class="lab"><p>Rappels de produits</p><small id="recallTxt">Vérifie tes produits dans la base officielle RappelConso</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <button class="srow press" type="button" id="btnWipeDemo" hidden>
+            <span class="pas bad" data-icon="trash"></span>
             <div class="lab"><p style="color:var(--red)">Retirer les fiches d'exemple</p><small>Supprime uniquement les fiches de démonstration</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
@@ -1904,22 +2301,27 @@ button, [role="button"], label.mi, label.pick, label.cta{
         <span class="gt">Compte</span>
         <div class="card rows-card">
           <button class="srow press" type="button" id="btnIntro">
+            <span class="pas" data-icon="sparkle"></span>
             <div class="lab"><p>Revoir la présentation</p><small>Les cinq écrans d'accueil, en entier</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <button class="srow press" type="button" id="btnRecovery" hidden>
+            <span class="pas" data-icon="help"></span>
             <div class="lab"><p>Question secrète</p><small id="recoveryTxt">Pour retrouver tes fiches si tu oublies ton mot de passe</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <button class="srow press" type="button" id="btnLock" hidden>
+            <span class="pas" data-icon="lock"></span>
             <div class="lab"><p>Verrouillage à l'ouverture</p><small id="lockTxt">Aucun</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <button class="srow press" type="button" id="btnPass" hidden>
+            <span class="pas" data-icon="key"></span>
             <div class="lab"><p>Changer le mot de passe</p><small>Tes fiches restent intactes</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <button class="srow press" type="button" id="btnSignOut" hidden>
+            <span class="pas" data-icon="exit"></span>
             <div class="lab"><p>Se déconnecter</p><small>Tes fiches restent sur cet appareil, rangées sous ton compte</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
@@ -1928,6 +2330,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
       <div class="group" id="groupDanger" hidden>
         <div class="card rows-card">
           <button class="srow press" type="button" id="btnDelAcc">
+            <span class="pas bad" data-icon="trash"></span>
             <div class="lab"><p style="color:var(--red)">Supprimer mon compte</p><small>Efface le compte, ses fiches et ses photos de cet appareil</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
@@ -1937,10 +2340,12 @@ button, [role="button"], label.mi, label.pick, label.cta{
       <div class="group">
         <div class="card rows-card">
           <button class="srow press" type="button" id="btnGuide">
+            <span class="pas" data-icon="book"></span>
             <div class="lab"><p>Guide d'utilisation</p><small>Toutes les fonctions, avec des exemples</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
           <button class="srow press" type="button" id="btnPrivacy">
+            <span class="pas" data-icon="shield"></span>
             <div class="lab"><p>Confidentialité</p><small>Ce que Lapse garde, où, et ce qui sort de l'appareil</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
@@ -1954,11 +2359,11 @@ button, [role="button"], label.mi, label.pick, label.cta{
 
 <nav class="tabs" aria-label="Navigation">
   <div class="bar">
-    <button class="tab" type="button" data-go="home" aria-current="page"><span class="i" data-icon="home"></span><span>Accueil</span></button>
-    <button class="tab" type="button" data-go="inv"><span class="i" data-icon="stack"></span><span>Inventaire</span></button>
+    <button class="tab" type="button" data-go="home" aria-current="page"><span class="i" data-icon="navhome"></span><span>Accueil</span></button>
+    <button class="tab" type="button" data-go="inv"><span class="i" data-icon="navstack"></span><span>Inventaire</span></button>
     <button class="tab-add" type="button" data-add aria-label="Ajouter une fiche"><span class="i" data-icon="plus"></span></button>
-    <button class="tab" type="button" data-go="cal"><span class="i" data-icon="calendar"></span><span>Agenda</span></button>
-    <button class="tab" type="button" data-go="set"><span class="i" data-icon="gear"></span><span>Réglages</span></button>
+    <button class="tab" type="button" data-go="cal"><span class="i" data-icon="navcal"></span><span>Agenda</span></button>
+    <button class="tab" type="button" data-go="set"><span class="i" data-icon="navgear"></span><span>Réglages</span></button>
   </div>
 </nav>
 
@@ -2098,6 +2503,10 @@ button, [role="button"], label.mi, label.pick, label.cta{
           <span><b>Scanner un ticket</b><small>L'appareil photo s'ouvre, les champs se remplissent tout seuls</small></span>
           <input id="scanInput" type="file" accept="image/*" capture="environment" style="display:none">
         </label>
+        <button class="mi" type="button" id="miLong">
+          <span class="g" data-icon="doc"></span>
+          <span><b>Scanner un long ticket</b><small>Plusieurs photos, du haut vers le bas : Lapse les recolle en un seul ticket</small></span>
+        </button>
         <button class="mi" type="button" id="miMail">
           <span class="g" data-icon="mail"></span>
           <span><b>Coller un e-mail</b><small>Confirmation de commande ou d'abonnement : colle le texte, Lapse en extrait les dates</small></span>
@@ -2208,6 +2617,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
           <label class="f"><span>Date d'achat</span><input id="f_purchaseDate" type="date"></label>
           <label class="f" data-for="garantie"><span>Durée de garantie</span>
             <select id="f_warrantyMonths">
+              <option value="">À préciser — pas écrite sur le ticket</option>
               <option value="24">24 mois — garantie légale (neuf, France)</option>
               <option value="12">12 mois — occasion / reconditionné</option>
               <option value="36">36 mois — constructeur 3 ans</option>
@@ -2362,8 +2772,17 @@ button, [role="button"], label.mi, label.pick, label.cta{
     home:'<path d="M3 9.5L10 3.8l7 5.7V16a1.2 1.2 0 01-1.2 1.2h-3.3v-4.4H7.5v4.4H4.2A1.2 1.2 0 013 16V9.5z"/>',
     stack:'<path d="M3 6.2l7-3.2 7 3.2-7 3.2-7-3.2z"/><path d="M3 10.3l7 3.2 7-3.2"/><path d="M3 14.1l7 3.2 7-3.2"/>',
     calendar:'<rect x="3" y="4.6" width="14" height="12.4" rx="2.6"/><path d="M6.8 2.6v3M13.2 2.6v3M3 8.6h14"/>',
-    gear:'<circle cx="10" cy="10" r="2.6"/><path d="M10 2.6v1.8M10 15.6v1.8M3.6 10H1.8M18.2 10h-1.8M5.5 5.5L4.2 4.2M15.8 15.8l-1.3-1.3M14.5 5.5l1.3-1.3M4.2 15.8l1.3-1.3"/>',
+    navhome:'<path d="M9 2.6a1.7 1.7 0 0 1 2 0l5.700 4.400c.5.4.8 1 .8 1.650v6.850a2 2 0 0 1-2 2h-2.600v-3.900a1.200 1.200 0 0 0-1.200-1.200H8.300a1.200 1.200 0 0 0-1.200 1.200v3.900H4.500a2 2 0 0 1-2-2V8.650c0-.65.3-1.250.8-1.650z"/>',
+    navstack:'<path d="M9.200 2.200a1.900 1.900 0 0 1 1.600 0l6.300 2.900a.9.9 0 0 1 0 1.640l-6.300 2.900a1.900 1.900 0 0 1-1.600 0L2.900 6.740a.9.9 0 0 1 0-1.640z"/><path d="M2.900 10.300l6.300 2.900c.5.230 1.100.230 1.600 0l6.300-2.900M2.900 14.100l6.300 2.900c.5.230 1.100.230 1.600 0l6.300-2.900" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/>',
+    navcal:'<path d="M6.500 1.700c.5 0 .9.4.9.9v.7h5.200v-.7a.9.9 0 0 1 1.800 0v.75A2.700 2.700 0 0 1 17.200 6v.9H2.800V6a2.700 2.700 0 0 1 2.800-2.650V2.600c0-.5.4-.9.9-.9z"/><path d="M2.800 8.500h14.400v6.300a2.700 2.700 0 0 1-2.700 2.700h-9a2.700 2.700 0 0 1-2.700-2.700z"/>',
+    navgear:'<path transform="translate(.4 .4) scale(.8)" fill-rule="evenodd" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 8.600a3.400 3.400 0 1 0 0 6.800a3.400 3.400 0 1 0 0-6.800z"/>',
+    gear:'<g transform="translate(.4 .4) scale(.8)" stroke-width="1.875"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g>',
     plus:'<path d="M10 4.2v11.6M4.2 10h11.6"/>',
+    key:'<circle cx="7" cy="13" r="3.4"/><path d="M9.5 10.500l6-6M13 7l2.200 2.200"/>',
+    lock:'<rect x="4.4" y="9" width="11.2" height="7.600" rx="2"/><path d="M6.800 9V6.800a3.200 3.200 0 016.400 0V9"/>',
+    exit:'<path d="M11.500 4H5.600A1.600 1.600 0 004 5.600v8.800A1.600 1.600 0 005.600 16h5.900M9 10h8M14 6.800l3.200 3.200-3.200 3.200"/>',
+    help:'<path d="M7.200 7.600a2.900 2.900 0 115 2c-.9.9-2.200 1.300-2.200 2.700M10 15.400v.1"/>',
+    book:'<path d="M10 5.600C8.400 4.400 6 4.200 3.400 4.600v10.200c2.600-.4 5-.2 6.600 1 1.600-1.200 4-1.400 6.600-1V4.600C14 4.200 11.600 4.400 10 5.600zM10 5.600v10.200"/>',
     camera:'<path d="M2.6 7.4A2 2 0 014.6 5.4h1.5l1.1-1.8h4.6l1.1 1.8h1.5a2 2 0 012 2v6.2a2 2 0 01-2 2H4.6a2 2 0 01-2-2V7.4z"/><circle cx="10" cy="11" r="3"/>',
     mail:'<rect x="2.6" y="4.6" width="14.8" height="10.8" rx="2.4"/><path d="M3.4 6l6.6 4.6L16.6 6"/>',
     doc:'<path d="M5 3h6l4 4v10a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M11 3v4h4M7 11h6M7 14h4"/>',
@@ -2385,7 +2804,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     grip:'<circle cx="7.6" cy="6" r="1.1"/><circle cx="12.4" cy="6" r="1.1"/><circle cx="7.6" cy="10" r="1.1"/><circle cx="12.4" cy="10" r="1.1"/><circle cx="7.6" cy="14" r="1.1"/><circle cx="12.4" cy="14" r="1.1"/>',
     sparkle:'<path d="M10 3l1.5 3.9L15.4 8.4l-3.9 1.5L10 13.8 8.5 9.9 4.6 8.4l3.9-1.5L10 3z"/>'
   };
-  var FILLED = { grip:1, sparkle:0 };
+  var FILLED = { grip:1, sparkle:0, navhome:1, navstack:1, navcal:1, navgear:1 };
   function svg(name, size){
     var s = size || 18;
     var body = ICONS[name] || "";
@@ -2473,14 +2892,15 @@ button, [role="button"], label.mi, label.pick, label.cta{
   var STATUS = { passe: "Dépassé", urgent: "À traiter", proche: "Bientôt", ok: "À jour", inconnu: "Incomplet", garde: "Conservé" };
   var CATS = { cosmetique:"Cosmétique", solaire:"Protection solaire", medicament:"Médicament", maquillage:"Maquillage", menager:"Entretien ménager" };
 
+  var ACCENTS = { mono: "Noir et blanc", cyan: "Cyan", blue: "Bleu", indigo: "Indigo", violet: "Violet" };
   var prefs = {
     lead: { garantie: 30, abonnement: 7, peremption: 30, entretien: 14, fin: 60 },
     defaultWarranty: "24",
     showArchived: false,
     calm: false,
-    glass: true,
+    glass: false, aura: true, look: 3,
     theme: "auto",
-    accent: "cyan",
+    accent: "mono",
     seenIntro: false,
     lastBackup: "", backupSnooze: "",
     notify: true, notifyChosen: false,
@@ -2506,7 +2926,8 @@ button, [role="button"], label.mi, label.pick, label.cta{
   function dueDate(it){
     if (it.type === "garantie"){
       var p = parseDate(it.purchaseDate);
-      return p ? addMonths(p, Number(it.warrantyMonths) || 24) : null;
+      // Durée non écrite sur le ticket : pas d'échéance tant qu'elle n'est pas précisée.
+      return p && Number(it.warrantyMonths) > 0 ? addMonths(p, Number(it.warrantyMonths)) : null;
     }
     if (it.type === "abonnement") return parseDate(it.nextDate);
     if (it.type === "peremption"){
@@ -2920,7 +3341,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     state.filters = {status: [], brand: [], seller: [], cat: []};
     state.horizon = 0;
   }
-  var db = null, assets = null, downloads = null, sample = null, imageOK = false, maxImages = 1;
+  var db = null, assets = null, downloads = null, sample = null, imageOK = false, maxImages = 1, maxLongImages = 1;
   /* Chaque personne écrit dans son propre sous-dossier : personne ne voit les
      fiches d'un autre, pas même le propriétaire de l'app. */
   var uid = null;
@@ -2992,6 +3413,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     if (!VIEWS[v]) return;
     if (state.view !== v) staggerNext[v] = true;
     state.view = v;
+    document.documentElement.dataset.view = v;
     Object.keys(VIEWS).forEach(function(k){
       var sec = el(VIEWS[k]);
       sec.hidden = k !== v;
@@ -3317,6 +3739,135 @@ button, [role="button"], label.mi, label.pick, label.cta{
     host.appendChild(box);
   }
 
+  /* Le grand chiffre : la valeur que les garanties couvrent aujourd'hui, et sa
+     courbe — une marche vers le haut à chaque achat, vers le bas à chaque fin
+     de garantie. Le passé en noir, l'avenir en gris. On la parcourt au doigt. */
+  var BAL_RANGES = [[6, "6 M"], [12, "1 A"], [24, "2 A"], [0, "Max"]], balRange = 0, balDrawn = -1;
+  try { balRange = Number(localStorage.getItem("lapse-bal-range")) || 0; } catch (e){ /* ignore */ }
+  function renderBalance(){
+    var host = el("balance");
+    var list = !state.ready ? [] : live().filter(function(it){
+      return it.type === "garantie" && Number(it.price) > 0 && parseDate(it.purchaseDate) && dueDate(it);
+    }).map(function(it){ return { n: titleOf(it), p: Number(it.price), a: +parseDate(it.purchaseDate), e: +dueDate(it) }; });
+    var now = +today();
+    function at(t){ return list.reduce(function(x, w){ return x + (w.a <= t && w.e > t ? w.p : 0); }, 0); }
+    var cur = at(now);
+    host.hidden = !cur;
+    el("homeHead").classList.toggle("mini", !!cur);
+    if (!cur) return;
+    host.textContent = "";
+    var lab = node("div", "bal-l"), top = node("div", "bal-n"), big = node("b"), side = node("span");
+    top.appendChild(big); top.appendChild(side);
+    host.appendChild(lab); host.appendChild(top);
+
+    var rg = node("div", "bal-r");
+    BAL_RANGES.forEach(function(o){
+      var b = btn("", o[1], function(){
+        balRange = o[0];
+        try { localStorage.setItem("lapse-bal-range", balRange); } catch (e){ /* ignore */ }
+        renderBalance();
+      });
+      b.setAttribute("aria-pressed", String(balRange === o[0]));
+      b.setAttribute("aria-label", o[0] ? plural(o[0], "mois", "mois") + " avant et après aujourd'hui" : "Toute la période");
+      rg.appendChild(b);
+    });
+    host.appendChild(rg);
+
+    /* Le passé tient les trois quarts de la largeur, l'avenir le reste : deux
+       échelles de temps qui se rejoignent au point d'aujourd'hui. */
+    var W = 400, H = 176, PT = 14, PB = 14, PX = 296, t0, t1;
+    if (balRange){ t0 = +addMonths(today(), -balRange); t1 = +addMonths(today(), balRange); }
+    else {
+      t0 = Math.min(now - 30 * DAY, Math.min.apply(null, list.map(function(w){ return w.a; })));
+      t1 = Math.max.apply(null, list.map(function(w){ return w.e; }));
+      t1 += (t1 - now) * 0.12;
+    }
+    var evs = [];
+    list.forEach(function(w){
+      evs.push({ t: w.a, s: w.n + " : achat" }); evs.push({ t: w.e, s: w.n + " : fin de garantie" });
+    });
+    evs.sort(function(x, y){ return x.t - y.t; });
+    function X(t){ return t <= now ? (t - t0) / (now - t0) * PX : PX + (t - now) / (t1 - now) * (W - PX); }
+    function T(x){ return x <= PX ? t0 + x / PX * (now - t0) : now + (x - PX) / (W - PX) * (t1 - now); }
+    var seen = evs.filter(function(e){ return e.t > t0 && e.t < t1; }).map(function(e){ return at(e.t); }).concat([at(t0), cur]);
+    var max = Math.max.apply(null, seen), min = Math.min.apply(null, seen);
+    function Y(v){ return max === min ? H / 2 : PT + (max - v) / (max - min) * (H - PT - PB); }
+    /* Entre deux dates la valeur ne bouge pas. Chaque changement se dessine en
+       pente douce autour de sa date, sans jamais mordre sur le voisin : la
+       ligne coule, et ses paliers restent à la bonne hauteur. */
+    function flow(a, b){
+      var x0 = X(a), x1 = X(b), v = at(a), pts = [], i;
+      evs.forEach(function(e){
+        if (e.t <= a || e.t > b) return;
+        var last = pts[pts.length - 1], x = X(e.t);
+        if (last && x - last.x < 3) last.v = at(e.t); else pts.push({ x: x, v: at(e.t) });
+      });
+      // Deux changements trop proches feraient un mur : on les écarte un peu,
+      // vers la gauche, le temps d'une pente lisible.
+      var room = Math.min(30, (x1 - x0) / (pts.length + 1)), edge = x1 + room / 2;
+      for (i = pts.length - 1; i >= 0; i--){ pts[i].x = Math.min(pts[i].x, edge - room); edge = pts[i].x; }
+      var segs = [], from = x0;
+      for (i = 0; i < pts.length; i++){
+        var to = i + 1 < pts.length ? (pts[i].x + pts[i + 1].x) / 2 : x1;
+        var l = Math.max(from, pts[i].x - 26), r = Math.min(to, pts[i].x + 26);
+        segs.push([l, r, v, pts[i].v]); v = pts[i].v; from = r;
+      }
+      var d = "M" + x0.toFixed(1) + " " + Y(at(a)).toFixed(1);
+      segs.forEach(function(g){
+        var m = ((g[0] + g[1]) / 2).toFixed(1);
+        d += "H" + g[0].toFixed(1) + "C" + m + " " + Y(g[2]).toFixed(1) + " " + m + " " + Y(g[3]).toFixed(1) + " " + g[1].toFixed(1) + " " + Y(g[3]).toFixed(1);
+      });
+      return d + "H" + x1.toFixed(1);
+    }
+    var c = svgEl("svg", { "class": "bal-c", viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", tabindex: "0", role: "slider",
+      "aria-label": "Valeur couverte dans le temps", "aria-valuemin": "0", "aria-valuemax": "100" });
+    function path(cls, d){ var p = svgEl("path", { "class": cls, d: d, "vector-effect": "non-scaling-stroke" }); c.appendChild(p); return p; }
+    // Le pointillé part de la valeur du début : on voit d'un coup le chemin parcouru.
+    var start = at(t0), gap = Math.round(cur - start);
+    path("base", "M0 " + Y(start).toFixed(1) + "H" + PX);
+    path("next", flow(now, t1));
+    var past = path("past", flow(t0, now));
+    if (balDrawn !== balRange && !calm()) past.classList.add("draw");
+    balDrawn = balRange;
+    var line = path("cur", "M0 0V" + H); line.style.opacity = 0;
+    var dot = svgEl("ellipse", { "class": "dot", "vector-effect": "non-scaling-stroke" }); c.appendChild(dot);
+    host.appendChild(c);
+
+    var pos = now;
+    /* Hauteur du tracé à cette abscisse, pour que le point reste sur la ligne. */
+    function yOn(x, v){
+      var p = x <= PX ? past : c.querySelector(".next"), lo = 0, hi = p.getTotalLength ? p.getTotalLength() : 0, k, q;
+      if (!hi) return Y(v);
+      for (k = 0; k < 18; k++){ q = p.getPointAtLength((lo + hi) / 2); if (q.x < x) lo = (lo + hi) / 2; else hi = (lo + hi) / 2; }
+      return p.getPointAtLength(hi).y;
+    }
+    function show(t, on){
+      pos = t;
+      var v = at(t), n = list.filter(function(w){ return w.a <= t && w.e > t; }).length, last = null, x = X(t);
+      evs.forEach(function(e){ if (e.t <= t) last = e; });
+      lab.textContent = on ? "Couvert au " + fmtFull(new Date(t)) : "Couvert · " + plural(n, "garantie");
+      big.textContent = euro(Math.round(v));
+      side.textContent = on ? (last ? last.s : plural(n, "garantie")) : gap ? (gap > 0 ? "▲ " : "▼ ") + euro(Math.abs(gap)) : "";
+      var box = c.getBoundingClientRect(), k = box.width ? box.width / W : 1;
+      dot.setAttribute("cx", Math.max(6 / k, Math.min(W - 6 / k, x))); dot.setAttribute("cy", yOn(x, v));
+      dot.setAttribute("rx", 6 / k); dot.setAttribute("ry", 6);
+      line.setAttribute("d", "M" + x + " 0V" + H); line.style.opacity = on ? 1 : 0;
+      c.setAttribute("aria-valuenow", Math.round(x / W * 100));
+      c.setAttribute("aria-valuetext", fmtFull(new Date(t)) + ", " + big.textContent);
+    }
+    show(now, false);
+    requestAnimationFrame(function(){ show(pos, false); });
+    function from(e){ var b = c.getBoundingClientRect(); show(T(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * W), true); }
+    c.addEventListener("pointerdown", function(e){ try { c.setPointerCapture(e.pointerId); } catch (x){ /* ignore */ } from(e); });
+    c.addEventListener("pointermove", function(e){ if (e.pointerType === "mouse" || e.buttons) from(e); });
+    ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(function(k){ c.addEventListener(k, function(){ show(now, false); }); });
+    c.addEventListener("keydown", function(e){
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault(); show(T(Math.max(0, Math.min(W, X(pos) + d * W / 40))), true);
+    });
+  }
+
   function renderTodo(){
     var host = el("homeTodo");
     host.textContent = "";
@@ -3390,6 +3941,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
   function renderHome(){
     el("homeHello").textContent = greeting();
     el("homeSummary").textContent = state.ready ? summarySentence() : "Lecture de ton inventaire…";
+    renderBalance();
     renderHero();
     renderTodo();
     renderNudges();
@@ -3761,43 +4313,6 @@ button, [role="button"], label.mi, label.pick, label.cta{
     openSheet("shChart");
   }
 
-  var KPI_TINT = {
-    "var(--green)": "t-green",
-    "var(--accent)": "t-accent",
-    "var(--orange)": "t-orange"
-  };
-
-  function kpi(lab, colour, value, unit, sub, chip, onOpen){
-    var t = node("div", "kpi" + (KPI_TINT[colour] ? " " + KPI_TINT[colour] : ""));
-    t.setAttribute("role", "button");
-    t.tabIndex = 0;
-    var head = node("div", "kpi-lab");
-    var bar = document.createElement("i");
-    bar.style.background = colour;
-    head.appendChild(bar);
-    head.appendChild(node("span", null, lab));
-    t.appendChild(head);
-    var v = node("div", "kpi-val", value);
-    if (unit) v.appendChild(node("small", null, " " + unit));
-    t.appendChild(v);
-    if (chip) t.appendChild(node("span", "chip " + chip[0], chip[1]));
-    else if (sub) t.appendChild(node("div", "kpi-sub", sub));
-    if (onOpen){
-      t.addEventListener("click", onOpen);
-      t.addEventListener("keydown", function(e){
-        if (e.key === "Enter" || e.key === " "){ e.preventDefault(); onOpen(); }
-      });
-    }
-    return t;
-  }
-
-  /* Une tuile à schéma : le libellé, un chiffre court, puis le dessin. */
-  function kpiViz(lab, colour, value, unit, viz, onOpen){
-    var t = kpi(lab, colour, value, unit, null, null, onOpen);
-    t.classList.add("viz");
-    t.appendChild(viz);
-    return t;
-  }
   function spanBetween(a, b){ return a && b ? Math.max(1, Math.round((b - a) / DAY)) : 0; }
   /* La part qui reste, de 0 à 1, entre le début et l'échéance. */
   function remaining(it){
@@ -3953,11 +4468,37 @@ button, [role="button"], label.mi, label.pick, label.cta{
 
     var head = node("div", "board-head");
     head.appendChild(node("h2", null, "Vue d'ensemble"));
-    head.appendChild(node("span", "f"));
     host.appendChild(head);
-
-    var grid = node("div", "board-grid");
-    var kpis = node("div", "kpis");
+    var rows = node("div", "lst");
+    host.appendChild(rows);
+    /* Une ligne par famille ; un appui ouvre son détail, avec son schéma. */
+    function family(type, name, sub, value, facts, viz){
+      var b = node("button", "fam" + (value === "—" ? " none" : ""));
+      b.type = "button";
+      var g = node("span", "pas"); g.innerHTML = svg(TYPES[type].icon, 18);
+      b.appendChild(g);
+      var tx = node("span"); tx.appendChild(node("span", "nm", name)); tx.appendChild(node("small", null, sub));
+      b.appendChild(tx);
+      b.appendChild(node("em", null, value));
+      b.addEventListener("click", function(){
+        var body = el("accBody");
+        body.textContent = "";
+        el("accTitle").textContent = name;
+        body.appendChild(node("p", "sh-sub", sub));
+        viz(body);
+        if (facts.length){
+          var dl = node("dl", "kv");
+          facts.forEach(function(f){ kvAdd(dl, f[0], f[1]); });
+          body.appendChild(dl);
+        }
+        var acts = node("div", "acts");
+        acts.appendChild(btn("b1", "Voir tout", function(){ closeSheet("shAcc"); goInv(type); }, "stack"));
+        acts.appendChild(btn("b2", "Ajouter", function(){ closeSheet("shAcc"); formType = type; state.pendingReceipt = ""; openForm(null); }, "plus"));
+        body.appendChild(acts);
+        openSheet("shAcc");
+      });
+      rows.appendChild(b);
+    }
 
     // Une famille par case, et rien qui soit déjà dit ailleurs sur l'accueil.
     var gars = l.filter(function(it){
@@ -3968,12 +4509,11 @@ button, [role="button"], label.mi, label.pick, label.cta{
     var covered = 0;
     gars.forEach(function(it){ var p = Number(it.price); if (isFinite(p) && p > 0) covered += p; });
     // Garanties : la part de garantie qui reste, produit par produit.
-    var gv = gars.length
-      ? warrantyDonut(sorted(gars), covered)
-      : node("p", "kb-empty", "Aucune garantie en cours");
-    kpis.appendChild(kpiViz("Garanties", "var(--green)", String(gars.length),
-      null, gv,
-      function(){ goInv("garantie"); }));
+    var firstG = sorted(gars)[0];
+    family("garantie", "Garanties", gars.length ? plural(gars.length, "objet couvert", "objets couverts") : "Aucune en cours",
+      covered ? euro(Math.round(covered)) : gars.length ? String(gars.length) : "—",
+      firstG ? [["Prochaine fin", titleOf(firstG) + ", " + fmtFull(dueDate(firstG))]] : [],
+      function(body){ body.appendChild(gars.length ? warrantyDonut(sorted(gars), covered) : node("p", "note", "Scanne le ticket d'un achat : sa garantie apparaîtra ici.")); });
 
     var subs = l.filter(function(it){ return it.type === "abonnement"; });
     var running = subs.filter(reconduit);
@@ -3985,83 +4525,56 @@ button, [role="button"], label.mi, label.pick, label.cta{
         perMonth += m; shares.push({ it: it, m: m });
       }
     });
-    // Abonnements : où part l'argent chaque mois, le plus gros en accent.
+    // Abonnements : où part l'argent chaque mois, le plus gros en premier.
     shares.sort(function(a, b){ return b.m - a.m; });
-    var sv = node("div", "kb");
-    if (shares.length){
-      var stack = node("div", "kb-stack");
-      var tones = ["var(--accent)", "var(--txt-2)", "var(--txt-3)", "var(--hair-2)"];
-      shares.forEach(function(x, i){
-        var seg = document.createElement("i");
-        seg.style.flex = x.m + " 1 0";
-        seg.style.background = tones[Math.min(i, 3)];
-        if (i >= 3) seg.style.opacity = ".9";
-        stack.appendChild(seg);
+    var months = monthlyOutgo(l), total = months.reduce(function(a, m){ return a + m.v; }, 0);
+    family("abonnement", "Abonnements", subs.length ? plural(subs.length, "suivi") : "Aucun suivi",
+      perMonth ? euro(Math.round(perMonth * 100) / 100, true) + "/mois" : "—",
+      perMonth ? [["Par mois", euro(Math.round(perMonth * 100) / 100, true)], ["Par an", euro(Math.round(perMonth * 12))]] : [],
+      function(body){
+        body.appendChild(outgoChart(months, total));
+        if (!shares.length) return;
+        var sv = node("div", "kb"), stack = node("div", "kb-stack");
+        var tones = ["var(--accent)", "var(--txt-3)", "var(--hair-2)", "var(--hair)"];
+        shares.forEach(function(x, i){
+          var seg = document.createElement("i");
+          seg.style.flex = x.m + " 1 0"; seg.style.background = tones[Math.min(i, 3)];
+          stack.appendChild(seg);
+        });
+        sv.appendChild(stack);
+        shares.forEach(function(x, i){
+          var row = node("div", "kb-row"), k = node("span", "kb-key"), sw = node("b");
+          sw.style.background = tones[Math.min(i, 3)];
+          k.appendChild(sw); k.appendChild(node("span", "kb-name", x.it.name));
+          row.appendChild(k); row.appendChild(node("span", "kb-val", euro(Math.round(x.m * 100) / 100, true)));
+          sv.appendChild(row);
+        });
+        growLater([stack]);
+        body.appendChild(sv);
       });
-      sv.appendChild(stack);
-      shares.slice(0, 3).forEach(function(x, i){
-        var row = node("div", "kb-row");
-        var k = node("span", "kb-key");
-        var sw = node("b"); sw.style.background = tones[i];
-        k.appendChild(sw); k.appendChild(node("span", "kb-name", x.it.name));
-        row.appendChild(k);
-        row.appendChild(node("span", "kb-val", euro(Math.round(x.m * 100) / 100, true)));
-        sv.appendChild(row);
-      });
-      if (shares.length > 3) sv.appendChild(node("span", "kb-val", "et " + plural(shares.length - 3, "autre")));
-      growLater([stack]);
-    } else sv.appendChild(node("p", "kb-empty", "Aucun prélèvement récurrent"));
-    kpis.appendChild(kpiViz("Abonnements", "var(--accent)",
-      euro(Math.round(perMonth * 100) / 100, true), "par mois", sv,
-      function(){ goInv("abonnement"); }));
 
     // Péremption : la durée de vie déjà écoulée, du plus pressé au moins pressé.
     var per = sorted(l.filter(function(it){ return it.type === "peremption" && dueDate(it); }));
-    var pv = per.length
-      ? barList(per.slice(0, 3), "var(--orange)", 14, leftLabel)
-      : node("p", "kb-empty", "Aucun produit entamé suivi");
-    kpis.appendChild(kpiViz("Péremption", "var(--orange)", String(per.length),
-      per.length ? plural(per.length, "entamé", "entamés") : null, pv,
-      function(){ goInv("peremption"); }));
+    family("peremption", "Péremption", per.length ? plural(per.length, "produit entamé", "produits entamés") : "Aucun produit suivi",
+      per.length ? countdown(per[0]) : "—", [],
+      function(body){ body.appendChild(per.length ? barList(per, "var(--orange)", 14, leftLabel) : node("p", "note", "Ajoute une crème ou un médicament ouvert : Lapse compte les mois à ta place.")); });
 
-    // Entretien : un anneau qui se remplit jusqu'au prochain remplacement.
+    // Entretien : ce qui se remplace, du plus proche au plus lointain.
     var ent = sorted(l.filter(function(it){ return it.type === "entretien" && dueDate(it); }));
-    var ev;
-    if (ent.length){
-      var nx = ent[0], used = 1 - (remaining(nx) || 0), left = daysUntil(dueDate(nx));
-      ev = node("div", "kb-ring");
-      var C = 2 * Math.PI * 42;
-      var gauge = node("div", "kb-gauge");
-      gauge.innerHTML = '<svg viewBox="0 0 96 96" aria-hidden="true"><circle class="tr" cx="48" cy="48" r="42"/>' +
-        '<circle class="ar" cx="48" cy="48" r="42" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '"/></svg>';
-      gauge.appendChild(node("b", null, countdown(nx)));
-      ev.appendChild(gauge);
-      var arc = gauge.querySelector(".ar");
-      arc.style.stroke = sevColour(left, 14) || "var(--txt-2)";
-      var target = (C * (1 - Math.max(0.02, Math.min(1, used)))).toFixed(1);
-      if (calm()) arc.setAttribute("stroke-dashoffset", target);
-      else requestAnimationFrame(function(){ requestAnimationFrame(function(){ arc.style.strokeDashoffset = target; }); });
-      var tx = node("div", "txt");
-      tx.appendChild(node("span", null, titleOf(nx)));
-      if (ent.length > 1) tx.appendChild(node("span", null, "puis " + plural(ent.length - 1, "autre")));
-      ev.appendChild(tx);
-    } else ev = node("p", "kb-empty", "Aucune pièce à remplacer suivie");
-    kpis.appendChild(kpiViz("Entretien", "var(--txt-3)", ent.length ? "" : "—", null, ev,
-      function(){ goInv("entretien"); }));
+    family("entretien", "Entretien", ent.length ? titleOf(ent[0]) + (ent.length > 1 ? ", puis " + plural(ent.length - 1, "autre") : "") : "Aucune pièce suivie",
+      ent.length ? countdown(ent[0]) : "—", [],
+      function(body){ body.appendChild(ent.length ? barList(ent, "var(--txt)", 14, leftLabel) : node("p", "note", "Filtre, pile, cartouche : Lapse te prévient quand il faut changer.")); });
+  }
 
-    stagger(kpis, staggerNext.home);
-    grid.appendChild(kpis);
-
+  /* La courbe des prélèvements à venir, dans la feuille des abonnements. */
+  function outgoChart(months, total){
     var box = node("div", "chartbox");
-    var months = monthlyOutgo(l);
-    var total = months.reduce(function(a, m){ return a + m.v; }, 0);
     var top = node("div", "chart-top");
     var lab = node("u", null, "Ce que tes abonnements vont prélever");
     var big = node("b", null, euro(total, true));
     var chip = node("span", "chip chip-flat", "6 prochains mois");
     top.appendChild(lab); top.appendChild(big); top.appendChild(chip);
     box.appendChild(top);
-
     // Pendant le glissement, l'en-tête parle du mois pointé.
     var head2 = {
       scrub: function(m){
@@ -4075,7 +4588,6 @@ button, [role="button"], label.mi, label.pick, label.cta{
         chip.textContent = "6 prochains mois";
       }
     };
-
     if (total > 0){
       var chart = chartNode(months);
       chart.tabIndex = 0;
@@ -4092,8 +4604,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
       box.appendChild(node("div", "chart-empty",
         "Aucun prélèvement prévu sur six mois. Ajoute un abonnement pour voir ce qu'il te coûtera."));
     }
-    grid.appendChild(box);
-    host.appendChild(grid);
+    return box;
   }
 
   /* La bande des prochaines échéances, dans l'ordre. */
@@ -4121,25 +4632,8 @@ button, [role="button"], label.mi, label.pick, label.cta{
     head.appendChild(more);
     host.appendChild(head);
 
-    var row = node("div", "strip-row");
-    next.forEach(function(it){
-      var d = dueDate(it), n = daysUntil(d), sev = severity(it);
-      var b = node("button", "sc-item sp-" + sev);
-      b.type = "button";
-      b.appendChild(node("span", "nm", titleOf(it)));
-      b.appendChild(node("span", "cd sev-" + sev, countdown(it)));
-      b.appendChild(node("span", "wh", fmtDay(d)));
-      var bar = node("span", "sc-bar");
-      var fill = document.createElement("i");
-      // Plus l'échéance approche, plus la barre est pleine.
-      fill.style.width = Math.max(4, Math.min(100, Math.round((1 - n / 120) * 100))) + "%";
-      fill.className = "bg-" + sev;
-      bar.appendChild(fill);
-      b.appendChild(bar);
-      b.addEventListener("click", function(){ openItem(it.id); });
-      row.appendChild(b);
-    });
-    stagger(row, staggerNext.home);
+    var row = node("div", "lst");
+    next.slice(0, 5).forEach(function(it){ row.appendChild(cardNode(it)); });
     host.appendChild(row);
   }
 
@@ -4572,12 +5066,19 @@ button, [role="button"], label.mi, label.pick, label.cta{
   });
 
   function render(){
+    document.documentElement.dataset.view = state.view;
     document.documentElement.dataset.calm = prefs.calm ? "1" : "";
-    document.documentElement.dataset.glass = prefs.glass ? "1" : "";
+    // Sans couleur choisie, ni fond dégradé ni ancien style : tout est noir ou blanc.
+    var tinted = prefs.accent !== "mono", old = tinted && prefs.glass;
+    document.documentElement.dataset.glass = old ? "1" : "";
+    document.documentElement.dataset.aura = tinted && prefs.aura ? "1" : "";
+    // Le noir et blanc est une feuille à part : on la coupe pour l'ancien style.
+    el("nb").media = old ? "not all" : "all";
     document.documentElement.dataset.accent = prefs.accent;
     if (prefs.theme === "auto") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.dataset.theme = prefs.theme;
     paintFavicon();
+    paintAvatar();
     renderHome();
     renderInv();
     if (state.view === "cal") renderCal();
@@ -4757,6 +5258,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     el("itemTitle").textContent = titleOf(it);
     var body = el("itemBody");
     body.textContent = "";
+    body.appendChild(node("p", "sh-sub", ((TYPES[it.type] || {}).label || "Fiche") + (it.seller ? " · " + it.seller : "")));
 
     if (it.receipt){
       var shot = node("div", "col");
@@ -4779,7 +5281,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
       only.appendChild(node("p", "note", "Facture PDF conservée avec la fiche."));
       only.appendChild(btn("b-sm", "Ouvrir la facture", function(){ openShot(it); }, "doc"));
       body.appendChild(only);
-    }
+    } else body.appendChild(ticketCard(it, d));
 
     var v = node("div", "verdict v-" + a.sev);
     v.appendChild(node("b", null, STATUS[a.sev] + " · " + countdown(it) + (d ? " · " + fmtFull(d) : "")));
@@ -4803,7 +5305,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     var dl = node("dl", "kv");
     if (it.type === "garantie"){
       kvAdd(dl, "Acheté le", parseDate(it.purchaseDate) ? fmtFull(parseDate(it.purchaseDate)) : "");
-      kvAdd(dl, "Durée", it.warrantyMonths ? it.warrantyMonths + " mois" : "");
+      kvAdd(dl, "Durée", it.warrantyMonths ? it.warrantyMonths + " mois" : "À préciser");
       kvAdd(dl, "Fin de garantie", d ? fmtFull(d) : "");
       kvAdd(dl, "Prix payé", it.price ? euro(Number(it.price), true) : "");
       kvAdd(dl, "Vendeur", it.seller);
@@ -4882,11 +5384,25 @@ button, [role="button"], label.mi, label.pick, label.cta{
       chips.appendChild(b);
     });
     rem.appendChild(chips);
-    if (d) rem.appendChild(btn("b-sm", "Ajouter à mon agenda", function(){
+    if (it.type !== "justificatif") body.appendChild(rem);
+
+    // Le reste des gestes, en liste.
+    var opts = node("div", "lst");
+    function opt(icon, label, sub, fn, cls){
+      var o = node(fn ? "button" : "label", "opt" + (cls ? " " + cls : ""));
+      if (fn){ o.type = "button"; o.addEventListener("click", fn); }
+      var g = node("span", "pas" + (cls ? " " + cls : "")); g.innerHTML = svg(icon, 18);
+      o.appendChild(g);
+      var tx = node("span"); tx.appendChild(node("span", "nm", label));
+      if (sub) tx.appendChild(node("small", null, sub));
+      o.appendChild(tx);
+      opts.appendChild(o);
+      return tx.firstChild;
+    }
+    if (d) opt("calendar", "Ajouter à mon agenda", "Avec ses rappels", function(){
       saveCalendar([it], "lapse-" + slug(it.name),
         "Les apps d'agenda lisent ce format. Copie ce bloc dans un fichier .ics, ou note simplement la date : " + fmtFull(d) + ".");
-    }, "calendar"));
-    if (it.type !== "justificatif") body.appendChild(rem);
+    });
 
     if (it.type === "abonnement" && it.cancelUrl){
       var wrap = node("div", "col");
@@ -4909,7 +5425,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
 
     // preuve d'achat
     if (assets && state.canWrite !== false){
-      var lbl = node("label", "pick", it.receipt ? "Reprendre la photo du ticket" : "Photographier le ticket");
+      var lbl = opt("camera", it.receipt ? "Reprendre la photo du ticket" : "Photographier le ticket", "La preuve d'achat, gardée avec la fiche");
       var inp = document.createElement("input");
       inp.type = "file"; inp.accept = "image/*";
       inp.setAttribute("capture", "environment");
@@ -4931,8 +5447,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
           else toast("Envoi échoué");
         });
       });
-      lbl.appendChild(inp);
-      body.appendChild(lbl);
+      opts.lastChild.appendChild(inp);
     }
 
     var acts = node("div", "acts");
@@ -4942,7 +5457,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
           "Complète les crochets, joins la photo du ticket, envoie en recommandé. Elle s'appuie sur la garantie légale de conformité, celle que le vendeur doit appliquer gratuitement.",
           savLetter(it), "sav-" + slug(it.name) + ".txt");
       }, "doc"));
-      acts.appendChild(btn("b2", "Annonce de revente", function(){
+      acts.appendChild(btn("b1", "Revendre", function(){
         showDoc("Annonce de revente",
           "À coller sur Leboncoin ou Vinted. La garantie restante et la preuve d'achat sont l'argument qui fait monter le prix.",
           resaleListing(it), "annonce-" + slug(it.name) + ".txt");
@@ -4951,13 +5466,39 @@ button, [role="button"], label.mi, label.pick, label.cta{
     if (it.type === "abonnement" && reconduit(it)) acts.appendChild(btn("b1", "Payé — période suivante", function(){ markRenewed(it); }, "cycle"));
     if (it.type === "entretien") acts.appendChild(btn("b1", "Remplacé aujourd'hui", function(){ markRenewed(it); }, "check"));
     if (it.type === "peremption" && !it.openedDate) acts.appendChild(btn("b1", "Ouvert aujourd'hui", function(){ markRenewed(it); }, "check"));
-    acts.appendChild(btn("b2", "Modifier", function(){ closeSheet("shItem"); openForm(it.id); }, "pencil"));
-    acts.appendChild(btn("b2", it.archived ? "Réactiver" : "Archiver", function(){
+    if (acts.children.length) dl.parentNode ? dl.parentNode.insertBefore(acts, dl) : body.appendChild(acts);
+    opt("pencil", "Modifier", "Corriger ou compléter la fiche", function(){ closeSheet("shItem"); openForm(it.id); });
+    opt("arch", it.archived ? "Réactiver" : "Archiver", it.archived ? "La remettre dans l'inventaire" : "La ranger sans la supprimer", function(){
       patch(it.id, { archived: !it.archived }, it.archived ? "Fiche réactivée" : "Fiche archivée");
-    }, "arch"));
-    acts.appendChild(btn("b3", "Supprimer", function(){ confirmDelete(it); }, "trash"));
-    body.appendChild(acts);
+    });
+    opt("trash", "Supprimer", "", function(){ confirmDelete(it); }, "bad");
+    body.appendChild(node("h3", null, "Options"));
+    body.appendChild(opts);
     openSheet("shItem");
+  }
+
+  /* Le ticket de la fiche, quand il n'y a pas encore de photo : un vrai objet,
+     au bord déchiré, qui s'incline sous le doigt. */
+  function ticketCard(it, d){
+    var w = node("div", "tk"), c = node("div", "tk-c");
+    var t = node("div", "tk-t"), logo = document.createElement("span");
+    logo.innerHTML = '<svg viewBox="30 28 202 202" aria-hidden="true">' + document.querySelector(".s-logo").innerHTML + "</svg>";
+    t.appendChild(logo.firstChild);
+    var p = Number(it.type === "abonnement" ? it.amount : it.price);
+    if (p > 0) t.appendChild(node("span", null, euro(p, true)));
+    c.appendChild(t);
+    var b = node("div", "tk-b");
+    b.appendChild(node("small", null, !d ? "Conservé" : it.type === "garantie" ? "Couvert jusqu'au" : it.type === "abonnement" ? (reconduit(it) ? "Prochain prélèvement" : "Prend fin le") : it.type === "peremption" ? "À utiliser avant le" : "À remplacer le"));
+    b.appendChild(node("b", null, d ? fmtFull(d) : (parseDate(it.purchaseDate) ? fmtFull(parseDate(it.purchaseDate)) : "Sans date")));
+    c.appendChild(b); w.appendChild(c);
+    if (!calm()){
+      w.addEventListener("pointermove", function(e){
+        var r = w.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        c.style.setProperty("--ry", (x * 16).toFixed(1) + "deg"); c.style.setProperty("--rx", (-y * 12).toFixed(1) + "deg"); c.style.setProperty("--sh", (x * 90).toFixed(0) + "%");
+      });
+      ["pointerleave", "pointerup", "pointercancel"].forEach(function(k){ w.addEventListener(k, function(){ ["--rx", "--ry", "--sh"].forEach(function(v){ c.style.removeProperty(v); }); }); });
+    }
+    return w;
   }
 
   function confirmDelete(it){
@@ -5006,7 +5547,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     var t = toISO(today());
     if (formType === "garantie"){
       if (!el("f_purchaseDate").value) el("f_purchaseDate").value = t;
-      if (!el("f_warrantyMonths").value) el("f_warrantyMonths").value = prefs.defaultWarranty;
+      if (!el("f_warrantyMonths").value && !state.warrantyUnwritten) el("f_warrantyMonths").value = prefs.defaultWarranty;
     }
     if (formType === "peremption" && !el("f_openedDate").value) el("f_openedDate").value = t;
     if (formType === "entretien" && !el("f_lastDoneDate").value) el("f_lastDoneDate").value = t;
@@ -5063,19 +5604,34 @@ button, [role="button"], label.mi, label.pick, label.cta{
     var s = PAO_BY_CAT[el("f_category").value];
     if (s && !el("f_paoMonths").value) el("f_paoMonths").value = s;
   });
+  // Une durée de garantie hors de la liste (18 mois, 25 ans…) y est ajoutée
+  // au lieu d'être perdue.
+  function monthsOption(n, v){
+    if (!n || n.id !== "f_warrantyMonths" || !/^\d{1,3}$/.test(String(v))) return false;
+    if (Array.prototype.some.call(n.options, function(o){ return o.value === String(v); })) return true;
+    var m = Number(v), o = document.createElement("option");
+    o.value = String(m);
+    o.textContent = m % 12 === 0 && m >= 24 ? m + " mois — " + (m / 12) + " ans" : m + " mois";
+    var after = Array.prototype.find.call(n.options, function(x){ return Number(x.value) > m && x.value !== "24"; });
+    n.insertBefore(o, after || null);
+    return true;
+  }
   function setField(k, v){
     var n = el("f_" + k);
     if (!n || v == null || v === "") return;
+    monthsOption(n, v);
     if (n.tagName === "SELECT" && !Array.prototype.some.call(n.options, function(o){ return o.value === String(v); })) return;
     n.value = String(v);
   }
   function openForm(id, seed){
     state.editing = id || null;
+    state.warrantyUnwritten = false;
     var it = id ? state.items.find(function(x){ return x.id === id; }) : null;
     el("formTitle").textContent = it ? "Modifier la fiche" : "Nouvelle fiche";
     FIELDS.forEach(function(k){
       var n = el("f_" + k);
       if (!n) return;
+      if (it && it[k] != null) monthsOption(n, it[k]);
       n.value = it && it[k] != null ? String(it[k]) : (n.tagName === "SELECT" ? n.options[0].value : "");
     });
     el("f_trial").value = it && it.trial ? "1" : "";
@@ -5086,6 +5642,9 @@ button, [role="button"], label.mi, label.pick, label.cta{
     if (!it){
       el("f_warrantyMonths").value = prefs.defaultWarranty;
       if (seed) Object.keys(seed).forEach(function(k){ if (k !== "type") setField(k, seed[k]); });
+      // Un ticket lu sans durée de garantie écrite : on n'en invente pas.
+      state.warrantyUnwritten = !!(seed && seed.type === "garantie" && !seed.warrantyMonths);
+      if (state.warrantyUnwritten) el("f_warrantyMonths").value = "";
     }
     var says = [];
     if (!it && seed && !TYPES[seed.type]) says.push("Le ticket n'entre dans aucune des quatre catégories : choisis le type toi-même.");
@@ -5239,7 +5798,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
   /* ================================================================== scan */
   var RULES =
     "Le type ne se devine pas, il se constate :\n" +
-    "- \"garantie\" seulement pour un bien durable (électroménager, high-tech, outil, meuble, vélo, téléphone) ;\n" +
+    "- \"garantie\" pour tout bien couvert par une garantie : un bien durable (électroménager, high-tech, outil, meuble, literie, vélo, téléphone, montre, lunettes, pneus, bagagerie) ou tout produit dont le ticket écrit une garantie, quelle qu'elle soit ;\n" +
     "- \"abonnement\" seulement s'il est question d'un prélèvement récurrent, d'un renouvellement ou d'une période d'essai ;\n" +
     "- \"peremption\" seulement s'il y a une date limite d'utilisation ou le symbole du pot ouvert suivi d'un nombre de mois (12M, 6M), et paoMonths vaut alors ce nombre ;\n" +
     "- \"entretien\" seulement pour une pièce à remplacer périodiquement (filtre, cartouche, pile) ;\n" +
@@ -5247,7 +5806,11 @@ button, [role="button"], label.mi, label.pick, label.cta{
     "- \"aucun\" pour ce qui ne laisse rien à garder : un repas, un café, des courses alimentaires, du carburant, un billet déjà utilisé.\n" +
     "N'attribue jamais un type par défaut : en cas de doute, \"justificatif\" si le ticket vaut d'être conservé, sinon \"aucun\". " +
     "Si le document mêle des courses ordinaires et un bien durable, retiens le bien durable. " +
-    "Pour un bien durable acheté neuf en France, mets warrantyMonths à 24 (garantie légale) sauf mention d'une autre durée. " +
+    "warrantyMonths : lis toutes les garanties écrites (« Garantie : 24 mois », « GTIE 2A », « garantie constructeur 1 an », « extension de garantie 3 ans », « garantie +3 ans », « 25 ans de garantie », « garantie à vie ») et garde la plus longue, en mois, telle qu'elle est écrite, même courte (« garantie 6 mois » donne 6) ; « +3 ans » ou « 3 ans supplémentaires » s'ajoute aux 24 mois légaux ; « à vie » vaut 120 ; sans aucune durée écrite, laisse warrantyMonths vide. " +
+    "« Vices cachés » et « retour sous 30 jours » ne sont pas des garanties. " +
+    "seller est l'enseigne, même quand son logo n'est qu'un dessin : déduis-la du numéro de téléphone, du site web ou des mentions du ticket ; jamais une ville, une adresse, la société exploitante (SARL…) ou le nom du client. " +
+    "brand est la marque du produit (Samsung, Bosch, Logitech, ou la marque propre de l'enseigne comme Rockrider ou Dexter ; iPhone donne Apple). " +
+    "price et les totaux : le total payé est le net après remises (« Net à payer », « Total net »), jamais le sous-total, le HT, la TVA, l'argent donné en espèces ni le rendu. " +
     "Laisse une chaîne vide pour tout ce qui n'apparaît pas, n'invente rien. " +
     "name est l'article principal, pas le magasin. price est son prix en euros, en chiffres, point décimal, jamais le total d'un ticket à plusieurs articles. " +
     "Si le document porte plusieurs biens qui valent d'être suivis (au moins 15 €), liste-les tous dans articles, le plus cher en premier, chacun avec son prix TTC ; " +
@@ -5300,6 +5863,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     b.addEventListener("click", function(){
       var what = b.dataset.cta;
       if (what === "file"){ el("fileInput").click(); return; }
+      if (what === "long"){ openLongScan(); return; }
       if (what === "mail"){
         el("mailStatus").hidden = true;
         openSheet("shMail");
@@ -5316,6 +5880,138 @@ button, [role="button"], label.mi, label.pick, label.cta{
     });
   });
   el("miManual").addEventListener("click", function(){ dropPending(); openForm(null); });
+  el("miLong").addEventListener("click", function(){ openLongScan(); });
+
+  /* ======================================================= long ticket
+   * Un ticket trop long pour une seule photo : on le prend en plusieurs
+   * morceaux, du haut vers le bas. Chaque morceau est lu, les morceaux sont
+   * recollés (le chevauchement n'est gardé qu'une fois) et l'analyse donne
+   * une seule fiche : une enseigne, un ticket. Les photos, mises bout à bout,
+   * deviennent une seule image de preuve. */
+  var LONG_MAX = 6, longParts = [], longURLs = [];
+  function longCap(){ return Math.max(1, Math.min(LONG_MAX, maxLongImages)); }
+  function clearLong(){
+    longURLs.forEach(function(u){ URL.revokeObjectURL(u); });
+    longParts = []; longURLs = [];
+  }
+  function openLongScan(){
+    dropPending();
+    clearLong();
+    state.scanConsumed = false;
+    closeSheet("shAdd");
+    setStep(1);
+    el("scanTitle").textContent = "Long ticket";
+    paintLong();
+    openSheet("shScan");
+  }
+  function pickInput(camera, multiple, onFiles){
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "image/*";
+    if (camera) inp.setAttribute("capture", "environment");
+    if (multiple) inp.multiple = true;
+    inp.style.display = "none";
+    inp.addEventListener("change", function(){
+      var list = Array.prototype.slice.call(inp.files || []);
+      inp.remove();
+      if (list.length) onFiles(list);
+    });
+    document.body.appendChild(inp);
+    inp.click();
+  }
+  function addLongParts(files){
+    files.forEach(function(f){
+      if (longParts.length >= LONG_MAX) return;
+      longParts.push(f);
+      longURLs.push(URL.createObjectURL(f));
+    });
+    paintLong();
+  }
+  function paintLong(){
+    var p = scanPane(), n = longParts.length;
+    p.appendChild(node("p", "note", n
+      ? "Continue vers le bas. Garde une ou deux lignes de la photo précédente en haut de la suivante : Lapse recolle les morceaux sans compter deux fois le même article."
+      : "Photographie le ticket par morceaux, en commençant par le haut (l'enseigne) et en finissant par le bas (le total). Jusqu'à " + LONG_MAX + " photos."));
+    if (n){
+      var grid = node("div", "long-grid");
+      longParts.forEach(function(f, i){
+        var c = node("div", "long-part");
+        var im = document.createElement("img");
+        im.src = longURLs[i]; im.alt = "Partie " + (i + 1) + " du ticket";
+        c.appendChild(im);
+        c.appendChild(node("span", "long-n", String(i + 1)));
+        var rm = node("button", "long-rm press");
+        rm.type = "button"; rm.setAttribute("aria-label", "Retirer la partie " + (i + 1));
+        rm.appendChild(iconSpan("close", 16));
+        rm.addEventListener("click", function(){
+          URL.revokeObjectURL(longURLs[i]);
+          longParts.splice(i, 1); longURLs.splice(i, 1);
+          paintLong();
+        });
+        c.appendChild(rm);
+        grid.appendChild(c);
+      });
+      p.appendChild(grid);
+    }
+    var acts = node("div", "acts");
+    if (n < LONG_MAX){
+      acts.appendChild(btn(n ? "b2" : "b1", n ? "Photographier la suite" : "Photographier le haut", function(){
+        pickInput(true, false, addLongParts);
+      }, "camera"));
+    }
+    if (n){
+      acts.appendChild(btn("b1", "Analyser le ticket (" + n + " photo" + (n > 1 ? "s" : "") + ")", function(){ analyseLong(); }, "check"));
+    }
+    p.appendChild(acts);
+    if (n < LONG_MAX){
+      var from = node("button", "link");
+      from.type = "button";
+      from.textContent = "Choisir des photos déjà prises";
+      from.addEventListener("click", function(){ pickInput(false, true, addLongParts); });
+      p.appendChild(from);
+    }
+  }
+  // Les morceaux bout à bout, à la même largeur : une seule image de preuve.
+  function stitchParts(files){
+    return Promise.all(files.map(function(f){
+      return new Promise(function(ok, ko){
+        var im = new Image(), u = URL.createObjectURL(f);
+        im.onload = function(){ URL.revokeObjectURL(u); ok(im); };
+        im.onerror = function(){ URL.revokeObjectURL(u); ko(new Error("image")); };
+        im.src = u;
+      });
+    })).then(function(imgs){
+      var w = Math.min(1200, Math.max.apply(null, imgs.map(function(i){ return i.naturalWidth; })));
+      var hs = imgs.map(function(i){ return Math.round(i.naturalHeight * w / i.naturalWidth); });
+      var h = hs.reduce(function(a, b){ return a + b; }, 0);
+      // Les navigateurs mobiles refusent les toiles géantes : on réduit au besoin.
+      var k = Math.min(1, 14000 / h, 16000000 / (w * h));
+      var cv = document.createElement("canvas");
+      cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      var ctx = cv.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+      var y = 0;
+      imgs.forEach(function(im, i){
+        ctx.drawImage(im, 0, Math.round(y * k), cv.width, Math.round(hs[i] * k));
+        y += hs[i];
+      });
+      return new Promise(function(ok){
+        cv.toBlob(function(b){ ok(b || files[0]); }, "image/jpeg", 0.85);
+      });
+    }).catch(function(){ return files[0]; });
+  }
+  function analyseLong(){
+    var parts = longParts.slice();
+    if (!parts.length) return;
+    var p = scanPane();
+    p.appendChild(node("p", "note", "Assemblage des " + parts.length + " photos…"));
+    stitchParts(parts).then(function(whole){
+      clearLong();
+      // Si la lecture accepte toutes les photos, chacune est lue en pleine
+      // résolution ; sinon, c'est l'image recollée qui est lue.
+      var images = parts.length <= longCap() ? parts : [whole];
+      runScan(whole, { images: images, parts: parts.length, max: images.length });
+    });
+  }
   el("miMail").addEventListener("click", function(){
     closeSheet("shAdd");
     el("mailStatus").hidden = true;
@@ -5438,7 +6134,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     if (shotURL){ URL.revokeObjectURL(shotURL); shotURL = null; }
     shotURL = URL.createObjectURL(file);
     setStep(2);
-    el("scanTitle").textContent = extra && extra.pdf ? "Lecture de la facture" : "Lecture du ticket";
+    el("scanTitle").textContent = extra && extra.pdf ? "Lecture de la facture" : extra && extra.parts > 1 ? "Lecture du long ticket" : "Lecture du ticket";
     var p = scanPane();
     var box = node("div", "shotbox reading");
     var img = document.createElement("img");
@@ -5466,8 +6162,14 @@ button, [role="button"], label.mi, label.pick, label.cta{
       finishScan(null, "La lecture automatique n'est pas disponible ici — elle demande la version hébergée sur claude.ai. La photo est conservée comme preuve d'achat ; les champs restent à saisir.", box);
       return;
     }
-    var images = extra && extra.images ? extra.images.slice(0, maxImages) : [file];
+    var images = extra && extra.images ? extra.images.slice(0, extra.max || maxImages) : [file];
     var prompt = SCAN_PROMPT;
+    if (extra && extra.parts > 1){
+      prompt += "\n\nCes " + images.length + " images sont les morceaux successifs d'UN SEUL long ticket, photographié du haut vers le bas" +
+        (images.length < extra.parts ? " (recollés en une seule image)" : "") +
+        ". Une seule enseigne (celle du haut du ticket), une seule date, un seul total (celui du bas). " +
+        "Les photos se chevauchent : une ligne présente sur deux photos voisines ne compte qu'une fois. Réponds par un seul objet JSON pour tout le ticket.";
+    }
     // Un PDF qui porte du texte : on le donne tel quel, il vaut mieux que l'image.
     if (extra && extra.text && extra.text.length > 80) prompt += "\n\n" + PDF_MARK + "\n" + extra.text.slice(0, 20000);
     sample.json(prompt, { images: images, modelTier: "default" }).then(function(data){
@@ -5656,7 +6358,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
   function scanBody(kept){
     var body = {
       type: kept.type, name: kept.name || "Sans nom", brand: kept.brand || "",
-      purchaseDate: kept.purchaseDate || "", warrantyMonths: kept.warrantyMonths || (kept.type === "garantie" ? prefs.defaultWarranty : ""),
+      purchaseDate: kept.purchaseDate || "", warrantyMonths: kept.warrantyMonths || "",
       price: kept.price || "", seller: kept.seller || "", serial: kept.serial || "",
       nextDate: kept.nextDate || "", amount: kept.amount || "", period: kept.period || "",
       trial: 0, renew: kept.renew === "0" ? 0 : 1,
@@ -5897,7 +6599,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
         leadGarantie: prefs.lead.garantie, leadAbonnement: prefs.lead.abonnement,
         leadPeremption: prefs.lead.peremption, leadEntretien: prefs.lead.entretien, leadFin: prefs.lead.fin,
         defaultWarranty: prefs.defaultWarranty, showArchived: !!prefs.showArchived,
-        calm: !!prefs.calm, glass: !!prefs.glass, theme: prefs.theme,
+        calm: !!prefs.calm, glass: !!prefs.glass, aura: !!prefs.aura, look: 3, theme: prefs.theme,
         accent: prefs.accent, seenIntro: !!prefs.seenIntro,
         lastBackup: prefs.lastBackup || "", backupSnooze: prefs.backupSnooze || "",
         notify: !!prefs.notify, notifyChosen: !!prefs.notifyChosen, recallAuto: !!prefs.recallAuto, recallAt: prefs.recallAt || ""
@@ -5909,7 +6611,8 @@ button, [role="button"], label.mi, label.pick, label.cta{
   var FAVICON_L = document.querySelector("svg.s-logo");
   function paintFavicon(){
     try {
-      var col = getComputedStyle(document.documentElement).getPropertyValue("--accent-txt").trim() || "#06708A";
+      var css = getComputedStyle(document.documentElement);
+      var col = (css.getPropertyValue("--brand") || css.getPropertyValue("--accent-txt")).trim() || "#0A0A0A";
       var src = FAVICON_L ? FAVICON_L.outerHTML : "";
       if (!src) return;
       var svgTxt = src.replace('class="s-logo"', 'xmlns="http://www.w3.org/2000/svg"').replace('aria-hidden="true"', "")
@@ -5924,9 +6627,23 @@ button, [role="button"], label.mi, label.pick, label.cta{
       link.href = "data:image/svg+xml," + encodeURIComponent(svgTxt);
     } catch (e){ /* sans conséquence */ }
   }
+  /* La pastille aux initiales, dessinée par l'app, suit la même couleur. Une
+     vraie photo de profil n'est jamais touchée. */
+  function paintAvatar(){
+    var css = getComputedStyle(document.documentElement);
+    ["meAvatar", "accAvatar"].forEach(function(id){
+      var img = el(id), src = img && img.getAttribute("src");
+      if (!src || src.indexOf("data:image/svg+xml;utf8,") !== 0) return;
+      var out = decodeURIComponent(src.slice(24))
+        .replace(/(<rect[^>]*fill=")[^"]*/, "$1" + css.getPropertyValue("--ava").trim())
+        .replace(/(<text[^>]*fill=")[^"]*/, "$1" + css.getPropertyValue("--ava-ink").trim());
+      out = "data:image/svg+xml;utf8," + encodeURIComponent(out);
+      if (out !== src) img.src = out;
+    });
+  }
   if (window.matchMedia) {
     var darkQ = window.matchMedia("(prefers-color-scheme: dark)");
-    if (darkQ.addEventListener) darkQ.addEventListener("change", paintFavicon);
+    if (darkQ.addEventListener) darkQ.addEventListener("change", function(){ paintFavicon(); paintAvatar(); });
   }
 
   function readStoredPrefs(s, fromStore){
@@ -5941,9 +6658,14 @@ button, [role="button"], label.mi, label.pick, label.cta{
     if (s.defaultWarranty) prefs.defaultWarranty = String(s.defaultWarranty);
     prefs.showArchived = !!s.showArchived;
     prefs.calm = !!s.calm;
-    if (typeof s.glass === "boolean") prefs.glass = s.glass;
+    // Le noir et blanc est devenu le style par défaut : l'ancien réglage, posé
+    // d'office, ne compte plus ; un choix fait depuis, si.
+    if (s.look >= 2 && typeof s.glass === "boolean") prefs.glass = s.glass;
+    if (typeof s.aura === "boolean") prefs.aura = s.aura;
     if (s.theme === "auto" || s.theme === "light" || s.theme === "dark") prefs.theme = s.theme;
-    if (["cyan","blue","indigo","violet"].indexOf(s.accent) !== -1) prefs.accent = s.accent;
+    // Même règle pour la couleur : le cyan d'avant était posé d'office. Seule
+    // une couleur choisie depuis que « Noir et blanc » existe compte.
+    if (s.look === 3 && ACCENTS[s.accent]) prefs.accent = s.accent;
     if (typeof s.lastBackup === "string") prefs.lastBackup = s.lastBackup;
     if (typeof s.backupSnooze === "string") prefs.backupSnooze = s.backupSnooze;
     // Activées par défaut : un « non » enregistré ne compte que s'il a été
@@ -6005,6 +6727,9 @@ button, [role="button"], label.mi, label.pick, label.cta{
     document.querySelectorAll("#swatches .swatch").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.dataset.accent === prefs.accent));
     });
+    el("accentName").textContent = ACCENTS[prefs.accent];
+    el("rowAura").hidden = el("rowGlass").hidden = prefs.accent === "mono";
+    el("setAura").checked = !!prefs.aura;
     el("setGlass").checked = !!prefs.glass;
     el("setCalm").checked = !!prefs.calm;
     el("setArch").checked = !!prefs.showArchived;
@@ -6024,6 +6749,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
   document.querySelectorAll("#swatches .swatch").forEach(function(b){
     b.addEventListener("click", function(){ prefs.accent = b.dataset.accent; paintSettings(); savePrefs(); });
   });
+  el("setAura").addEventListener("change", function(){ prefs.aura = this.checked; savePrefs(); });
   el("setGlass").addEventListener("change", function(){ prefs.glass = this.checked; savePrefs(); });
   el("setCalm").addEventListener("change", function(){ prefs.calm = this.checked; savePrefs(); });
   el("setArch").addEventListener("change", function(){ prefs.showArchived = this.checked; savePrefs(); });
@@ -6721,7 +7447,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
           "À garder : un ticket conservé comme preuve d'achat, sans date à suivre"],
           ex: "Tu achètes une machine à laver le 14 mars 2026 : Lapse note la fin de garantie au 14 mars 2028 et te le rappelle un mois avant." }
       ] },
-    { t: "Ajouter une fiche", intro: "Quatre façons d'ajouter une fiche : depuis le grand bouton « Scanne ton ticket » de l'accueil, ses trois raccourcis juste en dessous, ou le bouton + de la barre du bas.",
+    { t: "Ajouter une fiche", intro: "« Scanner », sur l'accueil, ouvre l'appareil photo. « Ajouter », ou le bouton + de la barre du bas, propose toutes les façons : ticket, long ticket, e-mail, facture ou saisie à la main.",
       items: [
         { h: "Scanner un ticket", p: "Prends le ticket en photo, bien à plat et bien éclairé. Lapse lit la date, le prix, l'enseigne et l'article, devine la famille, puis te montre ce qu'il a trouvé. Rien n'est enregistré sans que tu aies relu : « Enregistrer » garde la fiche telle quelle, « Tous les champs » ouvre le formulaire complet.",
           ex: "Ticket Darty « Lave-linge Bosch WAN28 549,00 » : Lapse propose une garantie de 24 mois, prix 549 €, vendeur Darty." },
@@ -6735,18 +7461,20 @@ button, [role="button"], label.mi, label.pick, label.cta{
       ] },
     { t: "L'accueil", intro: "L'accueil te dit ce qu'il y a à faire, dans l'ordre.",
       items: [
-        { h: "« À faire maintenant »", p: "Le bandeau en haut montre l'échéance la plus pressante, avec le bouton qui la règle : « J'ai payé », « Résilier », « Remplacé », « Jeté »… Touche l'anneau en haut à droite pour valider : la coche se dessine, puis le bandeau laisse sa place à la tâche suivante. Sans geste à faire (une garantie, par exemple), l'échéance est notée réglée ; « Annuler » apparaît quelques secondes en bas de l'écran.",
+        { h: "Le grand chiffre", p: "Ce que tes garanties couvrent aujourd'hui. La courbe monte à chaque achat et descend à chaque fin de garantie : en noir ce qui est passé, en gris ce qui vient. Le pointillé marque la valeur du début, ▲ ou ▼ dit ce qui a changé depuis. Glisse le doigt dessus pour lire une date ; « 6 M », « 1 A », « 2 A » et « Max » changent la période.",
+          ex: "Tu glisses jusqu'au 7 février 2027 : le chiffre perd 549 €, « Lave-linge : fin de garantie »." },
+        { h: "« À faire maintenant »", p: "Le bandeau montre l'échéance la plus pressante, avec le bouton qui la règle : « J'ai payé », « Résilier », « Remplacé », « Jeté »… Touche l'anneau en haut à droite pour valider : la coche se dessine, puis le bandeau laisse sa place à la tâche suivante. Sans geste à faire (une garantie, par exemple), l'échéance est notée réglée ; « Annuler » apparaît quelques secondes en bas de l'écran.",
           ex: "« Netflix, prélèvement de 13,49 € le 17/11 » : un appui sur l'anneau note le paiement et reporte l'échéance au 17/12." },
         { h: "« Ensuite »", p: "Les cinq tâches suivantes, avec le même anneau à cocher et un bouton rapide." },
         { h: "Les rappels discrets", p: "Au-dessus du bandeau peuvent apparaître : un produit peut-être rappelé par le fabricant, une sauvegarde qui date, une question secrète à choisir." },
-        { h: "Vue d'ensemble", list: [
+        { h: "Vue d'ensemble", p: "Une ligne par famille. Touche-la pour ouvrir son détail :", list: [
           "Garanties : un anneau, un segment par produit, à la mesure de son prix. Survole ou touche un segment pour voir le produit et le temps qui reste",
-          "Abonnements : ce que tu paies par mois, et une barre découpée par abonnement",
+          "Abonnements : ce que tu paies par mois et par an, abonnement par abonnement",
           "Péremption : le temps qui reste pour chaque produit entamé",
-          "Entretien : un anneau qui se remplit jusqu'au prochain remplacement"],
+          "Entretien : ce qu'il faudra remplacer, du plus proche au plus lointain"],
           ex: "Garanties : survoler le segment orange affiche « 24 jours · MacBook Air · 999 € »." },
-        { h: "Ce que tes abonnements vont prélever", p: "La courbe des six prochains mois. Glisse le doigt dessus pour voir chaque mois ; touche-la pour le détail, abonnement par abonnement." },
-        { h: "Ce qui arrive", p: "Les prochaines échéances, à faire défiler de côté." }
+        { h: "Ce que tes abonnements vont prélever", p: "Dans le détail des abonnements, la courbe des six prochains mois. Glisse le doigt dessus pour voir chaque mois ; touche-la pour le détail, abonnement par abonnement." },
+        { h: "Ce qui arrive", p: "Les cinq prochaines échéances. « Tout voir » ouvre le calendrier." }
       ] },
     { t: "L'inventaire", intro: "Toutes tes fiches, rangées par statut : À traiter, Bientôt, À jour, À compléter, Conservés (et Archivées si tu les affiches).",
       items: [
@@ -6768,7 +7496,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
         { h: "Les rappels", p: "J-30, J-7, J-1 : choisis quand cette fiche doit remonter en priorité. Sans choix, c'est le délai par défaut de sa famille.",
           ex: "Garantie d'un ordinateur : coche J-30 et J-7 pour être prévenu un mois puis une semaine avant." },
         { h: "Ajouter à mon agenda", p: "Crée un événement à la date de l'échéance, avec ses alarmes, pour Calendrier d'Apple, Google Agenda ou Outlook." },
-        { h: "Garantie : lettre SAV et annonce de revente", p: "« Lettre SAV » prépare une lettre de mise en œuvre de la garantie légale de conformité, à compléter avec ta panne. « Annonce de revente » rédige une annonce qui met en avant la garantie restante." },
+        { h: "Garantie : lettre SAV et annonce de revente", p: "« Lettre SAV » prépare une lettre de mise en œuvre de la garantie légale de conformité, à compléter avec ta panne. « Revendre » rédige une annonce qui met en avant la garantie restante." },
         { h: "Abonnement", p: "« Payé — période suivante » note un prélèvement et passe à l'échéance d'après. Avec un lien de résiliation enregistré, le bouton « Résilier » l'ouvre." },
         { h: "Péremption et entretien", p: "« Ouvert aujourd'hui » lance la durée après ouverture ; « Remplacé aujourd'hui » relance l'intervalle d'entretien." },
         { h: "Modifier, archiver, supprimer", p: "Une fiche archivée sort des priorités mais reste consultable. La suppression efface aussi sa photo et sa facture, sans retour." }
@@ -6789,8 +7517,9 @@ button, [role="button"], label.mi, label.pick, label.cta{
       items: [
         { h: "Apparence", list: [
           "Thème : Auto (comme le téléphone), Clair ou Sombre",
-          "Liquid Glass : surfaces translucides, ou opaques si tu le désactives",
-          "Accent : cyan, bleu, indigo ou violet. Le logo prend la même couleur",
+          "Couleur : « Noir et blanc » par défaut, logo compris. Choisis cyan, bleu, indigo ou violet, et le logo prend cette couleur",
+          "Fond dégradé : une fois une couleur choisie, elle colore aussi le fond de l'accueil. Coupe-le pour garder un fond blanc ou noir",
+          "Ancien style : boutons et panneaux dans ta couleur, sur toutes les pages",
           "Réduire les animations : tout devient immédiat"] },
         { h: "Rappels par défaut", p: "Le nombre de jours avant l'échéance où une fiche passe en priorité, pour chaque famille.",
           ex: "Abonnements à 7 jours : un prélèvement remonte dans l'accueil une semaine avant." },
@@ -6953,6 +7682,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
       sample.limits().then(function(l){
         imageOK = !!(l && l.images);
         maxImages = Math.max(1, Math.min(PDF_PAGES, (l && l.images && l.images.maxCount) || 1));
+        maxLongImages = Math.max(1, (l && l.images && l.images.maxCount) || 1);
       }).catch(function(){ imageOK = false; });
     } else {
       el("miMail").hidden = true;
@@ -6962,7 +7692,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
         if (!me) return;
         var label = me.name || "Mon compte";
         el("accName").textContent = label;
-        if (me.avatarUrl){ el("meAvatar").src = me.avatarUrl; el("accAvatar").src = me.avatarUrl; }
+        if (me.avatarUrl){ el("meAvatar").src = me.avatarUrl; el("accAvatar").src = me.avatarUrl; paintAvatar(); }
         el("accRole").textContent = me.role ||
           (me.isOwner ? "Propriétaire de cette app" : (me.canEdit ? "Peut modifier cette app" : "Accès en lecture"));
       }).catch(function(){});

@@ -700,11 +700,14 @@
   }
 
   function avatarFor(acc) {
+    // La couleur choisie dans les Réglages, si la page la connaît déjà.
+    var css = window.getComputedStyle(document.documentElement);
+    var bg = css.getPropertyValue("--ava").trim() || "#161616", ink = css.getPropertyValue("--ava-ink").trim() || "#fff";
     return "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' +
-      '<rect width="48" height="48" rx="24" fill="#0E9FBF"/>' +
+      '<rect width="48" height="48" rx="24" fill="' + bg + '"/>' +
       '<text x="24" y="31" text-anchor="middle" font-family="-apple-system,Segoe UI,sans-serif" ' +
-      'font-size="19" font-weight="600" fill="#fff">' + initials(acc) + "</text></svg>");
+      'font-size="19" font-weight="600" fill="' + ink + '">' + initials(acc) + "</text></svg>");
   }
 
   /* ------------------------------------------------- l'écran de connexion */
@@ -718,7 +721,7 @@
       "justify-content:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));",
       "background:var(--bg,#F1F2F6);overflow-y:auto;font-family:var(--font,-apple-system,sans-serif);color:var(--txt,#0B0C0E)}",
       "@supports (height:100dvh){#lapseAuth{height:100dvh}}",
-      "#lapseAuth .box{width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px;",
+      "#lapseAuth .box{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;gap:18px;",
       "animation:lapseAuthIn .5s cubic-bezier(.22,1,.36,1) both}",
       "@keyframes lapseAuthIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
       "#lapseAuth h1{margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em}",
