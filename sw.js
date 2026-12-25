@@ -5,8 +5,9 @@
  * répond pas. Les bibliothèques venues d'un CDN (polices, PDF.js, Tesseract)
  * ne changent jamais à une adresse donnée : pour elles, la copie d'abord.
  */
-var CACHE = "lapse-v4";
-var SHELL = ["./", "index.html", "runtime-local.js", "scan-local.js", "manifest.webmanifest",
+var CACHE = "lapse-v5";
+var SHELL = ["./", "index.html", "runtime-local.js", "compte-config.js", "runtime-online.js", "scan-local.js",
+             "lib/firebase-app-compat.js", "lib/firebase-auth-compat.js", "lib/firebase-firestore-compat.js", "manifest.webmanifest",
              "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "confidentialite.html"];
 
 self.addEventListener("install", function (e) {

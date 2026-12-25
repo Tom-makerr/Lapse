@@ -4,8 +4,9 @@
 renouvellement d'abonnement, péremption d'un produit entamé, remplacement d'un
 filtre — et les tickets qu'on garde juste comme preuve d'achat.
 
-Une seule page, aucune dépendance à installer, aucun serveur : le compte et les
-fiches restent sur l'appareil.
+Une seule page, rien à installer. On se connecte avec un e-mail et un mot de
+passe, et on retrouve ses fiches sur tous ses appareils. Elles sont chiffrées
+avant de partir en ligne.
 
 **[Essayer Lapse](https://VOTRE-NOM.github.io/lapse/)**
 
@@ -36,7 +37,7 @@ avant la garantie restante et la preuve d'achat.
 
 ---
 
-Un **guide d'utilisation** illustré de 30 pages (dossier `guide/`)
+Un **guide d'utilisation** illustré de 31 pages (dossier `guide/`)
 est dans l'app : Réglages → Guide d'utilisation.
 
 ## Démarrer
@@ -71,8 +72,8 @@ la couche de stockage change, et elle expose la même interface des deux côtés
 
 | | Sur GitHub Pages | Sur claude.ai |
 | --- | --- | --- |
-| Fiches | `localStorage`, séparées par compte local | Espace privé lié au compte Claude |
-| Photos et PDF | `IndexedDB`, dans ce navigateur | Stockage de fichiers de l'app |
+| Fiches | Firestore (Europe), chiffrées sur l'appareil | Espace privé lié au compte Claude |
+| Photos et PDF | Firestore, chiffrés sur l'appareil | Stockage de fichiers de l'app |
 | Export CSV, PDF | Oui | Oui |
 | Sauvegarde complète et restauration (JSON, photos comprises) | Oui | Oui |
 | Export vers l'agenda | Fichier `.ics` avec rappels | Texte iCalendar à copier |
@@ -82,16 +83,39 @@ la couche de stockage change, et elle expose la même interface des deux côtés
 | Vérification des rappels de produits (RappelConso) | Oui | Non |
 | Lecture automatique des tickets | Oui — OCR du navigateur | Oui — par Claude |
 | Import d'e-mail | Oui — analyse du texte | Oui — par Claude |
-| Synchronisation entre appareils | Non | Oui |
-| Comptes | Oui — créés sur cet appareil, avec mot de passe modifiable et suppression | Le compte Claude |
-| Chiffrement au repos | Oui — AES-GCM, clé dérivée du mot de passe | Stockage de la plateforme |
+| Synchronisation entre appareils | Oui | Oui |
+| Comptes | E-mail et mot de passe (Firebase Authentication) | Le compte Claude |
+| Chiffrement au repos | Oui — AES-GCM, clé enfermée par le mot de passe | Stockage de la plateforme |
 
-`runtime-local.js` se fait passer pour le runtime d'artifact : il installe
+Sur le site, `runtime-local.js` se fait passer pour le runtime d'artifact : il installe
 `window.claude.use(nom)` et rend un stockage, un magasin de fichiers, un
 enregistreur et une identité d'appareil. Si `window.claude` existe déjà, il ne
 touche à rien.
 
-### Les comptes, hors de claude.ai
+### Le compte en ligne
+
+`runtime-online.js` prend la main quand `compte-config.js` contient un projet
+Firebase. La connexion passe par Firebase Authentication, les données par
+Firestore, avec une copie sur l'appareil pour marcher sans réseau.
+
+- **Chiffrement.** Une clé AES-GCM tirée au hasard chiffre fiches et pièces
+  jointes avant l'envoi. Elle est enfermée deux fois : par le mot de passe et
+  par la réponse à la question secrète (PBKDF2, 600 000 itérations). Le serveur
+  ne reçoit que du bruit. Restent lisibles : l'e-mail, la
+  question (pas la réponse), les dates et les tailles.
+- **Mot de passe oublié.** Un e-mail permet d'en choisir un autre, puis la
+  réponse secrète rouvre les fiches. Sans elle, elles sont perdues.
+- **Accès.** `firestore.rules` limite chacun à son propre dossier. La clé web de
+  `compte-config.js` est publique par nature : ce sont ces règles qui protègent.
+- **Fiches d'avant.** S'il y a des fiches sur l'appareil, Lapse propose de les
+  garder. La copie d'origine s'efface trente jours après un transfert vérifié.
+  « Commencer sans » n'efface rien : la proposition reste dans Réglages.
+
+Pour ta propre copie : crée un projet Firebase, active la connexion par e-mail,
+publie `firestore.rules`, puis remplace `compte-config.js`. Avec
+`window.LAPSE_CLOUD = null;`, Lapse garde des comptes locaux.
+
+### Les comptes locaux, sans projet Firebase
 
 À l'ouverture, et après chaque déconnexion, Lapse propose de se connecter ou de
 créer un compte (prénom, nom, mot de passe).

@@ -399,11 +399,11 @@
      Où dort la clé une fois le coffre ouvert dépend du verrouillage choisi :
        aucun      → sur l'appareil, on reste connecté ;
        mot de passe ou Face ID → seulement le temps de l'onglet. */
-  function kek(secret, saltB64) {
+  function kek(secret, saltB64, turns) {
     return subtle.importKey("raw", new TextEncoder().encode(secret), { name: "PBKDF2" }, false, ["deriveKey"])
       .then(function (k) {
         return subtle.deriveKey(
-          { name: "PBKDF2", salt: unb64(saltB64), iterations: ITER, hash: "SHA-256" },
+          { name: "PBKDF2", salt: unb64(saltB64), iterations: turns || ITER, hash: "SHA-256" },
           k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
       });
   }
@@ -945,33 +945,6 @@
         lf.input.focus();
       }
 
-      // Une question de la liste, ou la sienne.
-      function questionPicker(current) {
-        var wrap = el("div", "pair");
-        var lab = document.createElement("label");
-        lab.innerHTML = "<span>Question secrète</span>";
-        var sel = document.createElement("select");
-        QUESTIONS.concat(["Écrire ma propre question…"]).forEach(function (q, i) {
-          var o = document.createElement("option");
-          o.value = i < QUESTIONS.length ? q : "";
-          o.textContent = q;
-          sel.appendChild(o);
-        });
-        lab.appendChild(sel);
-        var own = champ("Ta question", "text", "off");
-        own.input.maxLength = 120;
-        own.input.placeholder = "Par exemple : le surnom de ma grand-mère ?";
-        own.label.hidden = true;
-        if (current && QUESTIONS.indexOf(current) === -1) { sel.value = ""; own.input.value = current; own.label.hidden = false; }
-        else if (current) sel.value = current;
-        sel.addEventListener("change", function () {
-          own.label.hidden = !!sel.value;
-          if (!sel.value) own.input.focus();
-        });
-        wrap.appendChild(lab); wrap.appendChild(own.label);
-        return { wrap: wrap, value: function () { return sel.value || own.input.value.trim(); } };
-      }
-
       function forgotLink(acc) {
         var b = document.createElement("button");
         b.type = "button"; b.className = "link";
@@ -1123,6 +1096,33 @@
       if (lockedAcc) screenUnlock(lockedAcc);
       else screenWelcome();
     });
+  }
+
+  // Une question de la liste, ou la sienne.
+  function questionPicker(current) {
+    var wrap = el("div", "pair");
+    var lab = document.createElement("label");
+    lab.innerHTML = "<span>Question secrète</span>";
+    var sel = document.createElement("select");
+    QUESTIONS.concat(["Écrire ma propre question…"]).forEach(function (q, i) {
+      var o = document.createElement("option");
+      o.value = i < QUESTIONS.length ? q : "";
+      o.textContent = q;
+      sel.appendChild(o);
+    });
+    lab.appendChild(sel);
+    var own = champ("Ta question", "text", "off");
+    own.input.maxLength = 120;
+    own.input.placeholder = "Par exemple : le surnom de ma grand-mère ?";
+    own.label.hidden = true;
+    if (current && QUESTIONS.indexOf(current) === -1) { sel.value = ""; own.input.value = current; own.label.hidden = false; }
+    else if (current) sel.value = current;
+    sel.addEventListener("change", function () {
+      own.label.hidden = !!sel.value;
+      if (!sel.value) own.input.focus();
+    });
+    wrap.appendChild(lab); wrap.appendChild(own.label);
+    return { wrap: wrap, value: function () { return sel.value || own.input.value.trim(); } };
   }
 
   function champ(nom, type, autocomplete) {
@@ -1445,5 +1445,19 @@
       if (name === "sample") return Promise.resolve(window.__lapseLocalSample || null);
       return Promise.resolve(null);
     }
+  };
+
+  /* Ce que le compte en ligne (runtime-online.js) réutilise : le chiffrement,
+     Face ID, les écrans, et de quoi ouvrir les comptes d'avant pour en
+     reprendre les fiches. */
+  window.__lapseKit = {
+    subtle: subtle, b64: b64, unb64: unb64, newSalt: newSalt, kek: kek, enclose: enclose, disclose: disclose,
+    importRaw: importRaw, newDataKey: newDataKey, normAnswer: normAnswer, QUESTIONS: QUESTIONS,
+    deviceAvailable: deviceAvailable, deviceGet: deviceGet, enrollDevice: enrollDevice, prfOf: prfOf, prfLock: prfLock,
+    hash: hash, keyFromPassword: keyFromPassword, accounts: accounts, saveAccount: saveAccount, rawStore: rawStore,
+    withFiles: withFiles, recallKey: recallKey, lockOf: lockOf, avatarFor: avatarFor, downloads: downloads,
+    readJSON: readJSON, writeJSON: writeJSON, authStyles: authStyles, MARK: MARK, champ: champ, el: el, esc: esc,
+    questionPicker: questionPicker,
+    keys: { store: STORE_KEY, accounts: ACC_KEY, session: SES_KEY, key: KEY_SES, tab: KEY_TAB }
   };
 })();

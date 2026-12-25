@@ -45,6 +45,9 @@ img{max-width:100%}
 <!-- Le stockage : localStorage et IndexedDB, sous l'interface du runtime d'artifact.
      Doit être chargé avant l'application, qui appelle window.claude.use() au démarrage. -->
 <script src="runtime-local.js"></script>
+<!-- Le compte en ligne (Firebase) : prend la place du compte d'appareil quand il est configuré. -->
+<script src="compte-config.js"></script>
+<script src="runtime-online.js"></script>
 </head>
 <body>
 """

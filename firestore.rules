@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Chacun ne touche qu'à son propre dossier. Tout le reste est refusé.
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+    function only(keys) { return request.resource.data.keys().hasOnly(keys); }
+
+    match /users/{uid} {
+      allow get, delete: if me(uid);
+      allow create, update: if me(uid) && only(['v', 'me', 'wrap', 'at']);
+
+      match /docs/{id} {
+        allow read, delete: if me(uid);
+        allow create, update: if me(uid) && only(['e', 'iv', 'at'])
+          && request.resource.data.e is string && request.resource.data.e.size() < 300000
+          && request.resource.data.iv is string && request.resource.data.iv.size() < 40;
+      }
+      match /files/{id} {
+        allow read, delete: if me(uid);
+        allow create, update: if me(uid) && only(['iv', 'type', 'size', 'n', 'at'])
+          && request.resource.data.n is int && request.resource.data.n > 0 && request.resource.data.n <= 12
+          && request.resource.data.size is int && request.resource.data.size < 10600000;
+      }
+      match /parts/{id} {
+        allow read, delete: if me(uid);
+        allow create, update: if me(uid) && only(['d'])
+          && request.resource.data.d is bytes && request.resource.data.d.size() <= 900000;
+      }
+    }
+  }
+}

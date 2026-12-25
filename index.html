@@ -32,6 +32,9 @@ img{max-width:100%}
 <!-- Le stockage : localStorage et IndexedDB, sous l'interface du runtime d'artifact.
      Doit être chargé avant l'application, qui appelle window.claude.use() au démarrage. -->
 <script src="runtime-local.js"></script>
+<!-- Le compte en ligne (Firebase) : prend la place du compte d'appareil quand il est configuré. -->
+<script src="compte-config.js"></script>
+<script src="runtime-online.js"></script>
 </head>
 <body>
 <title>Lapse</title>
@@ -1326,7 +1329,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
 .hero.leaving{opacity:0;transform:translateY(-8px) scale(.98)}
 
 /* ------------------------------------------------------------- le guide */
-/* Les 30 pages illustrées : une page à la fois, la barre reste sous le pouce. */
+/* Les 31 pages illustrées : une page à la fois, la barre reste sous le pouce. */
 #shGuide .sh{height:100%}#shGuide .sh-body{flex:1;padding-bottom:12px}
 @media (min-width:900px){#shGuide .sh{max-width:1120px}}
 .gnav{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 24px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--hair)}
@@ -1932,6 +1935,16 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
             <div class="lab"><p>Revoir la présentation</p><small>Lapse en cinq écrans animés</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
+          <button class="srow press" type="button" id="btnBring" hidden>
+            <span class="pas" data-icon="doc"></span>
+            <div class="lab"><p>Ajouter les fiches de cet appareil</p><small id="bringTxt"></small></div>
+            <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
+          </button>
+          <button class="srow press" type="button" id="btnVerify" hidden>
+            <span class="pas" data-icon="mail"></span>
+            <div class="lab"><p>Confirmer mon e-mail</p><small id="verifyTxt">Pour pouvoir changer ton mot de passe si tu l'oublies</small></div>
+            <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
+          </button>
           <button class="srow press" type="button" id="btnRecovery" hidden>
             <span class="pas" data-icon="help"></span>
             <div class="lab"><p>Question secrète</p><small id="recoveryTxt">Pour retrouver tes fiches si tu oublies ton mot de passe</small></div>
@@ -1949,7 +1962,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           </button>
           <button class="srow press" type="button" id="btnSignOut" hidden>
             <span class="pas" data-icon="exit"></span>
-            <div class="lab"><p>Se déconnecter</p><small>Tes fiches restent sur cet appareil, rangées sous ton compte</small></div>
+            <div class="lab"><p>Se déconnecter</p><small id="outTxt">Tes fiches restent sur cet appareil, rangées sous ton compte</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
         </div>
@@ -1958,7 +1971,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         <div class="card rows-card">
           <button class="srow press" type="button" id="btnDelAcc">
             <span class="pas bad" data-icon="trash"></span>
-            <div class="lab"><p style="color:var(--red)">Supprimer mon compte</p><small>Efface le compte, ses fiches et ses photos de cet appareil</small></div>
+            <div class="lab"><p style="color:var(--red)">Supprimer mon compte</p><small id="delTxt">Efface le compte, ses fiches et ses photos de cet appareil</small></div>
             <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
           </button>
         </div>
@@ -5492,7 +5505,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         }).catch(function(err){
           lbl.textContent = it.receipt ? "Reprendre la photo du ticket" : "Photographier le ticket";
           var code = err && err.code;
-          if (code === "too_large") toast("Photo trop lourde (20 Mo max)");
+          if (code === "too_large") toast("Photo trop lourde (" + (state.online ? 10 : 20) + " Mo max)");
           else if (code === "unsupported_type") toast("Format d'image refusé");
           else if (code === "quota_or_state") toast("Stockage de photos plein");
           else toast("Envoi échoué");
@@ -7021,8 +7034,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
   /* ================================================================ compte
    *
-   * Hors de claude.ai seulement : le compte vit sur l'appareil, donc c'est
-   * ici qu'on change son mot de passe ou qu'on le supprime. Dans claude.ai
+   * Hors de claude.ai seulement : le compte Lapse. C'est ici qu'on change
+   * son mot de passe ou qu'on le supprime. Dans claude.ai
    * ces lignes restent cachées — le compte, c'est celui de Claude.
    */
   function passField(label, auto){
@@ -7034,6 +7047,12 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     l.appendChild(i);
     return { wrap: l, input: i };
   }
+  // Ces gestes-là demandent le serveur : sans réseau, on le dit.
+  function offLine(e){
+    var c = (e && (e.code || e.message)) || "";
+    if (c === "attente") return "Trop d'essais : réessaie dans quelques minutes";
+    return navigator.onLine === false || /network|unavailable|réseau/.test(c) ? "Pas de connexion internet : réessaie dans un instant" : "";
+  }
   function openPassword(user){
     var body = el("accBody");
     body.textContent = "";
@@ -7044,7 +7063,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var err = node("p", "err");
     err.setAttribute("role", "alert");
     var go = btn("b1", "Changer", function(){
-      if (nw.input.value.length < 4){ err.textContent = "Quatre caractères au minimum"; return; }
+      var least = user.online ? 8 : 4;
+      if (nw.input.value.length < least){ err.textContent = (user.online ? "Huit" : "Quatre") + " caractères au minimum"; return; }
       if (nw.input.value !== again.input.value){ err.textContent = "Les deux saisies ne sont pas identiques"; return; }
       go.disabled = true;
       err.textContent = "";
@@ -7053,14 +7073,16 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         toast("Mot de passe changé");
       }).catch(function(e){
         go.disabled = false;
-        err.textContent = e && e.message === "mot de passe" ? "Le mot de passe actuel n'est pas le bon" : "Le changement n'a pas abouti";
+        err.textContent = e && e.message === "mot de passe" ? "Le mot de passe actuel n'est pas le bon" : offLine(e) || "Le changement n'a pas abouti";
       });
     });
     var f = node("div", "fields");
     f.appendChild(cur.wrap); f.appendChild(nw.wrap); f.appendChild(again.wrap); f.appendChild(err);
     body.appendChild(f);
     body.appendChild(node("div", "acts").appendChild(go).parentNode);
-    body.appendChild(node("p", "note", "Si tu l'oublies, ta question secrète te permet d'en choisir un nouveau sans rien perdre."));
+    body.appendChild(node("p", "note", user.online
+      ? "Tes autres appareils devront se reconnecter. Si tu l'oublies, un e-mail et ta question secrète te rendent tes fiches."
+      : "Si tu l'oublies, ta question secrète te permet d'en choisir un nouveau sans rien perdre."));
     openSheet("shAcc");
   }
   /* La question secrète : sa réponse rouvre les fiches quand le mot de passe
@@ -7193,13 +7215,50 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     });
   }
 
+  /* Le compte en ligne : l'adresse à confirmer, et où en est l'envoi. */
+  function goOnline(user){
+    state.online = true;
+    el("outTxt").textContent = "Tes fiches restent dans ton compte en ligne";
+    el("delTxt").textContent = "Efface le compte, ses fiches et ses photos, sur tous tes appareils";
+    user.onSync(function(s){
+      el("whereNote").textContent = s.error === "plein" ? "L'espace en ligne est plein : tes derniers changements ne sont pas enregistrés en ligne. Fais une sauvegarde complète."
+        : s.error ? "Un changement n'a pas été accepté par le serveur. Recharge l'app, et fais une sauvegarde complète si ça continue."
+        : s.pending ? "Des changements attendent le réseau. Ils partiront tout seuls."
+        : "Tes fiches et tes photos sont dans ton compte en ligne, chiffrées. Tu les retrouves sur tous tes appareils.";
+      el("whereNote").style.color = s.error ? "var(--red)" : "";
+      if (s.error && s.error !== state.syncError) flag(el("whereNote").textContent);
+      state.syncError = s.error;
+    });
+    function paintBring(){
+      var n = user.leftHere();
+      el("btnBring").hidden = !n;
+      el("bringTxt").textContent = plural(n, "fiche") + " d'avant le compte en ligne";
+    }
+    user.id().then(paintBring).catch(function(){});
+    el("btnBring").addEventListener("click", function(){
+      user.bringHere().then(function(){ paintBring(); if (!user.leftHere()) toast("Fiches ajoutées à ton compte"); });
+    });
+    user.verified().then(function(ok){ el("btnVerify").hidden = ok !== false; }).catch(function(){});
+    el("btnVerify").addEventListener("click", function(){
+      el("btnVerify").disabled = true;
+      user.verified().then(function(ok){
+        if (ok){ el("btnVerify").hidden = true; toast("E-mail confirmé"); return null; }
+        return user.sendVerification().then(function(){
+          el("verifyTxt").textContent = "E-mail envoyé : ouvre le lien reçu, puis reviens ici";
+          toast("E-mail envoyé");
+        });
+      }).catch(function(e){ toast(offLine(e) || "L'e-mail n'a pas pu partir, réessaie dans quelques minutes"); })
+        .then(function(){ el("btnVerify").disabled = false; });
+    });
+  }
+
   function openDeleteAccount(user){
     var body = el("accBody");
     body.textContent = "";
     el("accTitle").textContent = "Supprimer mon compte";
     var box = node("div", "verdict v-passe");
     box.appendChild(node("b", null, "Suppression définitive"));
-    box.appendChild(node("p", null, plural(state.items.length, "fiche") + " et leurs photos seront effacées de cet appareil. Fais une sauvegarde complète avant si tu veux les garder."));
+    box.appendChild(node("p", null, plural(state.items.length, "fiche") + " et leurs photos seront effacées" + (user.online ? " de ton compte, sur tous tes appareils" : " de cet appareil") + ". Fais une sauvegarde complète avant si tu veux les garder."));
     var cur = passField("Mot de passe", "current-password");
     var err = node("p", "err");
     err.setAttribute("role", "alert");
@@ -7208,7 +7267,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       err.textContent = "";
       user.deleteAccount(cur.input.value, attachmentIds(state.items)).catch(function(e){
         go.disabled = false;
-        err.textContent = e && e.message === "mot de passe" ? "Ce n'est pas le bon mot de passe" : "La suppression n'a pas abouti";
+        err.textContent = e && e.message === "mot de passe" ? "Ce n'est pas le bon mot de passe" : offLine(e) || "La suppression n'a pas abouti";
       });
     });
     var acts = node("div", "acts");
@@ -7230,7 +7289,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     return d ? -daysUntil(d) : null;
   }
   function backupDue(){
-    if (!state.local || state.items.filter(function(it){ return !it.demo; }).length < 3) return null;
+    // En ligne, les fiches ne dépendent plus d'un seul téléphone.
+    if (!state.local || state.online || state.items.filter(function(it){ return !it.demo; }).length < 3) return null;
     var snooze = parseDate(prefs.backupSnooze);
     if (snooze && daysUntil(snooze) > 0) return null;
     var since = daysSinceISO(prefs.lastBackup);
@@ -7593,16 +7653,18 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           "Exporter vers mon agenda : toutes les échéances à venir, avec leurs alarmes",
           "Sauvegarde complète : fiches, réglages et photos dans un seul fichier",
           "Restaurer une sauvegarde : les fiches du fichier s'ajoutent, sans doublon"],
-          ex: "Avant de changer de téléphone : Sauvegarde complète, puis Restaurer une sauvegarde sur le nouveau." },
+          ex: "Pour garder une copie chez toi : Sauvegarde complète. Restaurer une sauvegarde la remet dans l'app." },
         { h: "Rappels de produits", local: true, p: "Lapse compare la marque et le modèle de tes fiches avec RappelConso, la base officielle des rappels. Seule la marque est envoyée. La vérification peut tourner seule une fois par mois." }
       ] },
-    { t: "Ton compte et tes données", local: true, intro: "Le compte vit sur cet appareil ; tes fiches et tes photos y sont chiffrées.",
+    { t: "Ton compte et tes données", local: true, intro: "Un compte en ligne, avec ton e-mail et un mot de passe. Tes fiches et tes photos y sont chiffrées.",
       items: [
-        { h: "Se connecter ou créer un compte", p: "À l'ouverture et après une déconnexion, Lapse propose les deux. Une fois connecté, on le reste, sauf si tu choisis un verrouillage." },
-        { h: "Mot de passe oublié", p: "À la création du compte, tu choisis une question secrète (ou tu écris la tienne) et sa réponse. Si tu oublies ton mot de passe, touche « Mot de passe oublié ? » sur l'écran de connexion, réponds à ta question et choisis un nouveau mot de passe : tu retrouves toutes tes fiches. Majuscules, accents et espaces ne comptent pas dans la réponse. Après cinq mauvaises réponses, il faut attendre cinq minutes. La question se change dans Réglages → Question secrète.",
-          ex: "« Le nom de ton premier animal de compagnie ? » → « Caramel » → nouveau mot de passe → tes fiches sont là, rien n'est perdu." },
+        { h: "Se connecter ou créer un compte", p: "Ton e-mail et ton mot de passe ouvrent ton compte sur n'importe quel appareil, avec toutes tes fiches. Une fois connecté, on le reste, sauf si tu choisis un verrouillage." },
+        { h: "Tes fiches d'avant le compte en ligne", p: "Si l'appareil contient des fiches, Lapse propose de les garder à la première connexion. Si tu commences sans, elles ne sont pas effacées : Réglages → Ajouter les fiches de cet appareil." },
+        { h: "Sans réseau", p: "Tu peux consulter et modifier tes fiches. Ce qui a changé part tout seul au retour de la connexion." },
+        { h: "Mot de passe oublié", p: "Touche « Mot de passe oublié ? » sur l'écran de connexion : un e-mail te permet d'en choisir un nouveau. Reviens te connecter, puis réponds à ta question secrète si Lapse te la demande : c'est elle qui rouvre tes fiches chiffrées. Majuscules, accents et espaces ne comptent pas. Sans la réponse, les fiches ne peuvent plus être ouvertes. La question se change dans Réglages → Question secrète.",
+          ex: "E-mail → nouveau mot de passe → « Le nom de ton premier animal de compagnie ? » → « Caramel » → tes fiches sont là." },
         { h: "Verrouillage à l'ouverture", p: "Aucun, Mot de passe, ou Face ID / Touch ID. Avec Face ID, il se lance tout seul à l'ouverture, et l'app se referme si tu la quittes plus de cinq minutes." },
-        { h: "Changer le mot de passe, se déconnecter, supprimer le compte", p: "Changer le mot de passe ne touche pas aux fiches. Supprimer le compte efface ses fiches et ses photos de cet appareil, sans retour : fais une sauvegarde avant." }
+        { h: "Changer le mot de passe, se déconnecter, supprimer le compte", p: "Changer le mot de passe ne touche pas aux fiches. Se déconnecter laisse les fiches dans ton compte. Supprimer le compte les efface partout, avec les photos, sans retour : fais une sauvegarde avant." }
       ] },
     { t: "Astuces", intro: "Quelques gestes qui font gagner du temps.",
       items: [
@@ -7613,7 +7675,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       ] }
   ];
 
-  /* Le guide illustré : les mêmes 30 pages que le PDF (guide/pages.html, écrit
+  /* Le guide illustré : les mêmes 31 pages que le PDF (guide/pages.html, écrit
    * par guide/guide_app.py). Il est rangé dans un shadow root pour que son
    * style et celui de l'app ne se mélangent pas. Sans réseau et jamais ouvert,
    * le guide écrit prend le relais. */
@@ -7752,13 +7814,13 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     body.textContent = "";
     el("accTitle").textContent = "Confidentialité";
     var pr = node("div", "prose");
-    var local = !!state.local;
+    var local = !!state.local;                       // hors de Claude : le compte Lapse
     [
       ["h3", "Ce que Lapse garde"],
       ["p", "Les fiches que tu crées, tes réglages, et les photos ou PDF de tickets que tu joins. Rien d'autre : ni position, ni contacts, ni mesure d'audience."],
       ["h3", "Où"],
       ["p", local
-        ? "Sur cet appareil uniquement, dans le stockage de ce navigateur, chiffré avec une clé protégée par ton mot de passe. Il n'y a pas de serveur Lapse : personne, pas même l'auteur de l'app, ne peut lire tes fiches."
+        ? "Dans ton compte en ligne, hébergé en Europe par Firebase (Google), et en copie sur tes appareils. Tes fiches et tes photos sont chiffrées avant de partir, avec une clé protégée par ton mot de passe et par ta réponse secrète. Ton adresse e-mail, elle, est visible par l'auteur de l'app et par Firebase."
         : "Dans l'espace privé de ton compte Claude. Personne d'autre n'y accède sans que tu partages l'app."],
       ["h3", "Ce qui sort de l'appareil"],
       ["p", local
@@ -7766,7 +7828,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         : "Les photos et e-mails que tu demandes à analyser sont lus par Claude. Rien n'est envoyé à un autre service."],
       ["h3", "Tes droits"],
       ["p", local
-        ? "Tout est à toi et entre tes mains : exporter (sauvegarde complète, CSV), corriger, ou tout effacer avec « Supprimer mon compte ». Vider les données du site dans le navigateur efface aussi tout."
+        ? "Exporter (sauvegarde complète, CSV), corriger, ou tout effacer avec « Supprimer mon compte » : les fiches, les photos et le compte disparaissent du serveur."
         : "Tu peux exporter tes fiches (sauvegarde complète, CSV) et les supprimer à tout moment depuis l'app."]
     ].forEach(function(x){ pr.appendChild(node(x[0], null, x[1])); });
     if (local){
@@ -7848,6 +7910,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       el("btnSignOut").addEventListener("click", function(){ user.signOut(); });
       el("whereNote").textContent = "Tes fiches et tes photos restent sur cet appareil, chiffrées avec ton mot de passe. Rien n'est envoyé ailleurs : pense à la sauvegarde complète avant de changer de téléphone.";
     }
+    if (user && user.online) goOnline(user);
     if (user && typeof user.signOut === "function"){
       state.local = true;
       el("btnRecall").hidden = false;

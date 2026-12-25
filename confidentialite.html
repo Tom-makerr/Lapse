@@ -36,19 +36,20 @@ strong{color:var(--txt);font-weight:600}
 <main>
   <a class="back" href="./">← Retour à Lapse</a>
   <h1>Confidentialité</h1>
-  <p class="meta">En vigueur au 15 novembre 2026</p>
+  <p class="meta">En vigueur au 25 décembre 2026</p>
 
   <section>
     <h2>En bref</h2>
-    <p>Lapse n'a pas de serveur. Tes fiches, tes réglages et tes photos de tickets restent sur ton appareil, chiffrés. Personne, pas même l'auteur de l'application, ne peut les lire.</p>
+    <p>Tes fiches, tes réglages et tes photos de tickets sont rangés dans ton compte en ligne, chiffrés avant de quitter ton appareil. La clé est protégée par ton mot de passe et par ta réponse secrète, que Lapse n'enregistre pas.</p>
   </section>
 
   <section>
     <h2>Ce que Lapse garde</h2>
     <ul>
-      <li>Ton prénom et ton nom, pour reconnaître ton compte sur l'appareil.</li>
-      <li>La question secrète que tu choisis. Sa réponse n'est pas enregistrée : elle sert seulement à rouvrir tes fiches si tu oublies ton mot de passe.</li>
-      <li>Une empreinte de ton mot de passe, jamais le mot de passe lui-même.</li>
+      <li>Ton adresse e-mail, pour te connecter et t'envoyer le lien de confirmation ou de nouveau mot de passe. Elle n'est pas chiffrée : l'éditeur et Firebase peuvent la voir.</li>
+      <li>Ton prénom et ton nom, chiffrés.</li>
+      <li>La question secrète que tu choisis, lisible par l'éditeur. Sa réponse n'est pas enregistrée : elle sert seulement à rouvrir tes fiches si tu oublies ton mot de passe. Prends une réponse difficile à deviner.</li>
+      <li>Une empreinte de ton mot de passe, gérée par Firebase, jamais le mot de passe lui-même.</li>
       <li>Les fiches que tu crées : produits, dates, montants, vendeurs, notes.</li>
       <li>Les photos et PDF de tickets que tu joins.</li>
     </ul>
@@ -57,13 +58,15 @@ strong{color:var(--txt);font-weight:600}
 
   <section>
     <h2>Où et comment</h2>
-    <p>Dans le stockage de ton navigateur (localStorage et IndexedDB). Fiches et photos y sont chiffrées en <strong>AES-GCM 256 bits</strong> avec une clé tirée au hasard, elle-même protégée par ton mot de passe. Une seconde copie de cette clé est protégée par la réponse à ta question secrète : c'est elle qui rouvre tes fiches si tu oublies ton mot de passe.</p>
+    <p>Dans une base Firestore de Firebase (Google), hébergée en Europe, avec une copie dans le stockage de ton navigateur pour fonctionner sans réseau. Fiches et photos y sont chiffrées en <strong>AES-GCM 256 bits</strong> avec une clé tirée au hasard, elle-même protégée par ton mot de passe. Une seconde copie de cette clé est protégée par la réponse à ta question secrète : c'est elle qui rouvre tes fiches si tu oublies ton mot de passe. Sans le mot de passe ni la réponse, personne ne peut les rouvrir.</p>
+    <p>Le nombre de fiches, leur taille et les dates d'enregistrement restent visibles du serveur, pas leur contenu. Tes données sont gardées tant que ton compte existe.</p>
     <p>Si tu actives les notifications, le titre et la date des échéances à venir sont gardés en clair dans une base à part du navigateur, pour que le téléphone puisse te prévenir sans ouvrir l'application.</p>
   </section>
 
   <section>
     <h2>Ce qui sort de l'appareil</h2>
     <ul>
+      <li><strong>Firebase (Google)</strong> : garde ton compte et tes fiches chiffrées, envoie les e-mails de confirmation et de mot de passe, et voit l'adresse IP de ta connexion. La gestion des comptes peut être traitée hors de l'Union européenne.</li>
       <li><strong>Bibliothèques</strong> : PDF.js (cdnjs) et Tesseract (jsDelivr) se téléchargent quand tu scannes un ticket. Elles ne reçoivent pas tes données : la lecture se fait dans ton navigateur.</li>
       <li><strong>RappelConso</strong> : si tu lances la vérification des rappels de produits, les marques de tes produits, et rien d'autre, sont envoyées à data.economie.gouv.fr, la base officielle de l'État.</li>
       <li><strong>Hébergement</strong> : GitHub Pages sert les fichiers de l'application et peut enregistrer l'adresse IP des visiteurs dans ses journaux techniques.</li>
@@ -72,11 +75,11 @@ strong{color:var(--txt);font-weight:600}
 
   <section>
     <h2>Tes droits</h2>
-    <p>Comme rien n'est transmis à l'auteur, c'est toi qui gardes la main sur tout, directement dans l'application :</p>
+    <p>Tu gardes la main sur tes données, directement dans l'application :</p>
     <ul>
       <li><strong>Accès et portabilité</strong> : Réglages → Sauvegarde complète, ou export CSV.</li>
       <li><strong>Rectification</strong> : chaque fiche se modifie.</li>
-      <li><strong>Effacement</strong> : Réglages → Supprimer mon compte, ou vider les données du site dans le navigateur.</li>
+      <li><strong>Effacement</strong> : Réglages → Supprimer mon compte. Tes fiches, tes photos et ton compte sont effacés du serveur.</li>
     </ul>
     <p>Tu peux aussi saisir la CNIL (cnil.fr) si tu estimes que tes droits ne sont pas respectés.</p>
   </section>
