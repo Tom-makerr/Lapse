@@ -1824,10 +1824,6 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
             <div class="lab"><p>Notifications sur cet appareil</p><small id="notifyTxt">Le téléphone te prévient aux jours de rappel</small></div>
             <input class="toggle" type="checkbox" id="setNotify">
           </label>
-          <button type="button" class="srow press" id="tryNotify" hidden>
-            <div class="lab"><p>Essayer une notification</p><small>Elle arrive en 10 secondes, app fermée</small></div>
-            <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
-          </button>
         </div>
       </div>
 
@@ -7521,7 +7517,6 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     el("notifyCard").hidden = false;
     var perm = api.permission();
     el("setNotify").checked = !!prefs.notify && perm !== "denied";
-    el("tryNotify").hidden = !(api.tryOut && api.closed() && prefs.notify && perm === "granted");
     el("notifyTxt").textContent = perm === "denied"
       ? "Refusées dans les réglages du navigateur"
       : prefs.notify && perm === "default"
@@ -7532,15 +7527,6 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         ? "Sur iPhone, les rappels partent quand tu ouvres Lapse"
         : "Le téléphone te prévient aux jours de rappel");
   }
-  el("tryNotify").addEventListener("click", function(){
-    var b = this;
-    b.disabled = true;
-    window.__lapseNotify.tryOut().then(function(){
-      toast("C'est parti : ferme l'app, la notification arrive");
-    }, function(){
-      toast(navigator.onLine === false ? "Il faut une connexion pour essayer" : "L'essai n'est pas parti. Réessaie dans un instant");
-    }).then(function(){ setTimeout(function(){ b.disabled = false; }, 4000); });
-  });
   el("setNotify").addEventListener("change", function(){
     var api = window.__lapseNotify, on = this.checked, box = this;
     if (!api) return;

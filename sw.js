@@ -144,7 +144,7 @@ function arrive(text) {
     });
   }).then(function (buf) {
     var box = JSON.parse(new TextDecoder().decode(buf)), list = box.list;
-    if (box.say) return say(box.title || "Lapse", box.say, box.title ? "lapse-bienvenue" : "lapse-essai");
+    if (box.say) return say(box.title || "Lapse", box.say, "lapse-bienvenue");
     if (!list.length) throw new Error("vide");
     return Promise.all(list.map(function (e) { return tell(e, daysTo(e.due)); })).then(function () {
       var more = box.n - list.length;

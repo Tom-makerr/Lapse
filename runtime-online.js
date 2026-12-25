@@ -1036,16 +1036,10 @@
       });
     }).catch(function () { return false; });
   }
-  // Une vraie notification, dans dix secondes, sur cet appareil.
+  // Une notification à cet appareil, par le vrai circuit : elle arrive en dix secondes.
   function ring(box) {
     return inbox().then(function (k) { return K.importRaw(K.unb64(k)); }).then(function (k) { return seal(box, k); })
       .then(function (b) { return tell("PUT", "/essai", { id: pushState().id, texte: b.iv + "." + b.e }); });
-  }
-  function tryOut() {
-    return enlist().then(function (ok) {
-      if (!ok) throw fail("inscription");
-      return ring({ n: 0, list: [], say: "Les rappels arrivent bien sur cet appareil." });
-    });
   }
   // La bienvenue : une seule fois par appareil, à sa première inscription.
   // Si elle ne part pas (réseau coupé), elle est retentée à la prochaine.
@@ -1089,7 +1083,6 @@
     api.closed = canPush;                  // prévient même app fermée
     api.plan = plan;
     api.enlist = enlist;
-    api.tryOut = tryOut;
     window.addEventListener("online", function () { if (me && latest && !leaving) { plan(latest); if (pushState().id) enlist(); } });
     api.enable = function () { return enable.call(api).then(function (ok) { return ok ? enlist().then(function () { return true; }) : false; }); };
     api.disable = function () { return disable.call(api).then(delist); };
