@@ -1736,18 +1736,18 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 .tuiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tuile{display:flex;flex-direction:column;min-width:0;padding:15px 16px;border-radius:24px;text-align:left;background:var(--gl);box-shadow:var(--gl-e),var(--gl-s);cursor:pointer}
 .tu-h,.tu-l,.tu-b{padding:0}.tuile.large{grid-column:1/-1}.tuile.muet{cursor:default}
-.tu-h{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;text-align:left}
-.tu-h > span:last-child{min-width:0}
+.tu-h{display:flex;align-items:flex-start;width:100%;min-height:44px;text-align:left}
+.tu-h > span{min-width:0}
 .tuile small,.tuile strong{display:block}
 .tuile small{font-size:14px;line-height:19px;font-weight:500;color:var(--txt-2)}
 .tuile strong{font-size:21px;line-height:26px;font-weight:600;letter-spacing:.012em;font-variant-numeric:tabular-nums}
 .tuile u{margin-left:5px;text-decoration:none;font-size:14px;font-weight:500;color:var(--txt-2)}
 .tu-v{margin-top:6px;font-size:14px;line-height:19px;font-weight:500;color:var(--txt-2)}
 .tu-l{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;text-align:left;font-size:15px;font-weight:600;letter-spacing:.012em}
-.tu-l .thumb{width:32px;display:grid;place-items:center;flex:0 0 auto;color:var(--accent)}.tu-l .tile{width:26px;height:26px;overflow:visible}
+.tu-l .thumb{width:26px;display:grid;place-items:center;flex:0 0 auto;color:var(--accent)}.tu-l .tile{width:26px;height:26px;overflow:visible}
 .tu-l span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tu-l em{font-style:normal;font-size:14px;font-weight:500;color:var(--txt-2);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tuile .kb-stack{margin:12px 0 6px}.tuile .et{padding:4px 0 2px 44px}
+.tuile .kb-stack{margin:12px 0 6px}.tuile .et{padding:4px 0 2px 38px}
 .tu-b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 9px;align-items:center;width:100%;min-height:44px;margin-top:6px;text-align:left}
 .tu-b span:first-child{grid-column:1/-1;font-size:14px;line-height:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tu-b em{font-style:normal;font-size:13px;font-weight:500;color:var(--txt-2);white-space:nowrap}.tuile em.bad{color:var(--red);font-weight:600}
@@ -1761,7 +1761,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 .tuile .chart{flex:none;height:104px;min-height:0;margin-top:8px}.tuile .chart .line{stroke-width:2.200}.tuile .chart .grid-l{display:block;stroke:var(--rail);stroke-width:1;stroke-dasharray:3 4}
 .tuile .chart-x{padding-top:6px}.tuile .chart-x span,.tuile .chart-x span.now{font-size:12px;font-weight:500;letter-spacing:0;color:var(--txt-2);text-transform:none}.tuile .chart-x span.sel{color:var(--txt);font-weight:600}
 .chart:focus:not(:focus-visible){outline:none}
-@media (max-width:359px){.kb-donut{flex-direction:column!important;align-items:stretch!important}.kb-dn{align-self:center}.tuiles .tu-h{gap:9px}.tuile:not(.large){padding:15px 12px}}
+@media (max-width:359px){.kb-donut{flex-direction:column!important;align-items:stretch!important}.kb-dn{align-self:center}.tuile:not(.large){padding:15px 12px}}
 /* ce qui arrive : des cartes à faire défiler */
 .arrive{display:flex;gap:8px;margin:0 -22px -26px;padding:2px 22px 28px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.arrive::-webkit-scrollbar{display:none}
 .arrive .tuile{flex:0 0 204px;gap:0}
@@ -4612,12 +4612,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     host.appendChild(head);
     var grid = node("div", "tuiles"), still = !staggerNext.home || calm();
     host.appendChild(grid);
-    /* Un bloc par famille, avec son logo et son schéma ; un appui ouvre son détail. */
+    /* Un bloc par famille, avec son schéma ; un appui ouvre son détail. Pas de picto
+       devant le titre : il le répétait et décalait tout le bloc. */
     function family(type, name, sub, value, unit, facts, viz, face, large){
       var b = node("div", "tuile" + (large ? " large" : ""));
       var h = node("button", "tu-h"); h.type = "button";
-      var g = node("span", "pas"); g.innerHTML = solid(TYPES[type].icon, 18);
-      h.appendChild(g);
       var tx = node("span"); tx.appendChild(node("small", null, name));
       if (value){
         var v = node("strong", null, value);
