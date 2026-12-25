@@ -2728,6 +2728,21 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (!it.reminders) return [];
     return String(it.reminders).split(",").map(Number).filter(function(n){ return isFinite(n) && n > 0; });
   }
+  /* Les jours où l'on prévient. Une garantie insiste : un mois, deux semaines,
+     une semaine et la veille. Le jour même s'ajoute toujours, pour toutes. */
+  var AGAIN = { garantie: [30, 14, 7, 1] };
+  function defaultSteps(t){
+    var first = leadFor({ type: t });
+    return [first].concat((AGAIN[t] || []).filter(function(n){ return n < first; }));
+  }
+  function stepsOf(it){
+    var own = remindersOf(it);
+    return own.length ? own : defaultSteps(it.type);
+  }
+  function daysList(l){
+    var s = l.map(String), end = l[l.length - 1] > 1 ? " jours" : " jour";
+    return (s.length > 1 ? s.slice(0, -1).join(", ") + " et " : "") + s[s.length - 1] + end;
+  }
 
   function dueDate(it){
     if (it.type === "garantie"){
@@ -3102,9 +3117,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       var per = (PERIODS[it.period] || PERIODS.mensuel).perYear;
       L.push("RRULE:" + (per === 52 ? "FREQ=WEEKLY" : per === 12 ? "FREQ=MONTHLY" : per === 4 ? "FREQ=MONTHLY;INTERVAL=3" : "FREQ=YEARLY"));
     }
-    var days = remindersOf(it);
-    if (!days.length) days = [leadFor(it)];
-    days.forEach(function(n){
+    stepsOf(it).forEach(function(n){
       n = Math.max(1, Math.round(n));
       L.push("BEGIN:VALARM", "ACTION:DISPLAY",
         "TRIGGER:-P" + (n > 1 ? (n - 1) + "D" : "") + "T15H",
@@ -5435,18 +5448,26 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     // rappels
     var rem = node("div", "col");
     rem.appendChild(node("h3", null, "Rappels")).style.fontSize = "15px";
-    rem.appendChild(node("p", "note", "Quand cette fiche doit remonter en priorité dans Lapse. Par défaut : " + plural(leadFor({ type: it.type }), "jour") + " avant."));
+    // Une garantie a déjà ses quatre rappels : ils sont allumés, et on coupe
+    // ceux qu'on ne veut pas.
+    var many = !!AGAIN[it.type], usual = defaultSteps(it.type).join(",");
+    rem.appendChild(node("p", "note", many && !window.__lapseNotify
+      ? "Les jours de rappel ajoutés à ton agenda avec la date de fin. Touche pour en couper un ou le remettre."
+      : many
+      ? "Les jours où Lapse te prévient avant la fin. Touche pour en couper un ou le remettre. Le jour même, tu es toujours prévenu."
+      : "Quand cette fiche doit remonter en priorité dans Lapse. Par défaut : " + plural(leadFor({ type: it.type }), "jour") + " avant."));
     var chips = node("div", "rem");
-    var cur = remindersOf(it);
-    [30, 7, 1].forEach(function(dd){
+    var cur = many ? stepsOf(it) : remindersOf(it);
+    (AGAIN[it.type] || [30, 7, 1]).forEach(function(dd){
       var b = node("button", null, "J-" + dd);
       b.type = "button";
       b.setAttribute("aria-pressed", String(cur.indexOf(dd) !== -1));
       b.addEventListener("click", function(){
-        var now = remindersOf(it);
+        var now = many ? stepsOf(it) : remindersOf(it);
         var i = now.indexOf(dd);
         if (i === -1) now.push(dd); else now.splice(i, 1);
         now.sort(function(x, y){ return y - x; });
+        if (many && now.join(",") === usual) now = [];
         patch(it.id, { reminders: now.join(",") }, now.length ? "Rappels : " + now.map(function(x){ return "J-" + x; }).join(", ") : "Rappels par défaut");
       });
       chips.appendChild(b);
@@ -6779,6 +6800,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     }
   }
 
+  function againText(t){
+    var l = defaultSteps(t).slice(1);
+    return "Rappels aussi " + (l.length ? daysList(l) + " avant, et " : "") + "le jour même";
+  }
   function buildLeadRows(){
     var host = el("leadRows");
     host.textContent = "";
@@ -6787,6 +6812,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       var lab = node("div", "lab");
       lab.appendChild(node("p", null, t === "fin" ? "Fin d'abonnement" : TYPES[t].label));
       if (t === "fin") lab.appendChild(node("small", null, "Avant la fin de l'échéance, en rouge sur l'accueil"));
+      if (AGAIN[t]) lab.appendChild(node("small", null, againText(t)));
       row.appendChild(lab);
       var st = node("div", "stepper");
       var minus = node("button", null, "−");
@@ -6798,6 +6824,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         var v = Math.max(1, Math.min(365, prefs.lead[t] + delta));
         prefs.lead[t] = v;
         val.textContent = v + " j";
+        if (AGAIN[t]) lab.querySelector("small").textContent = againText(t);
         savePrefs(true);
       }
       minus.addEventListener("click", function(){ bump(-1); });
@@ -6826,6 +6853,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (rows.length) ORDER.forEach(function(t, i){
       var b = rows[i] && rows[i].querySelector("b");
       if (b) b.textContent = prefs.lead[t] + " j";
+      if (b && AGAIN[t]) rows[i].querySelector("small").textContent = againText(t);
     });
   }
   document.querySelectorAll("#warChoice button").forEach(function(b){
@@ -7505,8 +7533,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       var entries = live().map(function(it){
         var d = dueDate(it);
         if (!d || daysUntil(d) < 0 || !WHAT[it.type]) return null;
-        var leads = remindersOf(it);
-        if (!leads.length) leads = [leadFor(it)];
+        var leads = stepsOf(it);
         if (it.type === "abonnement" && it.trial) leads = leads.concat([1]);
         return { id: it.id, title: titleOf(it), what: (it.type === "abonnement" && it.trial ? "Fin de l'essai" : WHAT[it.type]), due: toISO(d), leads: leads, then: laterDues(it, d) };
       }).filter(Boolean);
@@ -7599,7 +7626,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           "Péremption : la date limite d'un produit entamé, d'après sa durée après ouverture ou la date imprimée",
           "Entretien : la prochaine pièce à remplacer (filtre, pile, cartouche)",
           "À garder : un ticket conservé comme preuve d'achat, sans date à suivre"],
-          ex: "Tu achètes une machine à laver le 14 mars 2026 : Lapse note la fin de garantie au 14 mars 2028 et te le rappelle un mois avant." }
+          ex: "Tu achètes une machine à laver le 14 mars 2026 : Lapse note la fin de garantie au 14 mars 2028 et te le rappelle un mois, deux semaines, une semaine et un jour avant, puis le jour même." }
       ] },
     { t: "Ajouter une fiche", intro: "« Scanner », sur l'accueil, ouvre l'appareil photo. « Ajouter », ou le bouton + de la barre du bas, propose toutes les façons : ticket, long ticket, e-mail, facture ou saisie à la main.",
       items: [
@@ -7647,8 +7674,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     { t: "La fiche", intro: "Touche une fiche pour tout voir et tout faire.",
       items: [
         { h: "Le verdict", p: "En tête, le statut, le compte à rebours et ce qu'il faut savoir maintenant." },
-        { h: "Les rappels", p: "J-30, J-7, J-1 : choisis quand cette fiche doit remonter en priorité. Sans choix, c'est le délai par défaut de sa famille.",
-          ex: "Garantie d'un ordinateur : coche J-30 et J-7 pour être prévenu un mois puis une semaine avant." },
+        { h: "Les rappels", p: "Une garantie te prévient 30, 14, 7 et 1 jour avant la fin, puis le jour même : touche un jour pour le couper. Pour les autres fiches, choisis J-30, J-7 ou J-1. Sans choix, c'est le délai par défaut de la famille.",
+          ex: "Garantie d'un ordinateur : coupe J-14 et J-1 pour être prévenu seulement un mois et une semaine avant, puis le jour même." },
         { h: "Ajouter à mon agenda", p: "Crée un événement à la date de l'échéance, avec ses alarmes, pour Calendrier d'Apple, Google Agenda ou Outlook." },
         { h: "Garantie : lettre SAV et annonce de revente", p: "« Lettre SAV » prépare une lettre de mise en œuvre de la garantie légale de conformité, à compléter avec ta panne. « Revendre » rédige une annonce qui met en avant la garantie restante." },
         { h: "Abonnement", p: "« Payé — période suivante » note un prélèvement et passe à l'échéance d'après. Avec un lien de résiliation enregistré, le bouton « Résilier » l'ouvre." },

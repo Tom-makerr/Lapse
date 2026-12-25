@@ -19,7 +19,7 @@ et te prévient pendant qu'il est encore temps d'agir.
 
 | Famille | Ce que tu enregistres | Date calculée | Préavis par défaut |
 | --- | --- | --- | --- |
-| Garantie | Date d'achat, durée, prix, vendeur, n° de série | Achat + durée (24 mois par défaut, garantie légale française) | 30 jours |
+| Garantie | Date d'achat, durée, prix, vendeur, n° de série | Achat + durée (24 mois par défaut, garantie légale française) | 30, 14, 7 et 1 jour, puis le jour même |
 | Abonnement | Prochaine échéance, montant, périodicité, prélèvement récurrent ou non, lien de résiliation | L'échéance. Un prélèvement récurrent se reporte tout seul à chaque période, et les prélèvements sont comptés ; sinon la date est la dernière | 7 jours |
 | Péremption | Date d'ouverture + PAO, ou date limite imprimée | La plus proche des deux | 30 jours |
 | Entretien | Dernier remplacement, intervalle | Dernier + intervalle | 14 jours |
