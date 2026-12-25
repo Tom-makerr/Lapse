@@ -27,6 +27,79 @@ body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;ba
 img{max-width:100%}
 [hidden]:not([hidden=until-found i]){display:none!important}
 </style>
+</head>
+<body>
+<!-- demarrage : le logo en 3D pendant le chargement. build.py le place avant tout le reste, pour qu'il s'affiche tout de suite. -->
+<style>
+#demarrage{position:fixed;inset:0;height:100%;z-index:95;display:grid;place-items:center;background:#FFF;color:#0A0A0A;touch-action:none;transition:opacity .28s ease}
+@supports (height:100dvh){#demarrage{height:100dvh}}
+#demarrage[hidden]{display:none}
+#demarrage.fini{opacity:0;pointer-events:none}
+#demarrage .d-l{position:relative;width:104px;height:104px;overflow:hidden;transition:transform .28s ease}
+#demarrage.fini .d-l{transform:scale(.92)}
+#demarrage svg,#demarrage picture{position:absolute;inset:0;width:100%;height:100%}
+#demarrage picture{opacity:0}
+#demarrage img{display:block;width:1000%;max-width:none;height:600%;will-change:transform}
+#demarrage.tourne svg{opacity:0}
+#demarrage.tourne picture{opacity:1}
+#demarrage.revient .d-l{animation:d-vient .25s .25s ease both}
+@keyframes d-vient{from{opacity:0}}
+@media (prefers-color-scheme:dark){#demarrage{background:#0D0D0E;color:#CDCFD1}}
+</style>
+<div id="demarrage" role="status" aria-label="Lapse se charge"><div class="d-l"><svg viewBox="2.6 3.6 248.8 248.8" aria-hidden="true"><g fill="currentColor" fill-rule="evenodd"><path d="M61.8,60.24 H124.3 V175.37 H183.51 L198.64,188.53 L183.51,201.68 L198.64,214.84 L183.51,228 H61.8 Z M81.21,91.16 H105.55 A5.26 5.26 0 0 1 105.55 101.68 H81.21 A5.26 5.26 0 0 1 81.21 91.16 Z M81.21,113.53 H105.55 A5.26 5.26 0 0 1 105.55 124.05 H81.21 A5.26 5.26 0 0 1 81.21 113.53 Z M81.21,135.89 H105.55 A5.26 5.26 0 0 1 105.55 146.42 H81.21 A5.26 5.26 0 0 1 81.21 135.89 Z"/><path d=" M66.08,28 H116.74 A20.72 20.72 0 0 1 116.74 69.45 H66.08 A20.72 20.72 0 0 1 66.08 28 Z M55.22,48.72 A9.21 13.82 0 1 0 73.64 48.72 A9.21 13.82 0 1 0 55.22 48.72 Z"/></g></svg><picture><source media="(prefers-color-scheme: dark)" srcset="demarrage-sombre-1.webp"><img src="demarrage-clair-1.webp" alt="" decoding="async" fetchpriority="high"></picture></div></div>
+<script>
+/* Le tour du logo est une planche de 60 images calculées en 3D (video/demarrage).
+   L'écran s'en va quand les fiches sont là ou qu'un écran de compte s'ouvre,
+   mais pas avant que le premier tour se termine, déjà de face ; au pire au bout de 12 secondes. */
+(function(){
+  var d = document.getElementById("demarrage"), img = d.querySelector("img"), TOUR = 1650, vu = Date.now();
+  var pret = false, debut = 0, fin = 0, fermeAu = 0, calme = false;
+  try {
+    calme = matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !!(JSON.parse(localStorage.getItem("lapse-prefs") || "{}") || {}).calm;
+  } catch (e) { /* ignore */ }
+
+  // Deux étapes au même instant font un saut net d'une image à la suivante, et
+  // le téléphone joue le tout sans attendre le reste de la page.
+  function tourne() {
+    var k = [], i, pos;
+    for (i = 0; i < 60; i++) {
+      pos = "translate(" + -(i % 10) * 10 + "%," + -Math.floor(i / 10) * 100 / 6 + "%)";
+      k.push({ offset: i / 60, transform: pos }, { offset: (i + 1) / 60, transform: pos });
+    }
+    img.animate(k, { duration: 1900, iterations: Infinity });
+    d.classList.add("tourne");
+    if (!fermeAu) { debut = Date.now(); voir(); }
+  }
+  if (!calme) img.decode().then(tourne).catch(function () { /* sans l'image, le logo reste immobile */ });
+
+  function compte() { return !!document.getElementById("lapseAuth"); }
+  function ferme() {
+    if (fermeAu) return;
+    fermeAu = Date.now();
+    d.classList.add("fini");
+    setTimeout(function () { if (!fermeAu) return; d.hidden = true; if (pret) { guet.disconnect(); d.remove(); } }, 300);
+  }
+  function limite() { clearTimeout(garde); garde = setTimeout(function () { pret = true; ferme(); }, 12000); }
+  function voir() {
+    clearTimeout(fin);
+    if (!pret && !compte()) {
+      // L'app vient d'être déverrouillée et lit encore les fiches : le logo revient, en
+      // douceur pour ne pas clignoter quand ça va vite.
+      if (fermeAu) { fermeAu = debut = 0; d.hidden = false; d.classList.remove("fini"); d.classList.add("revient"); limite(); }
+      return;
+    }
+    // Rien à attendre de plus : on laisse le premier tour se finir, sauf si la
+    // connexion est lente et que l'attente a déjà été longue.
+    fin = setTimeout(ferme, calme || !debut ? 0 : Math.max(0, Math.min(debut, vu + 500) + TOUR - Date.now()));
+  }
+  window.lapsePret = function () { if (!pret) { pret = true; voir(); } };
+  var garde = 0, guet = new MutationObserver(voir);
+  guet.observe(document.body, { childList: true });
+  limite();
+})();
+</script>
+<!-- /demarrage -->
 <!-- La lecture des tickets : OCR du navigateur, puis l'analyseur de tickets français. -->
 <script src="scan-local.js"></script>
 <!-- Le stockage : localStorage et IndexedDB, sous l'interface du runtime d'artifact.
@@ -35,8 +108,6 @@ img{max-width:100%}
 <!-- Le compte en ligne (Firebase) : prend la place du compte d'appareil quand il est configuré. -->
 <script src="compte-config.js"></script>
 <script src="runtime-online.js"></script>
-</head>
-<body>
 <title>Lapse</title>
 <meta name="claude:search" content="Application mobile qui suit les garanties, abonnements, dates de péremption et entretiens. On photographie un ticket de caisse et la fiche se remplit ; l'accueil montre chaque garantie et le temps qu'il lui reste, ce qu'il y a à faire et les prochaines échéances. Style noir et blanc, gros chiffres et listes nues. Suivi de garanties, gestionnaire d'abonnements, rappels.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5275,6 +5346,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     renderInv();
     if (state.view === "cal") renderCal();
     paintIcons();
+    if (state.ready && window.lapsePret) window.lapsePret();
   }
 
   /* ================================================================ écriture */

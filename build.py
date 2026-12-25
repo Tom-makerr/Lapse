@@ -40,7 +40,12 @@ body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;ba
 img{max-width:100%}
 [hidden]:not([hidden=until-found i]){display:none!important}
 </style>
-<!-- La lecture des tickets : OCR du navigateur, puis l'analyseur de tickets français. -->
+</head>
+<body>
+"""
+
+# Après l'écran de démarrage, avant l'application : il s'affiche ainsi sans attendre les scripts.
+SCRIPTS = """<!-- La lecture des tickets : OCR du navigateur, puis l'analyseur de tickets français. -->
 <script src="scan-local.js"></script>
 <!-- Le stockage : localStorage et IndexedDB, sous l'interface du runtime d'artifact.
      Doit être chargé avant l'application, qui appelle window.claude.use() au démarrage. -->
@@ -48,8 +53,6 @@ img{max-width:100%}
 <!-- Le compte en ligne (Firebase) : prend la place du compte d'appareil quand il est configuré. -->
 <script src="compte-config.js"></script>
 <script src="runtime-online.js"></script>
-</head>
-<body>
 """
 
 TAIL = "</body>\n</html>\n"
@@ -59,6 +62,9 @@ if __name__ == "__main__":
         page = f.read()
     if not page.endswith("\n"):
         page += "\n"
+    start = page.index("<!-- demarrage")
+    end = page.index("<!-- /demarrage -->\n") + len("<!-- /demarrage -->\n")
+    page = page[start:end] + SCRIPTS + page[:start] + page[end:]
     with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
         f.write(HEAD + page + TAIL)
     print("index.html reconstruit (%d lignes)" % (HEAD + page + TAIL).count("\n"))

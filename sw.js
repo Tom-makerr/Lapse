@@ -8,7 +8,8 @@
 var CACHE = "lapse-v6";
 var SHELL = ["./", "index.html", "runtime-local.js", "compte-config.js", "runtime-online.js", "scan-local.js",
              "lib/firebase-app-compat.js", "lib/firebase-auth-compat.js", "lib/firebase-firestore-compat.js", "manifest.webmanifest",
-             "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "confidentialite.html"];
+             "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "confidentialite.html",
+             "demarrage-clair-1.webp", "demarrage-sombre-1.webp"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -42,7 +43,10 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
 
-  if (url.origin === self.location.origin) {
+  // Le logo de démarrage : la copie d'abord, pour tourner dès l'ouverture. Une
+  // nouvelle version change de numéro.
+  var fixe = /\/demarrage-[a-z]+-\d+\.webp$/.test(url.pathname);
+  if (url.origin === self.location.origin && !fixe) {
     e.respondWith(
       fetch(req).then(function (res) { return keep(req, res); })
         .catch(function () {
