@@ -61,7 +61,7 @@
       auth.languageCode = "fr";
       if (C.emulator) {
         auth.useEmulator("http://" + C.emulator + ":9099", { disableWarnings: true });
-        fs.useEmulator(C.emulator, 8080);
+        fs.useEmulator(C.emulator, C.port || 8080);
       }
       // Les fiches restent lisibles et modifiables sans réseau ; ce qui a
       // changé part au retour de la connexion.
@@ -209,7 +209,7 @@
       return seal(value).then(function (b) {
         lastIv[path] = b.iv;
         // La promesse de Firestore attend le serveur : on ne l'attend pas.
-        home().collection("docs").doc(toId(path)).set({ e: b.e, iv: b.iv, at: stamp() }).catch(refused);
+        home().collection("docs").doc(toId(path)).set({ e: b.e, iv: b.iv, at: stamp() }).then(acked, refused);
       });
     });
   }
@@ -311,9 +311,35 @@
     // Déconnecté ailleurs (mot de passe changé, compte supprimé) : on repart
     // de l'écran de connexion au lieu de laisser croire que tout s'enregistre.
     auth.onAuthStateChanged(function (u) {
-      if (!u && !leaving) { forgetKeys(); window.location.reload(); }
+      if (!u && !leaving) { leaving = true; forgetKeys(); savePush({}); quiet().then(function () { window.location.reload(); }); }
     });
     return Promise.all([docs, files]);
+  }
+  // Après des échecs, Firestore espace ses essais (jusqu'à une minute) : on le
+  // relance avant un transfert. Le retour du réseau, il le gère lui-même.
+  function wake() {
+    return fs.disableNetwork().then(function () { return fs.enableNetwork(); }).catch(nothing);
+  }
+  var lastAck = 0;
+  function acked() { lastAck = Date.now(); }
+  /* Attend que tout soit écrit. Si rien n'aboutit pendant 30 secondes (réseau
+     changé en route, connexion morte), on relance au lieu d'attendre pour rien. */
+  function settle() {
+    acked();
+    var t = window.setInterval(function () {
+      if (Date.now() - lastAck > 30000) { acked(); wake(); }
+    }, 5000);
+    function stop() { window.clearInterval(t); }
+    var p = wake().then(function () { return fs.waitForPendingWrites(); });
+    p.then(stop, stop);
+    return p;
+  }
+  // Juste après une coupure, la lecture peut encore échouer un instant.
+  function reread(ref, tries) {
+    return ref.get({ source: "server" }).catch(function (e) {
+      if (tries <= 0 || (e && e.code !== "unavailable")) throw e;
+      return new Promise(function (ok) { window.setTimeout(ok, 2000); }).then(function () { return reread(ref, tries - 1); });
+    });
   }
 
   /* -------------------------------------------------------- pièces jointes */
@@ -423,11 +449,11 @@
         var bytes = new Uint8Array(rec.enc), n = Math.ceil(bytes.length / PART), Bytes = window.firebase.firestore.Blob;
         for (var i = 0; i < n; i++) {
           home().collection("parts").doc(id + "-" + i)
-            .set({ d: Bytes.fromUint8Array(bytes.slice(i * PART, (i + 1) * PART)) }).catch(refused);
+            .set({ d: Bytes.fromUint8Array(bytes.slice(i * PART, (i + 1) * PART)) }).then(acked, refused);
         }
         // La fiche de la pièce en dernier : qui la voit trouve tous ses morceaux.
         metas[id] = { iv: K.b64(rec.iv), type: rec.type, size: bytes.length, n: n };
-        home().collection("files").doc(id).set({ iv: metas[id].iv, type: rec.type, size: bytes.length, n: n, at: stamp() }).catch(refused);
+        home().collection("files").doc(id).set({ iv: metas[id].iv, type: rec.type, size: bytes.length, n: n, at: stamp() }).then(acked, refused);
       });
     });
   }
@@ -468,12 +494,17 @@
   function mineIn(raw, id) {
     return Object.keys(raw).filter(function (p) { return p.indexOf("data/users/" + id + "/") === 0; });
   }
-  function oldAccounts() {
-    var all = K.accounts(), raw = K.rawStore();
-    return Object.keys(all).map(function (id) { return all[id]; }).filter(function (a) {
-      return !a.moved && !a.kept && mineIn(raw, a.id).some(function (p) { return p.indexOf("/profile/items/") > 0; });
+  function countOld(a, raw) {
+    return mineIn(raw || K.rawStore(), a.id).filter(function (p) { return p.indexOf("/profile/items/") > 0; }).length;
+  }
+  // `all` : aussi ceux dont on a dit « Commencer sans », pour les Réglages.
+  function oldAccounts(all) {
+    var list = K.accounts(), raw = K.rawStore();
+    return Object.keys(list).map(function (id) { return list[id]; }).filter(function (a) {
+      return !a.moved && (all || !a.kept) && countOld(a, raw) > 0;
     });
   }
+  function fiches(n) { return n > 1 ? n + " fiches" : "une fiche"; }
   function openOld(a, password) {
     return K.hash(password, a.salt).then(function (h) {
       if (h !== a.hash || (!a.keySalt && !(a.wrap && a.wrap.pass))) throw fail("mot de passe");
@@ -506,7 +537,8 @@
         // Seulement les pièces jointes citées par ces fiches.
         return keys.reduce(function (p, id, i) {
           return p.then(function () {
-            if (metas[id] || text.indexOf('"' + id + '"') === -1) return null;
+            if (text.indexOf('"' + id + '"') === -1) return null;
+            if (metas[id]) { pics.push(id); return null; }       // déjà envoyée par un essai précédent
             var rec = recs[i];
             var plain = rec instanceof Blob ? Promise.resolve(rec)
               : subtle.decrypt({ name: "AES-GCM", iv: rec.iv }, k, rec.enc).then(function (b) { return new Blob([b], { type: rec.type }); });
@@ -517,9 +549,9 @@
     }).then(function () {
       return Promise.all(Object.keys(chains).map(function (p) { return chains[p]; }));
     }).then(function () {
-      return fs.waitForPendingWrites();
+      return settle();
     }).then(function () {
-      return Promise.all([home().collection("docs").get({ source: "server" }), home().collection("files").get({ source: "server" })]);
+      return Promise.all([reread(home().collection("docs"), 10), reread(home().collection("files"), 10)]);
     }).then(function (r) {
       var there = {}, shots = {};
       r[0].forEach(function (d) { there[toPath(d.id)] = d.data(); });
@@ -623,9 +655,9 @@
       }
 
       function welcome() {
-        var old = oldAccounts();
+        var old = oldAccounts(), n = old.reduce(function (t, a) { return t + countOld(a); }, 0);
         var b = page(old.length ? "Ton compte passe en ligne" : "Bienvenue dans Lapse", old.length
-          ? "Crée ton compte avec ton e-mail : les fiches de cet appareil y seront ajoutées, et tu les retrouveras partout."
+          ? "Tu as " + fiches(n) + " sur cet appareil. Crée ton compte avec ton e-mail pour " + (n > 1 ? "les" : "la") + " garder et " + (n > 1 ? "les" : "la") + " retrouver partout."
           : "Les dates qui coûtent de l'argent quand on les oublie : garanties, abonnements, péremption, entretien.");
         var p = el("div", "pair");
         var create = button(old.length ? "go" : "alt", "Créer un compte", signUp);
@@ -839,11 +871,38 @@
         r.focus();
       }
       function moving(a, k) {
-        page("Tes fiches arrivent", "On les ajoute à ton compte en ligne. Garde l'app ouverte un instant.");
-        return move(a, k);
+        page("Tes fiches arrivent", "On les ajoute à ton compte en ligne avec leurs photos. Garde l'app ouverte un instant.");
+        var b = host.lastChild, left = false;
+        var wait = window.setTimeout(function () {
+          b.querySelector(".lead").textContent = "Ça prend un peu de temps. L'envoi continue pendant que tu utilises l'app, et reprend tout seul si tu la fermes.";
+          b.appendChild(button("alt", "Continuer dans l'app", function () { left = true; done(null); }));
+        }, 12000);
+        return move(a, k).then(function (r) {
+          window.clearTimeout(wait);
+          // Déjà dans l'app : plus rien à afficher ici.
+          return left ? new Promise(function () {}) : r;
+        }, function (e) { window.clearTimeout(wait); if (left) return new Promise(function () {}); throw e; });
       }
+      /* On propose, on n'impose pas. Refuser n'efface rien : la réponse est
+         notée et les fiches restent proposées dans les Réglages. */
       function next(list) {
         if (!list.length) { done(null); return; }
+        if (list[0].want) { bring(list); return; }       // déjà accepté, transfert coupé en route
+        var a = list[0], n = countOld(a), who = (a.first + " " + a.last).trim(), many = oldAccounts(true).length > 1;
+        var b = page(n > 1 ? "Garder tes " + n + " fiches ?" : "Garder ta fiche ?",
+          (n > 1 ? "Elles sont" : "Elle est") + " sur cet appareil" + (many ? ", dans le compte de " + who : "") +
+          (n > 1 ? ". On peut les ajouter" : ". On peut l'ajouter") + " à ton compte en ligne, avec les photos.");
+        b.appendChild(button("go", n > 1 ? "Garder mes fiches" : "Garder ma fiche", function () {
+          var x = K.accounts()[a.id] || a; x.want = true; delete x.kept; K.saveAccount(x);
+          bring(list);
+        }));
+        b.appendChild(button("alt", "Commencer sans", function () {
+          var x = K.accounts()[a.id] || a; x.kept = true; K.saveAccount(x);
+          next(list.slice(1));
+        }));
+        b.appendChild(el("p", "fine", "Si tu commences sans, rien n'est effacé : tu pourras les ajouter plus tard dans Réglages."));
+      }
+      function bring(list) {
         var a = list[0], cur = null;
         try { cur = window.localStorage.getItem(K.keys.session); } catch (e) { cur = null; }
         // Le compte resté ouvert, sans verrou : sa clé est là, rien à demander.
@@ -854,7 +913,7 @@
       }
       function stuck(list) {
         var b = page("Le transfert n'est pas terminé", "Tes fiches sont toujours sur cet appareil, rien n'est perdu. Vérifie ta connexion internet et réessaie.");
-        b.appendChild(button("go", "Réessayer", function () { next(list); }));
+        b.appendChild(button("go", "Réessayer", function () { bring(list); }));
         b.appendChild(button("link", "Plus tard", function () { next(list.slice(1)); }));
       }
 
@@ -883,6 +942,140 @@
     }).then(function (k) { if (!k) throw fail("clé absente"); return k; });
   }
 
+  /* --------------------------------------------------------------- rappels
+     Les rappels app fermée. Chaque appareil prépare le calendrier du compte :
+     pour chaque jour de rappel, le texte à afficher, chiffré avec une clé que
+     seuls tes appareils connaissent. Le serveur envoie ce texte le jour venu,
+     à tous les appareils inscrits, sans pouvoir le lire. */
+  var PUSH = C.push && C.push.url ? C.push.cle : "";   // la clé publique du programme d'envoi (serveur/worker.js)
+  var PUSH_KEY = "lapse-push-v1";          // cet appareil : son nom, ce qu'il a déjà envoyé
+  function pushState() { return K.readJSON(PUSH_KEY, {}); }
+  function savePush(v) { K.writeJSON(PUSH_KEY, v); }
+  function tell(method, path, body) {
+    return me.getIdToken().then(function (t) {
+      return fetch(C.push.url + path, { method: method, headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    }).then(function (r) { if (!r.ok) throw fail("rappels " + r.status); });
+  }
+  function canPush() {
+    return !!PUSH && "PushManager" in window && "Notification" in window && "serviceWorker" in navigator && window.isSecureContext;
+  }
+  // La clé des rappels vit avec les fiches, chiffrée comme elles.
+  function inbox() {
+    var path = prefix() + "rappels/cle";
+    if (!data[path] || !data[path].k) {
+      data[path] = { k: K.b64(window.crypto.getRandomValues(new Uint8Array(32))) };
+      write(path);
+    }
+    var k = data[path].k;
+    return K.withNotes("readwrite", function (st) { st.put(k, "inbox"); }).catch(nothing).then(function () { return k; });
+  }
+  function dayBefore(iso, n) {
+    var p = iso.split("-"), d = new Date(Date.UTC(+p[0], p[1] - 1, p[2] - n));
+    return d.toISOString().slice(0, 10);
+  }
+  function todayISO() {
+    var d = new Date();
+    return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
+  }
+  function calendar(entries) {
+    var days = {}, now = todayISO();
+    entries.forEach(function (e) {
+      var steps = (e.leads || []).concat([0]).filter(function (t, i, l) { return t >= 0 && l.indexOf(t) === i; });
+      [e.due].concat(e.then || []).forEach(function (due) {
+        steps.forEach(function (t) {
+          var d = dayBefore(due, t);
+          if (d >= now) (days[d] = days[d] || []).push({ id: e.id, title: String(e.title || "").slice(0, 80), what: e.what, due: due, step: t });
+        });
+      });
+    });
+    return Object.keys(days).sort().slice(0, 300).map(function (d) {
+      var l = days[d].sort(function (a, b) { return a.step - b.step || (a.id < b.id ? -1 : 1); });
+      return { d: d, box: { n: l.length, list: l.slice(0, 5) } };
+    });
+  }
+  var planning = Promise.resolve(), latest = null;
+  // Renvoyé quand il change, et au moins une fois par semaine.
+  function plan(entries) {
+    if (!PUSH) return Promise.resolve();
+    latest = entries;
+    planning = planning.then(ready).then(inbox).then(function (k) {
+      var list = calendar(entries), st = pushState();
+      return subtle.digest("SHA-256", new TextEncoder().encode([me.uid, k, Math.floor(Date.now() / 6048e5), JSON.stringify(list)].join("|"))).then(function (h) {
+        var mark = K.b64(h);
+        if (st.plan === mark) return null;          // rien de nouveau à préparer
+        return K.importRaw(K.unb64(k)).then(function (key2) {
+          return Promise.all(list.map(function (x) { return seal(x.box, key2).then(function (b) { return [x.d, b.iv + "." + b.e]; }); }));
+        }).then(function (all) {
+          var days = {};
+          all.forEach(function (x) { days[x[0]] = x[1]; });
+          return tell("PUT", "/calendrier", { days: days });
+        }).then(function () {
+          // Noté seulement une fois reçu : sans réseau, on recommencera.
+          var s = pushState(); s.plan = mark; savePush(s);
+        });
+      });
+    }).catch(nothing);
+    return planning;
+  }
+  // Inscrit cet appareil. Refait chaque semaine : l'adresse peut changer.
+  function enlist() {
+    if (!canPush() || Notification.permission !== "granted") return Promise.resolve(false);
+    return ready().then(inbox).then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) {
+        return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: K.unb64(PUSH.replace(/-/g, "+").replace(/_/g, "/") + "=") });
+      });
+    }).then(function (s) {
+      var j = s.toJSON(), st = pushState(), mark = [me.uid, j.endpoint, Math.floor(Date.now() / 6048e5)].join("|");
+      if (!st.id) st.id = "a" + newId("");
+      if (st.sub === mark) return true;
+      savePush(st);
+      return tell("PUT", "/appareil", { id: st.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }).then(function () {
+        var x = pushState(); x.sub = mark; savePush(x);
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
+  // Une vraie notification, dans dix secondes, sur cet appareil.
+  function tryOut() {
+    return enlist().then(function (ok) {
+      if (!ok) throw fail("inscription");
+      return inbox();
+    }).then(function (k) { return K.importRaw(K.unb64(k)); }).then(function (k) {
+      return seal({ n: 0, list: [], say: "Les rappels arrivent bien sur cet appareil." }, k);
+    }).then(function (b) { return tell("PUT", "/essai", { id: pushState().id, texte: b.iv + "." + b.e }); });
+  }
+  // Retire cet appareil : notifications coupées, ou déconnexion.
+  function delist() {
+    var st = pushState(), here = Promise.resolve();
+    if (st.sub && me) {
+      // Sans réseau, tant pis : l'adresse est annulée juste après sur l'appareil,
+      // et le programme d'envoi l'oubliera à son prochain essai.
+      here = Promise.race([tell("DELETE", "/appareil/" + st.id).catch(nothing), new Promise(function (ok) { window.setTimeout(ok, 1500); })]);
+    }
+    savePush(st.id ? { id: st.id } : {});
+    return here.then(quiet);
+  }
+  function quiet() {
+    if (!PUSH) return Promise.resolve();
+    return K.withNotes("readwrite", function (st) { st.delete("inbox"); st.put([], "schedule"); }).catch(nothing).then(K.swReg).then(function (reg) {
+      return reg && reg.pushManager ? reg.pushManager.getSubscription().then(function (s) { return s ? s.unsubscribe() : null; }) : null;
+    }).catch(nothing);
+  }
+  (function () {
+    var api = window.__lapseNotify;
+    if (!api || !PUSH) return;
+    var enable = api.enable, disable = api.disable, sync = api.sync;
+    api.perDevice = true;                  // le bouton ne vaut que pour cet appareil
+    api.closed = canPush;                  // prévient même app fermée
+    api.plan = plan;
+    api.enlist = enlist;
+    api.tryOut = tryOut;
+    window.addEventListener("online", function () { if (me && latest && !leaving) { plan(latest); if (pushState().id) enlist(); } });
+    api.enable = function () { return enable.call(api).then(function (ok) { return ok ? enlist().then(function () { return true; }) : false; }); };
+    api.disable = function () { return disable.call(api).then(delist); };
+    api.sync = function (l) { return sync.call(api, l).then(enlist); };
+  })();
+
   /* --------------------------------------------------------------- session */
 
   var session = null, leaving = false;
@@ -890,7 +1083,7 @@
     return document.readyState === "loading"
       ? new Promise(function (ok) { document.addEventListener("DOMContentLoaded", ok); }) : Promise.resolve();
   }
-  function leave() { leaving = true; forgetKeys(); return auth.signOut().then(function () { me = null; leaving = false; }); }
+  function leave() { leaving = true; forgetKeys(); return delist().then(function () { return auth.signOut(); }).then(function () { me = null; leaving = false; }); }
 
   function ready() {
     return session || (session = domReady().then(boot).then(function (u) {
@@ -935,7 +1128,7 @@
         return Promise.all(jobs);
       });
     }
-    return Promise.all(["docs", "files", "parts"].map(empty)).then(function () { return home().delete(); });
+    return Promise.all(["docs", "files", "parts"].map(empty).concat(PUSH ? [tell("DELETE", "/compte").catch(nothing)] : [])).then(function () { savePush({}); return home().delete(); });
   }
 
   function reauth(password) {
@@ -969,6 +1162,10 @@
       return ready().then(function () { return me.reload().catch(nothing); }).then(function () { me = auth.currentUser || me; return me.emailVerified; });
     },
     sendVerification: function () { return me.sendEmailVerification(); },
+
+    /* Les fiches restées sur l'appareil après un « Commencer sans ». */
+    leftHere: function () { return oldAccounts(true).reduce(function (t, a) { return t + countOld(a); }, 0); },
+    bringHere: function () { return screens("move", oldAccounts(true)); },
 
     signOut: function () { return leave().then(function () { window.location.reload(); }); },
 
@@ -1017,6 +1214,8 @@
       }).then(function () { return Promise.all(ids.map(dropLocal)); }).then(function () { return me.delete(); }).then(function () {
         var all = device(); delete all[acc.id]; K.writeJSON(DEV_KEY, all);
         forgetKeys();
+        return quiet();
+      }).then(function () {
         window.location.reload();
       }).catch(function (e) { leaving = false; throw e; });
     }

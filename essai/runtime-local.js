@@ -1457,7 +1457,7 @@
     hash: hash, keyFromPassword: keyFromPassword, accounts: accounts, saveAccount: saveAccount, rawStore: rawStore,
     withFiles: withFiles, recallKey: recallKey, lockOf: lockOf, avatarFor: avatarFor, downloads: downloads,
     readJSON: readJSON, writeJSON: writeJSON, authStyles: authStyles, MARK: MARK, champ: champ, el: el, esc: esc,
-    questionPicker: questionPicker,
+    questionPicker: questionPicker, withNotes: withNotes, swReg: swReg,
     keys: { store: STORE_KEY, accounts: ACC_KEY, session: SES_KEY, key: KEY_SES, tab: KEY_TAB }
   };
 })();
