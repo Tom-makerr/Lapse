@@ -78,7 +78,7 @@ la couche de stockage change, et elle expose la même interface des deux côtés
 | Sauvegarde complète et restauration (JSON, photos comprises) | Oui | Oui |
 | Export vers l'agenda | Fichier `.ics` avec rappels | Texte iCalendar à copier |
 | Hors ligne, installable sur l'écran d'accueil | Oui | Non |
-| Notifications | Oui — en arrière-plan sur Android (app installée), à l'ouverture sur iPhone | Non |
+| Notifications | Oui — même app fermée (sur iPhone : iOS 16.4 et Lapse sur l'écran d'accueil) | Non |
 | Question secrète, verrouillage par Face ID ou mot de passe | Oui | Le compte Claude |
 | Vérification des rappels de produits (RappelConso) | Oui | Non |
 | Lecture automatique des tickets | Oui — OCR du navigateur | Oui — par Claude |
@@ -284,13 +284,11 @@ Les tickets de `tests/fixtures.js` sont fictifs.
 
 ## Limites connues
 
-- **Notifications limitées sur iPhone.** Safari ne réveille pas une app web sans
-  serveur d'envoi : sur iPhone, les rappels partent à l'ouverture de l'app. Sur
-  Android, Chrome vérifie en arrière-plan quand l'app est installée. Pour que
-  l'iPhone sonne à coup sûr, exporte les échéances vers l'agenda : chaque
-  événement porte ses alarmes, à 9 h.
-- **Pas de partage entre plusieurs personnes**, ni de synchronisation entre
-  appareils : il faudrait un serveur.
+- **Notifications app fermée.** Elles partent le matin à 9 h (heure de Paris)
+  d'un petit programme hébergé chez Cloudflare, qui ne reçoit que des textes
+  chiffrés. Sur iPhone, il faut iOS 16.4 et Lapse sur l'écran d'accueil. Elles
+  demandent un compte en ligne.
+- **Pas de partage entre plusieurs personnes.**
 - **L'agenda n'est pas synchronisé.** Le fichier `.ics` est une photo à l'instant
   de l'export ; une fiche modifiée ensuite se réexporte.
 - **Quatre pages de PDF lues** au plus.

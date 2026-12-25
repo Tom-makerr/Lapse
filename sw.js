@@ -5,7 +5,7 @@
  * répond pas. Les bibliothèques venues d'un CDN (polices, PDF.js, Tesseract)
  * ne changent jamais à une adresse donnée : pour elles, la copie d'abord.
  */
-var CACHE = "lapse-v5";
+var CACHE = "lapse-v6";
 var SHELL = ["./", "index.html", "runtime-local.js", "compte-config.js", "runtime-online.js", "scan-local.js",
              "lib/firebase-app-compat.js", "lib/firebase-auth-compat.js", "lib/firebase-firestore-compat.js", "manifest.webmanifest",
              "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "confidentialite.html"];
@@ -87,6 +87,17 @@ function daysTo(iso) {
   return Math.round((Date.UTC(+p[1], +p[2] - 1, +p[3]) - a) / 86400000);
 }
 
+function say(title, body, tag) {
+  return self.registration.showNotification(title, {
+    body: body, tag: tag, icon: "icon-192.png", badge: "icon-192.png", data: { url: "./" }
+  });
+}
+function tell(e, d) {
+  var p = String(e.due).split("-");
+  var when = d === null || d < 0 ? "le " + p[2] + "/" + p[1] : d === 0 ? "aujourd'hui" : d === 1 ? "demain" : "dans " + d + " jours";
+  return say(e.title, e.what + " " + when, "lapse-" + e.id);
+}
+
 function check() {
   return Promise.all([
     notes("readonly", function (st) { return st.get("schedule"); }),
@@ -111,18 +122,48 @@ function check() {
     });
     return notes("readwrite", function (st) { st.put(sent, "sent"); }).then(function () {
       return Promise.all(out.slice(0, 6).map(function (x) {
-        var when = x.d === 0 ? "aujourd'hui" : x.d === 1 ? "demain" : "dans " + x.d + " jours";
-        return self.registration.showNotification(x.e.title, {
-          body: x.e.what + " " + when,
-          tag: "lapse-" + x.e.id,
-          icon: "icon-192.png",
-          badge: "icon-192.png",
-          data: { url: "./" }
-        });
+        return tell(x.e, x.d);
       }));
     });
   }).catch(function () { /* rien à prévenir */ });
 }
+
+/* Un rappel arrive du serveur, app fermée. Son texte a été chiffré par un de
+ * tes appareils ; la clé est ici, le serveur ne l'a pas. Il faut toujours
+ * afficher quelque chose : sinon le téléphone retire l'autorisation. */
+function bytes(b) {
+  var s = atob(b), a = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+  return a;
+}
+function arrive(text) {
+  return notes("readonly", function (st) { return st.get("inbox"); }).then(function (k) {
+    var p = text.split(".");
+    return crypto.subtle.importKey("raw", bytes(k), "AES-GCM", false, ["decrypt"]).then(function (key) {
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p[0]) }, key, bytes(p[1]));
+    });
+  }).then(function (buf) {
+    var box = JSON.parse(new TextDecoder().decode(buf)), list = box.list;
+    if (box.say) return say("Lapse", box.say, "lapse-essai");
+    if (!list.length) throw new Error("vide");
+    return Promise.all(list.map(function (e) { return tell(e, daysTo(e.due)); })).then(function () {
+      var more = box.n - list.length;
+      return more > 0 ? say("Lapse", more > 1 ? "Et " + more + " autres échéances aujourd'hui" : "Et une autre échéance aujourd'hui", "lapse-plus") : null;
+    }).then(function () {
+      // Déjà dit : l'app ne le répétera pas à l'ouverture.
+      return notes("readonly", function (st) { return st.get("sent"); }).then(function (sent) {
+        sent = sent || {};
+        list.forEach(function (e) { sent[e.id + "|" + e.due + "|" + e.step] = 1; });
+        return notes("readwrite", function (st) { st.put(sent, "sent"); });
+      }).catch(function () { /* au pire, un rappel en double */ });
+    });
+  }).catch(function () {
+    return say("Lapse", "Une échéance approche. Ouvre l'app pour la voir.", "lapse-rappel");
+  });
+}
+self.addEventListener("push", function (e) {
+  e.waitUntil(arrive(e.data ? e.data.text() : ""));
+});
 
 self.addEventListener("message", function (e) {
   if (e.data && e.data.type === "lapse-check") e.waitUntil ? e.waitUntil(check()) : check();

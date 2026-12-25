@@ -52,6 +52,8 @@ strong{color:var(--txt);font-weight:600}
       <li>Une empreinte de ton mot de passe, gérée par Firebase, jamais le mot de passe lui-même.</li>
       <li>Les fiches que tu crées : produits, dates, montants, vendeurs, notes.</li>
       <li>Les photos et PDF de tickets que tu joins.</li>
+      <li>Le calendrier de tes rappels : les jours où t'écrire, lisibles, et le texte de chaque rappel, chiffré.</li>
+      <li>Si tu actives les notifications, l'adresse technique que ton téléphone donne pour les recevoir. Elle est retirée quand tu les coupes ou que tu te déconnectes.</li>
     </ul>
     <p>Aucune position, aucun contact, aucune mesure d'audience, aucun cookie publicitaire.</p>
   </section>
@@ -60,13 +62,14 @@ strong{color:var(--txt);font-weight:600}
     <h2>Où et comment</h2>
     <p>Dans une base Firestore de Firebase (Google), hébergée en Europe, avec une copie dans le stockage de ton navigateur pour fonctionner sans réseau. Fiches et photos y sont chiffrées en <strong>AES-GCM 256 bits</strong> avec une clé tirée au hasard, elle-même protégée par ton mot de passe. Une seconde copie de cette clé est protégée par la réponse à ta question secrète : c'est elle qui rouvre tes fiches si tu oublies ton mot de passe. Sans le mot de passe ni la réponse, personne ne peut les rouvrir.</p>
     <p>Le nombre de fiches, leur taille et les dates d'enregistrement restent visibles du serveur, pas leur contenu. Tes données sont gardées tant que ton compte existe.</p>
-    <p>Si tu actives les notifications, le titre et la date des échéances à venir sont gardés en clair dans une base à part du navigateur, pour que le téléphone puisse te prévenir sans ouvrir l'application.</p>
+    <p>Si tu actives les notifications, le titre et la date des échéances à venir sont gardés en clair dans une base à part du navigateur, avec la clé des rappels, pour que le téléphone puisse te prévenir sans ouvrir l'application. Cette clé n'ouvre que les rappels, pas tes fiches.</p>
   </section>
 
   <section>
     <h2>Ce qui sort de l'appareil</h2>
     <ul>
       <li><strong>Firebase (Google)</strong> : garde ton compte et tes fiches chiffrées, envoie les e-mails de confirmation et de mot de passe, et voit l'adresse IP de ta connexion. La gestion des comptes peut être traitée hors de l'Union européenne.</li>
+      <li><strong>Notifications</strong> : le matin d'un rappel, un petit programme hébergé chez Cloudflare envoie le texte chiffré au service de notification de ton appareil (Apple, Google, Mozilla ou Microsoft), qui le remet à Lapse. Aucun d'eux ne peut le lire. Ce programme garde le calendrier de tes rappels dans l'Union européenne, il n'a pas accès à tes fiches, et il oublie un compte resté 400 jours sans nouvelles.</li>
       <li><strong>Bibliothèques</strong> : PDF.js (cdnjs) et Tesseract (jsDelivr) se téléchargent quand tu scannes un ticket. Elles ne reçoivent pas tes données : la lecture se fait dans ton navigateur.</li>
       <li><strong>RappelConso</strong> : si tu lances la vérification des rappels de produits, les marques de tes produits, et rien d'autre, sont envoyées à data.economie.gouv.fr, la base officielle de l'État.</li>
       <li><strong>Hébergement</strong> : GitHub Pages sert les fichiers de l'application et peut enregistrer l'adresse IP des visiteurs dans ses journaux techniques.</li>

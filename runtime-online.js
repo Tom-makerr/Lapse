@@ -311,7 +311,7 @@
     // Déconnecté ailleurs (mot de passe changé, compte supprimé) : on repart
     // de l'écran de connexion au lieu de laisser croire que tout s'enregistre.
     auth.onAuthStateChanged(function (u) {
-      if (!u && !leaving) { forgetKeys(); window.location.reload(); }
+      if (!u && !leaving) { leaving = true; forgetKeys(); savePush({}); quiet().then(function () { window.location.reload(); }); }
     });
     return Promise.all([docs, files]);
   }
@@ -942,6 +942,140 @@
     }).then(function (k) { if (!k) throw fail("clé absente"); return k; });
   }
 
+  /* --------------------------------------------------------------- rappels
+     Les rappels app fermée. Chaque appareil prépare le calendrier du compte :
+     pour chaque jour de rappel, le texte à afficher, chiffré avec une clé que
+     seuls tes appareils connaissent. Le serveur envoie ce texte le jour venu,
+     à tous les appareils inscrits, sans pouvoir le lire. */
+  var PUSH = C.push && C.push.url ? C.push.cle : "";   // la clé publique du programme d'envoi (serveur/worker.js)
+  var PUSH_KEY = "lapse-push-v1";          // cet appareil : son nom, ce qu'il a déjà envoyé
+  function pushState() { return K.readJSON(PUSH_KEY, {}); }
+  function savePush(v) { K.writeJSON(PUSH_KEY, v); }
+  function tell(method, path, body) {
+    return me.getIdToken().then(function (t) {
+      return fetch(C.push.url + path, { method: method, headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    }).then(function (r) { if (!r.ok) throw fail("rappels " + r.status); });
+  }
+  function canPush() {
+    return !!PUSH && "PushManager" in window && "Notification" in window && "serviceWorker" in navigator && window.isSecureContext;
+  }
+  // La clé des rappels vit avec les fiches, chiffrée comme elles.
+  function inbox() {
+    var path = prefix() + "rappels/cle";
+    if (!data[path] || !data[path].k) {
+      data[path] = { k: K.b64(window.crypto.getRandomValues(new Uint8Array(32))) };
+      write(path);
+    }
+    var k = data[path].k;
+    return K.withNotes("readwrite", function (st) { st.put(k, "inbox"); }).catch(nothing).then(function () { return k; });
+  }
+  function dayBefore(iso, n) {
+    var p = iso.split("-"), d = new Date(Date.UTC(+p[0], p[1] - 1, p[2] - n));
+    return d.toISOString().slice(0, 10);
+  }
+  function todayISO() {
+    var d = new Date();
+    return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
+  }
+  function calendar(entries) {
+    var days = {}, now = todayISO();
+    entries.forEach(function (e) {
+      var steps = (e.leads || []).concat([0]).filter(function (t, i, l) { return t >= 0 && l.indexOf(t) === i; });
+      [e.due].concat(e.then || []).forEach(function (due) {
+        steps.forEach(function (t) {
+          var d = dayBefore(due, t);
+          if (d >= now) (days[d] = days[d] || []).push({ id: e.id, title: String(e.title || "").slice(0, 80), what: e.what, due: due, step: t });
+        });
+      });
+    });
+    return Object.keys(days).sort().slice(0, 300).map(function (d) {
+      var l = days[d].sort(function (a, b) { return a.step - b.step || (a.id < b.id ? -1 : 1); });
+      return { d: d, box: { n: l.length, list: l.slice(0, 5) } };
+    });
+  }
+  var planning = Promise.resolve(), latest = null;
+  // Renvoyé quand il change, et au moins une fois par semaine.
+  function plan(entries) {
+    if (!PUSH) return Promise.resolve();
+    latest = entries;
+    planning = planning.then(ready).then(inbox).then(function (k) {
+      var list = calendar(entries), st = pushState();
+      return subtle.digest("SHA-256", new TextEncoder().encode([me.uid, k, Math.floor(Date.now() / 6048e5), JSON.stringify(list)].join("|"))).then(function (h) {
+        var mark = K.b64(h);
+        if (st.plan === mark) return null;          // rien de nouveau à préparer
+        return K.importRaw(K.unb64(k)).then(function (key2) {
+          return Promise.all(list.map(function (x) { return seal(x.box, key2).then(function (b) { return [x.d, b.iv + "." + b.e]; }); }));
+        }).then(function (all) {
+          var days = {};
+          all.forEach(function (x) { days[x[0]] = x[1]; });
+          return tell("PUT", "/calendrier", { days: days });
+        }).then(function () {
+          // Noté seulement une fois reçu : sans réseau, on recommencera.
+          var s = pushState(); s.plan = mark; savePush(s);
+        });
+      });
+    }).catch(nothing);
+    return planning;
+  }
+  // Inscrit cet appareil. Refait chaque semaine : l'adresse peut changer.
+  function enlist() {
+    if (!canPush() || Notification.permission !== "granted") return Promise.resolve(false);
+    return ready().then(inbox).then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) {
+        return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: K.unb64(PUSH.replace(/-/g, "+").replace(/_/g, "/") + "=") });
+      });
+    }).then(function (s) {
+      var j = s.toJSON(), st = pushState(), mark = [me.uid, j.endpoint, Math.floor(Date.now() / 6048e5)].join("|");
+      if (!st.id) st.id = "a" + newId("");
+      if (st.sub === mark) return true;
+      savePush(st);
+      return tell("PUT", "/appareil", { id: st.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }).then(function () {
+        var x = pushState(); x.sub = mark; savePush(x);
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
+  // Une vraie notification, dans dix secondes, sur cet appareil.
+  function tryOut() {
+    return enlist().then(function (ok) {
+      if (!ok) throw fail("inscription");
+      return inbox();
+    }).then(function (k) { return K.importRaw(K.unb64(k)); }).then(function (k) {
+      return seal({ n: 0, list: [], say: "Les rappels arrivent bien sur cet appareil." }, k);
+    }).then(function (b) { return tell("PUT", "/essai", { id: pushState().id, texte: b.iv + "." + b.e }); });
+  }
+  // Retire cet appareil : notifications coupées, ou déconnexion.
+  function delist() {
+    var st = pushState(), here = Promise.resolve();
+    if (st.sub && me) {
+      // Sans réseau, tant pis : l'adresse est annulée juste après sur l'appareil,
+      // et le programme d'envoi l'oubliera à son prochain essai.
+      here = Promise.race([tell("DELETE", "/appareil/" + st.id).catch(nothing), new Promise(function (ok) { window.setTimeout(ok, 1500); })]);
+    }
+    savePush(st.id ? { id: st.id } : {});
+    return here.then(quiet);
+  }
+  function quiet() {
+    if (!PUSH) return Promise.resolve();
+    return K.withNotes("readwrite", function (st) { st.delete("inbox"); st.put([], "schedule"); }).catch(nothing).then(K.swReg).then(function (reg) {
+      return reg && reg.pushManager ? reg.pushManager.getSubscription().then(function (s) { return s ? s.unsubscribe() : null; }) : null;
+    }).catch(nothing);
+  }
+  (function () {
+    var api = window.__lapseNotify;
+    if (!api || !PUSH) return;
+    var enable = api.enable, disable = api.disable, sync = api.sync;
+    api.perDevice = true;                  // le bouton ne vaut que pour cet appareil
+    api.closed = canPush;                  // prévient même app fermée
+    api.plan = plan;
+    api.enlist = enlist;
+    api.tryOut = tryOut;
+    window.addEventListener("online", function () { if (me && latest && !leaving) { plan(latest); if (pushState().id) enlist(); } });
+    api.enable = function () { return enable.call(api).then(function (ok) { return ok ? enlist().then(function () { return true; }) : false; }); };
+    api.disable = function () { return disable.call(api).then(delist); };
+    api.sync = function (l) { return sync.call(api, l).then(enlist); };
+  })();
+
   /* --------------------------------------------------------------- session */
 
   var session = null, leaving = false;
@@ -949,7 +1083,7 @@
     return document.readyState === "loading"
       ? new Promise(function (ok) { document.addEventListener("DOMContentLoaded", ok); }) : Promise.resolve();
   }
-  function leave() { leaving = true; forgetKeys(); return auth.signOut().then(function () { me = null; leaving = false; }); }
+  function leave() { leaving = true; forgetKeys(); return delist().then(function () { return auth.signOut(); }).then(function () { me = null; leaving = false; }); }
 
   function ready() {
     return session || (session = domReady().then(boot).then(function (u) {
@@ -994,7 +1128,7 @@
         return Promise.all(jobs);
       });
     }
-    return Promise.all(["docs", "files", "parts"].map(empty)).then(function () { return home().delete(); });
+    return Promise.all(["docs", "files", "parts"].map(empty).concat(PUSH ? [tell("DELETE", "/compte").catch(nothing)] : [])).then(function () { savePush({}); return home().delete(); });
   }
 
   function reauth(password) {
@@ -1080,6 +1214,8 @@
       }).then(function () { return Promise.all(ids.map(dropLocal)); }).then(function () { return me.delete(); }).then(function () {
         var all = device(); delete all[acc.id]; K.writeJSON(DEV_KEY, all);
         forgetKeys();
+        return quiet();
+      }).then(function () {
         window.location.reload();
       }).catch(function (e) { leaving = false; throw e; });
     }

@@ -1863,6 +1863,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
             <div class="lab"><p>Notifications sur cet appareil</p><small id="notifyTxt">Le téléphone te prévient aux jours de rappel</small></div>
             <input class="toggle" type="checkbox" id="setNotify">
           </label>
+          <button type="button" class="srow press" id="tryNotify" hidden>
+            <div class="lab"><p>Essayer une notification</p><small>Elle arrive en 10 secondes, app fermée</small></div>
+            <span class="i" data-icon="right" style="color:var(--txt-3)"></span>
+          </button>
         </div>
       </div>
 
@@ -6764,7 +6768,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (typeof s.backupSnooze === "string") prefs.backupSnooze = s.backupSnooze;
     // Activées par défaut : un « non » enregistré ne compte que s'il a été
     // donné à la main, pas hérité de l'ancien réglage par défaut.
-    if (s.notifyChosen === true){ prefs.notifyChosen = true; if (typeof s.notify === "boolean") prefs.notify = s.notify; }
+    if (s.notifyChosen === true && !(fromStore && window.__lapseNotify && window.__lapseNotify.perDevice)){ prefs.notifyChosen = true; if (typeof s.notify === "boolean") prefs.notify = s.notify; }
     if (typeof s.recallAuto === "boolean") prefs.recallAuto = s.recallAuto;
     if (typeof s.recallAt === "string") prefs.recallAt = s.recallAt;
     if (s.lead && typeof s.lead === "object"){
@@ -7493,7 +7497,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   var WHAT = { garantie: "Fin de garantie", abonnement: "Prélèvement", peremption: "Péremption", entretien: "À remplacer" };
   function syncNotify(){
     var api = window.__lapseNotify;
-    if (!api || !prefs.notify) return;
+    // Le calendrier des rappels sert à tous les appareils du compte : on le
+    // prépare même quand celui-ci a coupé les siens.
+    if (!api || !(prefs.notify || api.plan)) return;
     clearTimeout(notifyTimer);
     notifyTimer = setTimeout(function(){
       var entries = live().map(function(it){
@@ -7502,15 +7508,24 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         var leads = remindersOf(it);
         if (!leads.length) leads = [leadFor(it)];
         if (it.type === "abonnement" && it.trial) leads = leads.concat([1]);
-        return { id: it.id, title: titleOf(it), what: (it.type === "abonnement" && it.trial ? "Fin de l'essai" : WHAT[it.type]), due: toISO(d), leads: leads };
+        return { id: it.id, title: titleOf(it), what: (it.type === "abonnement" && it.trial ? "Fin de l'essai" : WHAT[it.type]), due: toISO(d), leads: leads, then: laterDues(it, d) };
       }).filter(Boolean);
       live().forEach(function(it){
         var e = endDateOf(it);
         if (!e || daysUntil(e) < 0) return;
         entries.push({ id: it.id + "-fin", title: titleOf(it), what: "Fin de l'abonnement", due: toISO(e), leads: [Number(prefs.lead.fin) || 60, 7] });
       });
-      api.sync(entries);
+      if (api.plan) api.plan(entries);
+      if (prefs.notify) api.sync(entries);
     }, 800);
+  }
+  /* Un prélèvement reconduit continue sans qu'on ouvre l'app : ses rappels
+     aussi, sur un an. */
+  function laterDues(it, d){
+    if (it.type !== "abonnement" || it.trial || !reconduit(it)) return [];
+    var out = [], stop = stopsAt(it), end = addMonths(today(), 12), next = stepPeriod(d, it.period);
+    while (next <= end && !(stop && next > stop) && out.length < 53){ out.push(toISO(next)); next = stepPeriod(next, it.period); }
+    return out;
   }
   function paintNotify(){
     var api = window.__lapseNotify;
@@ -7518,14 +7533,26 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     el("notifyCard").hidden = false;
     var perm = api.permission();
     el("setNotify").checked = !!prefs.notify && perm !== "denied";
+    el("tryNotify").hidden = !(api.tryOut && api.closed() && prefs.notify && perm === "granted");
     el("notifyTxt").textContent = perm === "denied"
       ? "Refusées dans les réglages du navigateur"
       : prefs.notify && perm === "default"
         ? "Activées : le téléphone te demandera l'autorisation une seule fois"
+      : api.closed && api.closed()
+        ? "Même quand l'app est fermée, le matin des jours de rappel"
       : (/iPhone|iPad/.test(navigator.userAgent)
         ? "Sur iPhone, les rappels partent quand tu ouvres Lapse"
         : "Le téléphone te prévient aux jours de rappel");
   }
+  el("tryNotify").addEventListener("click", function(){
+    var b = this;
+    b.disabled = true;
+    window.__lapseNotify.tryOut().then(function(){
+      toast("C'est parti : ferme l'app, la notification arrive");
+    }, function(){
+      toast(navigator.onLine === false ? "Il faut une connexion pour essayer" : "L'essai n'est pas parti. Réessaie dans un instant");
+    }).then(function(){ setTimeout(function(){ b.disabled = false; }, 4000); });
+  });
   el("setNotify").addEventListener("change", function(){
     var api = window.__lapseNotify, on = this.checked, box = this;
     if (!api) return;
@@ -7546,6 +7573,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   function askNotifyOnce(){
     var api = window.__lapseNotify;
     if (state.notifyAsked || !api || !api.supported() || !prefs.notify) return;
+    if (api.permission() === "granted" && api.enlist){ state.notifyAsked = true; api.enlist(); return; }
     if (api.permission() !== "default") return;
     state.notifyAsked = true;
     api.enable().then(function(ok){
@@ -7646,7 +7674,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           "Réduire les animations : tout devient immédiat"] },
         { h: "Rappels par défaut", p: "Le nombre de jours avant l'échéance où une fiche passe en priorité, pour chaque famille.",
           ex: "Abonnements à 7 jours : un prélèvement remonte dans l'accueil une semaine avant." },
-        { h: "Notifications", local: true, p: "Les notifications sont activées d'office : à ta première action dans l'app, le téléphone te demande une seule fois l'autorisation. Ensuite, il te prévient aux jours de rappel. Tu peux les couper dans Réglages → Notifications sur cet appareil. Sur Android, l'app installée prévient même fermée ; sur iPhone, les rappels partent à l'ouverture de l'app." },
+        { h: "Notifications", local: true, p: "Les notifications sont activées d'office : à ta première action dans l'app, le téléphone te demande une seule fois l'autorisation. Ensuite, il te prévient aux jours de rappel. Tu peux les couper dans Réglages → Notifications sur cet appareil. Les rappels arrivent le matin, même quand l'app est fermée. Sur iPhone, il faut iOS 16.4 ou plus récent et Lapse sur l'écran d'accueil. Le réglage vaut pour chaque appareil." },
         { h: "Inventaire", p: "La durée de garantie proposée par défaut (12, 24 ou 36 mois), et l'affichage des fiches archivées." },
         { h: "Données", list: [
           "Exporter en CSV : un tableau de toutes tes fiches",
