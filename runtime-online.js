@@ -311,7 +311,7 @@
     // Déconnecté ailleurs (mot de passe changé, compte supprimé) : on repart
     // de l'écran de connexion au lieu de laisser croire que tout s'enregistre.
     auth.onAuthStateChanged(function (u) {
-      if (!u && !leaving) { leaving = true; forgetKeys(); savePush({}); quiet().then(function () { window.location.reload(); }); }
+      if (!u && !leaving) { leaving = true; forgetKeys(); savePush(bare(false)); quiet().then(function () { window.location.reload(); }); }
     });
     return Promise.all([docs, files]);
   }
@@ -1027,22 +1027,42 @@
     }).then(function (s) {
       var j = s.toJSON(), st = pushState(), mark = [me.uid, j.endpoint, Math.floor(Date.now() / 6048e5)].join("|");
       if (!st.id) st.id = "a" + newId("");
-      if (st.sub === mark) return true;
+      if (st.sub === mark) { welcome(); return true; }
       savePush(st);
       return tell("PUT", "/appareil", { id: st.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }).then(function () {
         var x = pushState(); x.sub = mark; savePush(x);
+        welcome();
         return true;
       });
     }).catch(function () { return false; });
   }
   // Une vraie notification, dans dix secondes, sur cet appareil.
+  function ring(box) {
+    return inbox().then(function (k) { return K.importRaw(K.unb64(k)); }).then(function (k) { return seal(box, k); })
+      .then(function (b) { return tell("PUT", "/essai", { id: pushState().id, texte: b.iv + "." + b.e }); });
+  }
   function tryOut() {
     return enlist().then(function (ok) {
       if (!ok) throw fail("inscription");
-      return inbox();
-    }).then(function (k) { return K.importRaw(K.unb64(k)); }).then(function (k) {
-      return seal({ n: 0, list: [], say: "Les rappels arrivent bien sur cet appareil." }, k);
-    }).then(function (b) { return tell("PUT", "/essai", { id: pushState().id, texte: b.iv + "." + b.e }); });
+      return ring({ n: 0, list: [], say: "Les rappels arrivent bien sur cet appareil." });
+    });
+  }
+  // La bienvenue : une seule fois par appareil, à sa première inscription.
+  // Si elle ne part pas (réseau coupé), elle est retentée à la prochaine.
+  var greeting = false;
+  function welcome() {
+    if (greeting || pushState().hi) return;
+    greeting = true;
+    ring({ n: 0, list: [], title: "👋 Bienvenue dans Lapse !",
+      say: "Notifications activées 🔔 Je te préviens avant la fin de tes garanties 🧾, abonnements 💳, dates de péremption 🥫 et entretiens 🔧, même app fermée." })
+      .then(function () { var s = pushState(); s.hi = 1; savePush(s); }, nothing).then(function () { greeting = false; });
+  }
+  // Ce qui reste noté quand l'appareil est retiré : la bienvenue ne revient pas.
+  function bare(id) {
+    var st = pushState(), out = {};
+    if (id && st.id) out.id = st.id;
+    if (st.hi) out.hi = 1;
+    return out;
   }
   // Retire cet appareil : notifications coupées, ou déconnexion.
   function delist() {
@@ -1052,7 +1072,7 @@
       // et le programme d'envoi l'oubliera à son prochain essai.
       here = Promise.race([tell("DELETE", "/appareil/" + st.id).catch(nothing), new Promise(function (ok) { window.setTimeout(ok, 1500); })]);
     }
-    savePush(st.id ? { id: st.id } : {});
+    savePush(bare(true));
     return here.then(quiet);
   }
   function quiet() {
