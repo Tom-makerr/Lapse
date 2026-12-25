@@ -1392,12 +1392,10 @@ button, [role="button"], label.mi, label.pick, label.cta{
 .duo{display:grid;grid-template-columns:1fr;gap:12px}
 .add2{display:none}
 .duo{grid-template-columns:1fr 1fr}
-.fam,.opt{display:flex;align-items:center;gap:18px;width:100%;min-height:66px;padding:10px 0;text-align:left;cursor:pointer}
-.fam > span:nth-child(2),.opt > span:nth-child(2){flex:1;min-width:0}
-.fam .nm,.opt .nm{display:block;font-size:16px;font-weight:500}
-.fam small,.opt small{display:block;font-size:13px;color:var(--txt-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fam em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
-.fam.none em{color:var(--txt-3)}
+.opt{display:flex;align-items:center;gap:18px;width:100%;min-height:66px;padding:10px 0;text-align:left;cursor:pointer}
+.opt > span:nth-child(2){flex:1;min-width:0}
+.opt .nm{display:block;font-size:16px;font-weight:500}
+.opt small{display:block;font-size:13px;color:var(--txt-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .opt input{display:none}
 .opt.bad .nm{color:var(--red)}
 .pas{width:32px;height:32px;border-radius:50%;background:var(--accent-wash);color:var(--accent-txt);display:grid;place-items:center;flex:0 0 auto}
@@ -1429,6 +1427,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
   --shadow-1:none; --shadow-2:0 -20px 60px -20px rgba(0,0,0,.18);
   --lift:0 8px 18px -10px rgba(0,0,0,.35); --later:#C6C9CE; --mute:#9A9EA6;
   --gl:rgba(255,255,255,.62);--gl-f:blur(22px) saturate(190%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1.500px 1px rgba(255,255,255,.95),0 0 0 .5px rgba(0,0,0,.07);--gl-s:0 14px 36px -16px rgba(10,20,40,.20),0 2px 8px rgba(10,20,40,.04);--lens:rgba(10,20,40,.075);--tab:#63676E;--gl-n:rgba(255,255,255,.76);--next:rgba(10,20,40,.24);
+  --n0:#0A0A0A;--n1:#74777E;--n2:#A3A6AC;--n3:#C2C4C9;--n4:#D5D7DA;--rail:#E3E4E7;
   --r-xl:34px; --r-lg:26px; --r-md:20px; --r-sm:16px; --brand:#0A0A0A;
 }
 :root:root:root:root{--accent:#0A0A0A;--accent-ink:#FFF;--accent-txt:#0A0A0A;--accent-wash:#F1F1F3}
@@ -1439,7 +1438,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
     --txt:#FFF; --txt-2:#A2A5AB; --txt-3:#93969C;
     --red:#FF7065; --red-wash:#331716; --orange:#F0A33C; --orange-wash:#2E2110;
     --green:#4FD18B; --green-wash:#10281B; --glass:var(--bg); --glass-hair:transparent;
-    --shadow-1:none; --shadow-2:0 -20px 60px -20px #000; --lift:none; --later:#4A4B50; --mute:#7C7F87; --gl:rgba(34,35,39,.58);--gl-f:blur(22px) saturate(180%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1.500px 1px rgba(255,255,255,.17),0 0 0 .5px rgba(0,0,0,.6);--gl-s:0 16px 36px -14px rgba(0,0,0,.8);--lens:rgba(255,255,255,.13);--tab:#A4A7AD;--gl-n:rgba(34,35,39,.74);--next:rgba(255,255,255,.3); --brand:#FFF;
+    --shadow-1:none; --shadow-2:0 -20px 60px -20px #000; --lift:none; --later:#4A4B50; --mute:#7C7F87; --gl:rgba(34,35,39,.58);--gl-f:blur(22px) saturate(180%);--gl-e:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1.500px 1px rgba(255,255,255,.17),0 0 0 .5px rgba(0,0,0,.6);--gl-s:0 16px 36px -14px rgba(0,0,0,.8);--lens:rgba(255,255,255,.13);--tab:#A4A7AD;--gl-n:rgba(34,35,39,.74);--next:rgba(255,255,255,.3); --brand:#FFF; --n0:#FFF;--n1:#9A9DA4;--n2:#6B6E75;--n3:#4E5056;--n4:#3D3F44;--rail:#2C2D31;
   }
   :root:root:root:root:root{--accent:#FFF;--accent-ink:#0A0A0A;--accent-txt:#FFF;--accent-wash:#212124}
 }
@@ -1494,8 +1493,6 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:.012em}
 .lst .c .thumb.logo-t{background:none;color:var(--accent);border-radius:0;overflow:visible}
 .lst .c .thumb .tile{width:32px;height:32px;overflow:visible}
 .tile text{fill:var(--accent-ink);font-weight:750;letter-spacing:-.01em}
-.mring{display:block;fill:none;stroke:var(--later);stroke-width:3.400}.mring .on{stroke:var(--txt)}
-.fam{gap:14px}.fam em + .mr{margin-left:-4px;flex:0 0 auto}
 
 /* le chiffre et sa courbe */
 .bal{gap:0}
@@ -1577,7 +1574,7 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:.012em}
 #viewHome .hero{border-radius:30px}
 #viewHome .quick,#viewHome .nudge .b-sm{background:var(--lens)}
 #viewHome .hero .b2{background:var(--gl);box-shadow:var(--gl-e)}
-#viewHome .ti{gap:14px}#viewHome .fam,#viewHome .lst .c{gap:14px}
+#viewHome .ti{gap:14px}#viewHome .lst .c{gap:14px}
 #viewHome .cta,#viewHome .hero .b1{box-shadow:inset 0 1px 0 rgba(255,255,255,.24),var(--lift)}
 #viewHome .duo .add2{color:var(--txt)}
 #viewHome .todo,#viewHome .lst{border-radius:30px;padding:8px 18px;gap:0}
@@ -1597,9 +1594,9 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:.012em}
 :root .lst .c.arch{opacity:.5}
 @media (hover:hover){:root .lst .c:hover{background:var(--bg)}}
 .lst .c:active{background:var(--bg);opacity:.6}
-.lst .c .nm,.fam .nm,.opt .nm{font-size:16px;font-weight:600;letter-spacing:.012em}
-.lst .c .sub,.lst .c .rel,.fam small,.opt small{font-size:14px;font-weight:500;color:var(--txt-2)}
-.lst .c .end b,.fam em{font-size:16px;font-weight:600;letter-spacing:.012em}
+.lst .c .nm,.opt .nm{font-size:16px;font-weight:600;letter-spacing:.012em}
+.lst .c .sub,.lst .c .rel,.opt small{font-size:14px;font-weight:500;color:var(--txt-2)}
+.lst .c .end b{font-size:16px;font-weight:600;letter-spacing:.012em}
 .lst .c .end .sev-ok,.lst .c .end .sev-proche{color:var(--txt)}
 .swipe-acts button{border-radius:18px;margin:4px 0 4px 6px;font-weight:600}
 .swipe-acts .a-edit{background:var(--surface-3);color:var(--txt)}.swipe-acts .a-ok{background:var(--green)}.swipe-acts .a-arch{background:var(--accent);color:var(--accent-ink)}
@@ -1685,7 +1682,15 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 .toast-act{color:#FFF;text-decoration:underline;text-underline-offset:3px}
 
 /* familles */
-.kb-dn .sg,.kb-dn .tr{stroke-width:11}.kb-dn .mid b{font-weight:600;letter-spacing:.012em}
+.kb-dn .sg,.kb-dn .tr{stroke-width:10.500;stroke-linecap:butt}.kb-dn .tr{stroke:var(--rail)}.kb-donut.focus .sg{opacity:.25}
+.kb-dn{width:112px;height:112px}.kb-dn .mid{inset:14px 19px}.kb-dn .mid b{font-size:17px;font-weight:600;letter-spacing:.012em}
+.kb-dn .mid span,.kb-dn .mid em{font-style:normal;font-size:12px;line-height:14px;font-weight:500;letter-spacing:0;color:var(--txt-2)}
+.kb-donut.focus .mid{gap:0}.kb-donut.focus .mid b{font-size:15px;line-height:18px}.kb-donut.focus .mid span,.kb-donut.focus .mid em{font-size:11px;line-height:13px}.kb-dn .mid em:empty{display:none}
+.kb-donut{flex-direction:row!important;gap:15px;margin-top:12px;align-items:center!important}
+.kb-donut .kb-legend{gap:0}.kb-donut .kb-legend .kb-row{min-height:34px;padding:4px 0;border-radius:0}.kb-donut .kb-key b{margin-right:-1px}
+.kb-donut .kb-name{font-size:14px;line-height:17px;letter-spacing:0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.kb-donut .kb-val{font-size:13px;font-weight:500;letter-spacing:0}.kb-donut .kb-val.bad{color:var(--red);font-weight:600}.kb-donut .kb-legend > .kb-val{padding:4px 0 0 15px}
+.kb-donut .kb-row.on .kb-name{text-decoration:underline;text-underline-offset:3px}
 .kb-name,.kb-val{font-size:15px;font-weight:600}.kb-legend .kb-row{padding:8px 0;margin:0}.kb-legend .kb-row.on{background:none}
 .kb-legend .kb-row.on .kb-name{font-weight:600}
 .chartbox{background:none;border:0;box-shadow:none;border-radius:0;padding:0;min-height:0}
@@ -1694,6 +1699,46 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 .chart{min-height:150px;margin-top:10px}.chart .line{stroke-width:3}.chart .area{fill:none}
 .chart .grid-l:first-of-type{display:none}.chart .grid-l{stroke-dasharray:1 5;stroke:var(--hair-2);stroke-width:2;stroke-linecap:round}
 .chart-x span{font-size:14px;font-weight:600}.chart-x span.now{color:var(--txt)}.chart-hint{font-size:14px;font-weight:500}
+
+/* l'accueil : un bloc par famille, avec son logo et son schéma */
+.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tuile{display:flex;flex-direction:column;min-width:0;padding:15px 16px;border-radius:24px;text-align:left;background:var(--gl);box-shadow:var(--gl-e),var(--gl-s);cursor:pointer}
+.tu-h,.tu-l,.tu-b{padding:0}.tuile.large{grid-column:1/-1}.tuile.muet{cursor:default}
+.tu-h{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;text-align:left}
+.tu-h > span:last-child{min-width:0}
+.tuile small,.tuile strong{display:block}
+.tuile small{font-size:14px;line-height:19px;font-weight:500;color:var(--txt-2)}
+.tuile strong{font-size:21px;line-height:26px;font-weight:600;letter-spacing:.012em;font-variant-numeric:tabular-nums}
+.tuile u{margin-left:5px;text-decoration:none;font-size:14px;font-weight:500;color:var(--txt-2)}
+.tu-v{margin-top:6px;font-size:14px;line-height:19px;font-weight:500;color:var(--txt-2)}
+.tu-l{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;text-align:left;font-size:15px;font-weight:600;letter-spacing:.012em}
+.tu-l .thumb{width:32px;display:grid;place-items:center;flex:0 0 auto;color:var(--accent)}.tu-l .tile{width:26px;height:26px;overflow:visible}
+.tu-l span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tu-l em{font-style:normal;font-size:14px;font-weight:500;color:var(--txt-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tuile .kb-stack{margin:12px 0 6px}.tuile .et{padding:4px 0 2px 44px}
+.tu-b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 9px;align-items:center;width:100%;min-height:44px;margin-top:6px;text-align:left}
+.tu-b span:first-child{grid-column:1/-1;font-size:14px;line-height:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tu-b em{font-style:normal;font-size:13px;font-weight:500;color:var(--txt-2);white-space:nowrap}.tuile em.bad{color:var(--red);font-weight:600}
+.rail{display:block;height:4px;border-radius:2px;background:var(--rail);overflow:hidden}.rail i{display:block;height:4px;border-radius:2px;background:var(--n0)}
+.tu-j{position:relative;width:88px;height:88px;margin:10px auto 0}.tu-j svg{display:block;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:6}
+.tu-j .tr{stroke:var(--rail)}.tu-j .ar{stroke:var(--n0);stroke-linecap:round}.tu-j .ar.bad{stroke:var(--red)}
+.tu-j b{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.tu-n{margin-top:9px;text-align:center;font-size:14px;line-height:18px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tu-n + small{text-align:center}
+.tuile .chart-top{display:block}.tuile .chart-top u{display:block;margin:0;width:auto;font-size:14px;line-height:19px;font-weight:500}
+.tuile .chart-top b{font-size:24px;line-height:31px}.tuile .chip{margin-left:7px;font-size:14px;font-weight:500;color:var(--txt-2)}
+.tuile .chart{flex:none;height:104px;min-height:0;margin-top:8px}.tuile .chart .line{stroke-width:2.200}.tuile .chart .grid-l{display:block;stroke:var(--rail);stroke-width:1;stroke-dasharray:3 4}
+.tuile .chart-x{padding-top:6px}.tuile .chart-x span,.tuile .chart-x span.now{font-size:12px;font-weight:500;letter-spacing:0;color:var(--txt-2);text-transform:none}.tuile .chart-x span.sel{color:var(--txt);font-weight:600}
+.chart:focus:not(:focus-visible){outline:none}
+@media (max-width:359px){.kb-donut{flex-direction:column!important;align-items:stretch!important}.kb-dn{align-self:center}.tuiles .tu-h{gap:9px}.tuile:not(.large){padding:15px 12px}}
+/* ce qui arrive : des cartes à faire défiler */
+.arrive{display:flex;gap:8px;margin:0 -22px -26px;padding:2px 22px 28px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.arrive::-webkit-scrollbar{display:none}
+.arrive .tuile{flex:0 0 204px;gap:0}
+.ar-h{display:flex;align-items:center;gap:12px;min-height:40px}.ar-h > span:last-child{min-width:0;flex:1}
+.ar-h b{font-size:15px;line-height:19px;font-weight:600;letter-spacing:.012em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.ar-h .thumb{width:32px;height:32px;border-radius:8px;overflow:hidden;background:var(--surface-3);display:grid;place-items:center;flex:0 0 auto}
+.ar-h .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ar-h .thumb.logo-t{background:none;color:var(--accent);border-radius:0;overflow:visible}.ar-h .tile{width:32px;height:32px;overflow:visible}
+.ar-d{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px}.arrive .rail{margin-top:9px}
 
 /* la lecture d'un ticket se passe sur une feuille sombre */
 #shScan .sh{--surface:#161617;--bg:#161617;--surface-2:#222224;--surface-3:#2B2B2E;--hair:rgba(255,255,255,.1);--hair-2:rgba(255,255,255,.24);
@@ -2611,12 +2656,6 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       t.map(function(x, i){ return '<text x="3.600" y="' + (4 + size * .74 + i * (size + .6)).toFixed(1) + '" font-size="' + size.toFixed(1) + '">' + esc(x) + '</text>'; }).join("") + '</svg>';
   }
   function esc(t){ return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-  /* Le petit anneau à droite d'une famille : la part qui reste. */
-  function miniRing(f){
-    var c = 2 * Math.PI * 6.5, v = Math.max(0, Math.min(1, f));
-    return '<svg class="mring" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.500"/>' +
-      (v > 0 ? '<circle class="on" cx="9" cy="9" r="6.500" stroke-dasharray="' + (v * c).toFixed(2) + ' ' + c.toFixed(2) + '" transform="rotate(-90 9 9)"/>' : '') + '</svg>';
-  }
   function paintIcons(root){
     (root || document).querySelectorAll("[data-icon]").forEach(function(n){
       if (n.dataset.done) return;
@@ -4139,13 +4178,14 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   }
 
   // Une courbe lisse qui passe par tous les points (Catmull-Rom en béziers).
-  function smoothPath(p){
+  function smoothPath(p, lo, hi){
+    function y(v){ return lo == null ? v : Math.max(lo, Math.min(hi, v)); }
     if (p.length < 2) return "";
     var d = "M" + p[0].x + "," + p[0].y;
     for (var i = 0; i < p.length - 1; i++){
       var a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c;
-      d += "C" + (b.x + (c.x - a.x) / 6) + "," + (b.y + (c.y - a.y) / 6) +
-           " " + (c.x - (e.x - b.x) / 6) + "," + (c.y - (e.y - b.y) / 6) +
+      d += "C" + (b.x + (c.x - a.x) / 6) + "," + y(b.y + (c.y - a.y) / 6) +
+           " " + (c.x - (e.x - b.x) / 6) + "," + y(c.y - (e.y - b.y) / 6) +
            " " + c.x + "," + c.y;
     }
     return d;
@@ -4182,7 +4222,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         y2: CHART_PAD + (CHART_H - CHART_PAD * 2) * f }));
     });
 
-    var line = smoothPath(pts);
+    var ys = pts.map(function(p){ return p.y; });
+    var line = smoothPath(pts, Math.min.apply(null, ys), Math.max.apply(null, ys));
     s.appendChild(svgEl("path", { "class": "area",
       d: line + "L" + pts[pts.length - 1].x + "," + CHART_H + "L" + pts[0].x + "," + CHART_H + "Z" }));
     s.appendChild(svgEl("path", { "class": "line", d: line, "vector-effect": "non-scaling-stroke" }));
@@ -4394,12 +4435,6 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (!total) return null;
     return Math.max(0, Math.min(1, left / total));
   }
-  // La part qui reste sur tout un groupe, chaque fiche pesant selon son prix.
-  function partLeft(list, weight){
-    var sum = 0, got = 0;
-    list.forEach(function(it){ var f = remaining(it); if (f == null) return; var w = weight(it); sum += w; got += f * w; });
-    return sum ? got / sum : null;
-  }
   function sevColour(left, warn){
     return left < 0 ? "var(--red)" : left <= warn ? "var(--orange)" : null;
   }
@@ -4428,20 +4463,22 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     return box;
   }
   /* L'anneau des garanties. Un segment par produit, à la mesure de ce qu'il
-     a coûté ; vert tant qu'il reste du temps, orange dans le dernier mois.
+     a coûté ; du noir au gris, et en rouge dans le dernier mois.
      Survoler ou toucher un segment — ou sa ligne de légende — affiche le
      produit au centre ; sans rien de pointé, le centre donne le total couvert. */
-  function warrantyDonut(list, covered){
+  function warrantyDonut(list, covered, still){
     var wrap = node("div", "kb-donut");
     var dn = node("div", "kb-dn");
-    var R = 50, C = 2 * Math.PI * R, GAP = list.length > 1 ? 4 : 0;
+    var R = 50, C = 2 * Math.PI * R, GAP = list.length > 1 ? 2.5 : 0;
     var weights = list.map(function(it){ var p = Number(it.price); return isFinite(p) && p > 0 ? p : 0; });
     var sum = weights.reduce(function(a, b){ return a + b; }, 0);
     if (!sum) weights = list.map(function(){ return 1; }), sum = list.length;
     var minW = sum * 0.04;                               // un segment reste visible
     weights = weights.map(function(w){ return Math.max(w, minW); });
     sum = weights.reduce(function(a, b){ return a + b; }, 0);
-    var tones = [1, .72, .52, .38, .28];
+    var bad = list.map(function(it){ return daysUntil(dueDate(it)) <= 30; }), nBad = bad.filter(Boolean).length;
+    function tone(i){ return bad[i] ? "var(--red)" : "var(--n" + Math.min(Math.max(0, i - nBad), 4) + ")"; }
+    still = still || calm();
     var svgTxt = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="' + R + '"/>';
     var at = 0, segs = [];
     list.forEach(function(it, i){
@@ -4451,21 +4488,16 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     });
     segs.forEach(function(sg, i){
       svgTxt += '<circle class="sg" data-i="' + i + '" cx="60" cy="60" r="' + R + '" stroke-dasharray="' + sg.len.toFixed(2) + ' ' + (C - sg.len).toFixed(2) +
-        '" stroke-dashoffset="' + (calm() ? (-sg.at).toFixed(2) : (-sg.at + sg.len).toFixed(2)) + '"/>';
+        '" stroke-dashoffset="' + (still ? (-sg.at).toFixed(2) : (-sg.at + sg.len).toFixed(2)) + '"/>';
     });
     dn.innerHTML = svgTxt + "</svg>";
     var mid = node("div", "mid");
-    var big = node("b"), small = node("span");
-    mid.appendChild(big); mid.appendChild(small);
+    var big = node("b"), small = node("span"), prix = node("em");
+    mid.appendChild(big); mid.appendChild(small); mid.appendChild(prix);
     dn.appendChild(mid);
     var circles = dn.querySelectorAll(".sg");
-    list.forEach(function(it, i){
-      var left = daysUntil(dueDate(it));
-      var c = sevColour(left, 30);
-      circles[i].style.stroke = c || "var(--green)";
-      if (!c) circles[i].style.strokeOpacity = tones[Math.min(i, tones.length - 1)];
-    });
-    if (!calm()) requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    list.forEach(function(it, i){ circles[i].style.stroke = tone(i); });
+    if (!still) requestAnimationFrame(function(){ requestAnimationFrame(function(){
       circles.forEach(function(c, i){ c.style.strokeDashoffset = (-segs[i].at).toFixed(2); });
     }); });
     wrap.appendChild(dn);
@@ -4475,12 +4507,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       var row = node("div", "kb-row");
       var k = node("span", "kb-key");
       var sw = node("b");
-      var c = sevColour(daysUntil(dueDate(it)), 30);
-      sw.style.background = c || "var(--green)";
-      if (!c) sw.style.opacity = tones[Math.min(i, tones.length - 1)];
+      sw.style.background = tone(i);
       k.appendChild(sw); k.appendChild(node("span", "kb-name", it.name));
       row.appendChild(k);
-      row.appendChild(node("span", "kb-val", leftLabel(it)));
+      row.appendChild(node("span", "kb-val" + (bad[i] ? " bad" : ""), leftLabel(it)));
       legend.appendChild(row); rows.push(row);
     });
     if (list.length > 4) legend.appendChild(node("span", "kb-val", "et " + plural(list.length - 4, "autre")));
@@ -4492,21 +4522,24 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       rows.forEach(function(r, j){ r.classList.toggle("on", j === i); });
       if (i == null){
         big.textContent = covered ? euro(Math.round(covered)) : String(list.length);
-        small.textContent = covered ? "couverts" : plural(list.length, "garantie");
+        small.textContent = covered ? "couverts" : list.length > 1 ? "garanties" : "garantie";
+        prix.textContent = "";
         return;
       }
       var it = list[i], p = Number(it.price);
       big.textContent = leftLabel(it);
-      small.textContent = titleOf(it) + (isFinite(p) && p > 0 ? " · " + euro(p) : "");
+      small.textContent = it.name;
+      prix.textContent = isFinite(p) && p > 0 ? euro(p) : "";
     }
     show(null);
     function bind(nodeEl, i){
-      nodeEl.addEventListener("mouseenter", function(){ show(i); });
-      nodeEl.addEventListener("mouseleave", function(){ show(null); });
-      // Au doigt : un appui montre le détail sans quitter l'accueil.
+      var souris = false;
+      nodeEl.addEventListener("pointerenter", function(e){ souris = e.pointerType === "mouse"; if (souris) show(i); });
+      nodeEl.addEventListener("pointerleave", function(e){ if (e.pointerType === "mouse") show(null); });
+      // Au doigt : un appui montre le détail sans quitter l'accueil, un second le range.
       nodeEl.addEventListener("click", function(e){
         e.stopPropagation();
-        show(wrap.classList.contains("focus") && circles[i].classList.contains("on") ? null : i);
+        if (!souris) show(wrap.classList.contains("focus") && circles[i].classList.contains("on") ? null : i);
       });
     }
     circles.forEach(function(c, i){ bind(c, i); });
@@ -4545,22 +4578,22 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var head = node("div", "board-head");
     head.appendChild(node("h2", null, "Vue d'ensemble"));
     host.appendChild(head);
-    var rows = node("div", "lst");
-    host.appendChild(rows);
-    /* Une ligne par famille ; un appui ouvre son détail, avec son schéma. */
-    function family(type, name, sub, value, facts, viz, left){
-      var b = node("button", "fam" + (value === "—" ? " none" : ""));
-      b.type = "button";
+    var grid = node("div", "tuiles"), still = !staggerNext.home || calm();
+    host.appendChild(grid);
+    /* Un bloc par famille, avec son logo et son schéma ; un appui ouvre son détail. */
+    function family(type, name, sub, value, unit, facts, viz, face, large){
+      var b = node("div", "tuile" + (large ? " large" : ""));
+      var h = node("button", "tu-h"); h.type = "button";
       var g = node("span", "pas"); g.innerHTML = solid(TYPES[type].icon, 18);
-      b.appendChild(g);
-      var tx = node("span"); tx.appendChild(node("span", "nm", name)); tx.appendChild(node("small", null, sub));
-      b.appendChild(tx);
-      b.appendChild(node("em", null, value));
-      if (left != null){
-        var mr = node("span", "mr"); mr.innerHTML = miniRing(left);
-        b.appendChild(mr);
-        b.appendChild(node("span", "sr", "Il reste " + Math.round(left * 100) + " %"));
+      h.appendChild(g);
+      var tx = node("span"); tx.appendChild(node("small", null, name));
+      if (value){
+        var v = node("strong", null, value);
+        if (unit) v.appendChild(node("u", null, unit));
+        tx.appendChild(v);
       }
+      h.appendChild(tx); b.appendChild(h);
+      face(b);
       b.setAttribute("data-fam", type);
       b.addEventListener("click", function(){
         var body = el("accBody");
@@ -4579,7 +4612,14 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         body.appendChild(acts);
         openSheet("shAcc");
       });
-      rows.appendChild(b);
+      grid.appendChild(b);
+    }
+    function vide(t){ return function(b){ b.appendChild(node("p", "tu-v", t)); }; }
+    // Une ligne ouvre sa fiche ; le reste du bloc ouvre la famille.
+    function ligne(cls, it){
+      var r = node("button", cls); r.type = "button";
+      r.addEventListener("click", function(e){ e.stopPropagation(); openItem(it.id); });
+      return r;
     }
 
     // Une famille par case, et rien qui soit déjà dit ailleurs sur l'accueil.
@@ -4593,9 +4633,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     // Garanties : la part de garantie qui reste, produit par produit.
     var firstG = sorted(gars)[0];
     family("garantie", "Garanties", gars.length ? plural(gars.length, "objet couvert", "objets couverts") : "Aucune en cours",
-      covered ? euro(Math.round(covered)) : gars.length ? String(gars.length) : "—",
+      String(gars.length), null,
       firstG ? [["Prochaine fin", titleOf(firstG) + ", " + fmtFull(dueDate(firstG))]] : [],
-      function(body){ body.appendChild(gars.length ? warrantyDonut(sorted(gars), covered) : node("p", "note", "Scanne le ticket d'un achat : sa garantie apparaîtra ici.")); }, partLeft(gars, function(it){ return Number(it.price) || 1; }));
+      function(body){ body.appendChild(gars.length ? warrantyDonut(sorted(gars), covered) : node("p", "note", "Scanne le ticket d'un achat : sa garantie apparaîtra ici.")); },
+      gars.length ? function(b){ b.appendChild(warrantyDonut(sorted(gars), covered, still)); } : vide("Aucune garantie en cours"), true);
 
     var subs = l.filter(function(it){ return it.type === "abonnement"; });
     var running = subs.filter(reconduit);
@@ -4609,10 +4650,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     });
     // Abonnements : où part l'argent chaque mois, le plus gros en premier.
     shares.sort(function(a, b){ return b.m - a.m; });
-    var nextSub = sorted(running.filter(function(it){ var d = dueDate(it); return d && daysUntil(d) >= 0; }))[0];
     var months = monthlyOutgo(l), total = months.reduce(function(a, m){ return a + m.v; }, 0);
     family("abonnement", "Abonnements", subs.length ? plural(subs.length, "suivi") : "Aucun suivi",
-      perMonth ? euro(Math.round(perMonth * 100) / 100, true) + "/mois" : "—",
+      euro(Math.round(perMonth * 100) / 100, true), "par mois",
       perMonth ? [["Par mois", euro(Math.round(perMonth * 100) / 100, true)], ["Par an", euro(Math.round(perMonth * 12))]] : [],
       function(body){
         body.appendChild(outgoChart(months, total));
@@ -4634,41 +4674,92 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         });
         growLater([stack]);
         body.appendChild(sv);
-      }, nextSub ? Math.max(0, Math.min(1, daysUntil(dueDate(nextSub)) * (PERIODS[nextSub.period] || PERIODS.mensuel).perYear / 365)) : null);
+      }, shares.length ? function(b){
+        var bar = node("div", "kb-stack");
+        shares.forEach(function(x, i){
+          var seg = document.createElement("i");
+          seg.style.flex = x.m + " 1 0"; seg.style.background = "var(--n" + Math.min(i, 4) + ")";
+          bar.appendChild(seg);
+        });
+        b.appendChild(bar);
+        if (!still) growLater([bar]);
+        shares.slice(0, 3).forEach(function(x){
+          var r = ligne("tu-l", x.it), th = node("span", "thumb");
+          th.innerHTML = tileSvg(x.it);
+          r.appendChild(th); r.appendChild(node("span", null, titleOf(x.it)));
+          r.appendChild(node("em", null, euro(Math.round(x.m * 100) / 100, true)));
+          b.appendChild(r);
+        });
+        if (shares.length > 3) b.appendChild(node("small", "et", "et " + plural(shares.length - 3, "autre")));
+      } : vide("Aucun prélèvement récurrent"), true);
 
     // Péremption : la durée de vie déjà écoulée, du plus pressé au moins pressé.
     var per = sorted(l.filter(function(it){ return it.type === "peremption" && dueDate(it); }));
     family("peremption", "Péremption", per.length ? plural(per.length, "produit entamé", "produits entamés") : "Aucun produit suivi",
-      per.length ? countdown(per[0]) : "—", [],
-      function(body){ body.appendChild(per.length ? barList(per, "var(--orange)", 14, leftLabel) : node("p", "note", "Ajoute une crème ou un médicament ouvert : Lapse compte les mois à ta place.")); }, per.length ? remaining(per[0]) : null);
+      String(per.length), per.length ? plural(per.length, "entamé").replace(/^\d+ /, "") : null, [],
+      function(body){ body.appendChild(per.length ? barList(per, "var(--orange)", 14, leftLabel) : node("p", "note", "Ajoute une crème ou un médicament ouvert : Lapse compte les mois à ta place.")); },
+      per.length ? function(b){
+        per.slice(0, 3).forEach(function(it){
+          var r = ligne("tu-b", it), f = remaining(it), bad = daysUntil(dueDate(it)) <= 14;
+          r.appendChild(node("span", null, titleOf(it)));
+          var rail = node("span", "rail"), fl = document.createElement("i");
+          fl.style.width = Math.max(3, Math.round((f || 0) * 100)) + "%"; if (bad) fl.style.background = "var(--red)";
+          rail.appendChild(fl); r.appendChild(rail);
+          r.appendChild(node("em", bad ? "bad" : null, leftLabel(it)));
+          b.appendChild(r);
+        });
+      } : vide("Aucun produit entamé"));
 
     // Entretien : ce qui se remplace, du plus proche au plus lointain.
     var ent = sorted(l.filter(function(it){ return it.type === "entretien" && dueDate(it); }));
     family("entretien", "Entretien", ent.length ? titleOf(ent[0]) + (ent.length > 1 ? ", puis " + plural(ent.length - 1, "autre") : "") : "Aucune pièce suivie",
-      ent.length ? countdown(ent[0]) : "—", [],
-      function(body){ body.appendChild(ent.length ? barList(ent, "var(--txt)", 14, leftLabel) : node("p", "note", "Filtre, pile, cartouche : Lapse te prévient quand il faut changer.")); }, ent.length ? remaining(ent[0]) : null);
+      ent.length ? null : "0", null, [],
+      function(body){ body.appendChild(ent.length ? barList(ent, "var(--txt)", 14, leftLabel) : node("p", "note", "Filtre, pile, cartouche : Lapse te prévient quand il faut changer.")); },
+      ent.length ? function(b){
+        // L'anneau se remplit jusqu'au prochain remplacement.
+        var it = ent[0], c = 2 * Math.PI * 42, used = Math.max(.02, 1 - (remaining(it) || 0)), j = node("div", "tu-j");
+        j.innerHTML = '<svg viewBox="0 0 96 96" aria-hidden="true"><circle class="tr" cx="48" cy="48" r="42"/><circle class="ar' + (daysUntil(dueDate(it)) <= 14 ? " bad" : "") +
+          '" cx="48" cy="48" r="42" stroke-dasharray="' + (used * c).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
+        j.appendChild(node("b", null, delai(it)));
+        b.appendChild(j);
+        b.appendChild(node("span", "tu-n", titleOf(it)));
+        if (ent.length > 1) b.appendChild(node("small", null, "puis " + plural(ent.length - 1, "autre")));
+      } : vide("Aucune pièce suivie"));
+
+    if (total > 0){
+      var courbe = node("div", "tuile large muet");
+      courbe.appendChild(outgoChart(months, total, true));
+      grid.appendChild(courbe);
+    }
+  }
+  // Un compte à rebours court : en jours jusqu'à deux mois, en mois ensuite.
+  function delai(it){
+    var n = daysUntil(dueDate(it));
+    return Math.abs(n) > 60 ? leftLabel(it) : n === 0 ? "Auj." : n > 0 ? "J-" + n : "J+" + (-n);
   }
 
-  /* La courbe des prélèvements à venir, dans la feuille des abonnements. */
-  function outgoChart(months, total){
+  /* La courbe des prélèvements à venir : sur l'accueil (en court) et dans la
+     feuille des abonnements. */
+  function outgoChart(months, total, court){
+    var six = court ? "sur 6 mois" : "6 prochains mois";
     var box = node("div", "chartbox");
     var top = node("div", "chart-top");
     var lab = node("u", null, "Ce que tes abonnements vont prélever");
     var big = node("b", null, euro(total, true));
-    var chip = node("span", "chip chip-flat", "6 prochains mois");
+    var chip = node("span", "chip chip-flat", six);
     top.appendChild(lab); top.appendChild(big); top.appendChild(chip);
     box.appendChild(top);
     // Pendant le glissement, l'en-tête parle du mois pointé.
     var head2 = {
       scrub: function(m){
         lab.textContent = MONTHS[m.d.getUTCMonth()] + " " + m.d.getUTCFullYear();
-        big.textContent = m.v > 0 ? euro(m.v, true) : "rien à payer";
-        chip.textContent = m.items.length ? plural(m.items.length, "prélèvement") : "aucun prélèvement";
+        big.textContent = m.v > 0 ? euro(m.v, true) : "Rien à payer";
+        chip.textContent = m.items.length ? plural(m.items.length, "prélèvement") : court ? "" : "aucun prélèvement";
       },
       reset: function(){
         lab.textContent = "Ce que tes abonnements vont prélever";
         big.textContent = euro(total, true);
-        chip.textContent = "6 prochains mois";
+        chip.textContent = six;
       }
     };
     if (total > 0){
@@ -4680,7 +4771,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         x.appendChild(node("span", i === 0 ? "now" : null, MSHORT[m.d.getUTCMonth()]));
       });
       box.appendChild(x);
-      box.appendChild(node("p", "chart-hint",
+      if (!court) box.appendChild(node("p", "chart-hint",
         "Glisse sur la courbe pour voir chaque mois. Appuie pour le détail."));
       attachScrub(box, chart, months, head2);
     } else {
@@ -4715,9 +4806,52 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     head.appendChild(more);
     host.appendChild(head);
 
-    var row = node("div", "lst");
-    next.slice(0, 5).forEach(function(it){ row.appendChild(cardNode(it)); });
+    var row = node("div", "arrive");
+    next.forEach(function(it){
+      var d = dueDate(it), b = node("button", "tuile"); b.type = "button";
+      var h = node("span", "ar-h"), tx = node("span");
+      tx.appendChild(node("b", null, titleOf(it)));
+      tx.appendChild(node("small", null, (TYPES[it.type] || {}).label || "Fiche"));
+      h.appendChild(thumbNode(it)); h.appendChild(tx); b.appendChild(h);
+      var w = node("span", "ar-d");
+      w.appendChild(node("strong", null, delai(it)));
+      w.appendChild(node("small", null, d.getUTCFullYear() === today().getUTCFullYear() || daysUntil(d) < 100 ? fmtDay(d) : fmtFull(d)));
+      b.appendChild(w);
+      // Plus l'échéance approche, plus la barre est pleine.
+      var rail = node("span", "rail"), fl = document.createElement("i");
+      fl.style.width = Math.max(4, Math.min(100, Math.round((1 - daysUntil(d) / 120) * 100))) + "%";
+      rail.appendChild(fl); b.appendChild(rail);
+      b.addEventListener("click", function(){ openItem(it.id); });
+      row.appendChild(b);
+    });
     host.appendChild(row);
+  }
+
+  /* La vignette d'une fiche : la photo de son ticket, sinon le logo ou le sigle. */
+  function thumbNode(it, ouvre){
+    var th = node("div", "thumb");
+    if (it.receipt){
+      var img = document.createElement("img");
+      img.src = blobURL(it.receipt);
+      img.alt = "";
+      img.loading = "lazy";
+      img.addEventListener("error", function(){ img.remove(); th.classList.add("logo-t"); th.innerHTML = tileSvg(it); });
+      th.appendChild(img);
+      if (ouvre){
+        th.classList.add("open");
+        th.setAttribute("role", "button");
+        th.tabIndex = 0;
+        th.setAttribute("aria-label", "Voir le ticket de " + it.name);
+        th.addEventListener("click", function(e){ e.stopPropagation(); openShot(it); });
+        th.addEventListener("keydown", function(e){
+          if (e.key === "Enter" || e.key === " "){ e.preventDefault(); e.stopPropagation(); openShot(it); }
+        });
+      }
+    } else {
+      th.classList.add("logo-t");
+      th.innerHTML = tileSvg(it);
+    }
+    return th;
   }
 
   /* ============================================================ inventaire */
@@ -4739,26 +4873,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     c.setAttribute("role", "button");
     c.tabIndex = 0;
 
-    var th = node("div", "thumb");
-    if (it.receipt){
-      var img = document.createElement("img");
-      img.src = blobURL(it.receipt);
-      img.alt = "";
-      img.loading = "lazy";
-      img.addEventListener("error", function(){ img.remove(); th.classList.add("logo-t"); th.innerHTML = tileSvg(it); });
-      th.appendChild(img);
-      th.classList.add("open");
-      th.setAttribute("role", "button");
-      th.tabIndex = 0;
-      th.setAttribute("aria-label", "Voir le ticket de " + it.name);
-      th.addEventListener("click", function(e){ e.stopPropagation(); openShot(it); });
-      th.addEventListener("keydown", function(e){
-        if (e.key === "Enter" || e.key === " "){ e.preventDefault(); e.stopPropagation(); openShot(it); }
-      });
-    } else {
-      th.classList.add("logo-t");
-      th.innerHTML = tileSvg(it);
-    }
+    var th = thumbNode(it, true);
     c.appendChild(th);
 
     // Au milieu : le nom, puis la famille et la date qui compte.
@@ -7634,14 +7749,14 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           ex: "« Netflix, prélèvement de 13,49 € le 17/11 » : un appui sur l'anneau note le paiement et reporte l'échéance au 17/12." },
         { h: "« Ensuite »", p: "Les cinq tâches suivantes, avec le même anneau à cocher et un bouton rapide." },
         { h: "Les rappels discrets", p: "Au-dessus du bandeau peuvent apparaître : un produit peut-être rappelé par le fabricant, une sauvegarde qui date, une question secrète à choisir." },
-        { h: "Vue d'ensemble", p: "Une ligne par famille. Touche-la pour ouvrir son détail :", list: [
-          "Garanties : un anneau, un segment par produit, à la mesure de son prix. Survole ou touche un segment pour voir le produit et le temps qui reste",
-          "Abonnements : ce que tu paies par mois et par an, abonnement par abonnement",
+        { h: "Vue d'ensemble", p: "Un bloc par famille, avec son schéma. Touche-le pour ouvrir son détail, ou touche une ligne pour ouvrir sa fiche :", list: [
+          "Garanties : un anneau, un segment par produit, à la mesure de son prix. Touche un segment ou son nom pour voir le produit, son prix et le temps qui reste",
+          "Abonnements : ce que tu paies par mois, et la part de chacun",
           "Péremption : le temps qui reste pour chaque produit entamé",
-          "Entretien : ce qu'il faudra remplacer, du plus proche au plus lointain"],
-          ex: "Garanties : survoler le segment orange affiche « 24 jours · MacBook Air · 999 € »." },
-        { h: "Ce que tes abonnements vont prélever", p: "Dans le détail des abonnements, la courbe des six prochains mois. Glisse le doigt dessus pour voir chaque mois ; touche-la pour le détail, abonnement par abonnement." },
-        { h: "Ce qui arrive", p: "Les cinq prochaines échéances. « Tout voir » ouvre le calendrier." }
+          "Entretien : un anneau qui se remplit jusqu'au prochain remplacement"],
+          ex: "Garanties : touche le segment rouge, il affiche « 24 jours, MacBook Air, 999 € »." },
+        { h: "Ce que tes abonnements vont prélever", p: "Sous les blocs, la courbe des six prochains mois. Glisse le doigt dessus pour voir chaque mois ; touche-la pour le détail, abonnement par abonnement." },
+        { h: "Ce qui arrive", p: "Les dix prochaines échéances, avec leur logo ou la photo du ticket. Fais-les défiler du doigt, touche une carte pour ouvrir sa fiche. « Tout voir » ouvre le calendrier." }
       ] },
     { t: "L'inventaire", intro: "Toutes tes fiches, rangées par statut : À traiter, Bientôt, À jour, À compléter, Conservés (et Archivées si tu les affiches).",
       items: [
