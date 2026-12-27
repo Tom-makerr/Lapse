@@ -184,6 +184,11 @@ enseigne, article le plus cher, et déduction de la catégorie. Il reconnaît un
 centaine d'enseignes, le vocabulaire de l'abonnement, le symbole de période après
 ouverture et les durées de garantie annoncées.
 
+Le ticket est lu deux à cinq fois, avec des nettoyages différents, et les lectures
+sont comparées entre elles puis au ticket lui-même (somme des articles, TVA, dates
+plausibles, devise). Ce qui ne concorde pas est entouré, avec la raison ; ce qui est
+illisible reste vide. Rien n'est envoyé : tout se fait sur l'appareil.
+
 ### Les abonnements qui augmentent
 
 Importer la nouvelle facture d'un abonnement déjà suivi propose de **mettre à

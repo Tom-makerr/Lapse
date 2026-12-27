@@ -4,8 +4,9 @@
  * le travail dans le navigateur, en deux temps :
  *
  *   1. OCR — Tesseract (WebAssembly), chargé à la demande, sur une image
- *      redressée en noir et blanc contrasté. Un ticket thermique mal imprimé
- *      reste difficile ; le prétraitement change beaucoup le résultat.
+ *      nettoyée : papier isolé, éclairage aplati, lignes redressées. La photo
+ *      est lue deux fois avec des réglages différents, et jusqu'à cinq si un
+ *      champ hésite : ce qui change d'une lecture à l'autre est signalé.
  *   2. Analyse — des règles écrites pour les tickets français : repérage de la
  *      date, du total, de l'enseigne, de l'article le plus cher, et déduction
  *      de la catégorie à partir de l'enseigne et du vocabulaire.
@@ -27,7 +28,7 @@
     "BRICORAMA", "WELDOM", "MR BRICOLAGE", "DECATHLON", "INTERSPORT", "GO SPORT",
     "CULTURA", "MAISONS DU MONDE", "ALINEA", "LAPEYRE", "APPLE STORE",
     "SAMSUNG STORE", "LDLC", "MATERIEL.NET", "CDISCOUNT", "AMAZON", "NORAUTO",
-    "FEU VERT", "MIDAS", "SPEEDY", "POINT S", "EUROMASTER", "ICOZA",
+    "FEU VERT", "MIDAS", "SPEEDY", "POINT S", "POINT P", "GEDIMAT", "TOUT FAIRE", "EUROMASTER", "ICOZA",
     "UBALDI", "BACK MARKET", "BACKMARKET", "RUE DU COMMERCE", "TOPACHAT", "GRosbill",
     "BRICOMARCHE", "BRICOMARCHÉ", "BRICOMAN", "TRUFFAUT", "JARDILAND", "BOTANIC", "GAMM VERT",
     "HABITAT", "ROCHE BOBOIS", "CAMIF", "MATELSOM", "MAISON DE LA LITERIE", "CUISINELLA",
@@ -54,7 +55,7 @@
   var CONSUMABLE = [
     "MCDONALD", "BURGER KING", "KFC", "QUICK", "SUBWAY", "DOMINO", "PIZZA",
     "STARBUCKS", "BRIOCHE DOREE", "BRIOCHE DORÉE", "BOULANGERIE", "PATISSERIE",
-    "TOTALENERGIES", "ESSO", "SHELL", "AVIA", "STATION SERVICE",
+    "TOTALENERGIES", "ESSO", "SHELL", "AVIA", "REPSOL", "CEPSA", "STATION SERVICE",
     "SNCF", "RATP", "UBER", "TABAC", "BRASSERIE", "RESTAURANT", "TRAITEUR",
     "BOUCHERIE", "PRIMEUR", "CREPERIE", "CRÊPERIE", "SUSHI", "KEBAB"
   ];
@@ -124,7 +125,7 @@
   var GOODS = /\bSOURIS\b|CLAVIER|CASQUE|ECOUTEUR|ENCEINTE|CHARGEUR|BATTERIE EXTERNE|POWERBANK|SMARTPHONE|TELEPHONE|PORTABLE|ORDINATEUR|\bPC\b|TABLETTE|\bTV\b|TELEVISEUR|\bECRAN\b|MONITEUR|CONSOLE|MANETTE|IMPRIMANTE|APPAREIL PHOTO|CAMERA|OBJECTIF|MONTRE|ASPIRATEUR|ROBOT|MIXEUR|BLENDER|CAFETIERE|EXPRESSO|BOUILLOIRE|GRILLE.PAIN|FRITEUSE|MICRO.ONDES|\bFOUR\b|PLAQUE|HOTTE|REFRIGERATEUR|FRIGO|CONGELATEUR|LAVE.LINGE|LAVE.VAISSELLE|SECHE.LINGE|SECHE.CHEVEUX|LISSEUR|RASOIR|TONDEUSE|BROSSE A DENTS ELECTRIQUE|PERCEUSE|VISSEUSE|SCIE|PONCEUSE|NETTOYEUR|TROTTINETTE|\bVELO\b|DISQUE DUR|\bSSD\b|CLE USB|ROUTEUR|BOX WIFI|\bWEBCAM\b|MICROPHONE|BARRE DE SON|\bHUB\b|ADAPTATEUR|\bCABLE\b|RADIATEUR|VENTILATEUR|CLIMATISEUR|\bLAMPE\b|\bMATELAS\b|CANAPE|SOMMIER|\bLIT\b|ARMOIRE|COMMODE|\bTABLE\b|CHAISE|FAUTEUIL|BUREAU|ETAGERE|MEUBLE|CUISINE|VALISE|BAGAGE|POUSSETTE|SIEGE AUTO|LUNETTES|MONTURE|VERRES|\bPNEU|BATTERIE|AMPOULE|BARBECUE|PLANCHA|TAILLE.HAIE|SOUFFLEUR|DEBROUSSAILL|COUPE.BORDURE|OUTIL|MARTEAU|PERFORATEUR|MEULEUSE|COMPRESSEUR|ESCABEAU|ECHELLE|IPHONE|IPAD|MACBOOK|IMAC|AIRPODS|APPLE WATCH|GALAXY|PIXEL|\bPS5\b|\bPS4\b|SWITCH|KINDLE|LISEUSE|AIRFRYER|MACHINE A CAFE|CENTRALE VAPEUR|\bFER A REPASSER|BALANCE|THERMOSTAT|ALARME|CAMERA|INTERPHONE|SERRURE|ROBINET|MITIGEUR|CHAUFFE.EAU|BIJOU|BRACELET|COLLIER|TENTE|SAC A DOS|RAQUETTE|SKI|SNOWBOARD|TAPIS DE COURSE|HALTERE|KAYAK|PADDLE/;
 
   // Ce qui se mange, se boit ou s'use en quelques jours : jamais de garantie.
-  var FOOD = /\bLAIT\b|\bPAIN\b|FROMAGE|YAOURT|BEURRE|OEUF|VIANDE|POULET|JAMBON|POISSON|FRUIT|LEGUME|POMME|BANANE|SALADE|TOMATE|PATES|\bRIZ\b|FARINE|SUCRE|CAFE MOULU|CAPSULES|\bTHE\b|BISCUIT|GATEAU|CHOCOLAT|BONBON|BIERE|\bVIN\b|SODA|\bEAU\b|JUS|CHIPS|SURGELE|PIZZA|SANDWICH|CROISSANT|BAGUETTE|PAPIER TOILETTE|ESSUIE.TOUT|LESSIVE|LIQUIDE VAISSELLE|SHAMPOING|DENTIFRICE|DEODORANT|COUCHES/;
+  var FOOD = /BOISSON|\bLAIT\b|\bPAIN\b|FROMAGE|YAOURT|BEURRE|OEUF|VIANDE|POULET|JAMBON|POISSON|FRUIT|LEGUME|POMME|BANANE|SALADE|TOMATE|PATES|\bRIZ\b|FARINE|SUCRE|CAFE MOULU|CAPSULES|\bTHE\b|BISCUIT|GATEAU|CHOCOLAT|BONBON|BIERE|\bVIN\b|SODA|\bEAU\b|JUS|CHIPS|SURGELE|PIZZA|SANDWICH|CROISSANT|BAGUETTE|PAPIER TOILETTE|ESSUIE.TOUT|LESSIVE|LIQUIDE VAISSELLE|SHAMPOING|DENTIFRICE|DEODORANT|COUCHES/;
 
   // Produits à date de péremption après ouverture (le pot ouvert « 12M »).
   var COSMETIC = /CREME|SERUM|SÉRUM|SHAMPOING|APRES.SHAMPOING|MASCARA|PARFUM|EAU DE TOILETTE|EAU DE PARFUM|LOTION|FOND DE TEINT|ROUGE A LEVRES|RAL\b|VERNIS|BAUME|SOIN|GEL DOUCHE|LAIT CORPS|DEMAQUILLANT|CORRECTEUR|POUDRE|FARD|CRAYON|SPF|SOLAIRE|HUILE/;
@@ -132,7 +133,7 @@
   // Enseignes de tout le reste : seulement pour bien nommer le vendeur.
   var OTHER_STORES = ["MONOPRIX", "PRINTEMPS", "GALERIES LAFAYETTE", "BHV", "LE BON MARCHE", "TATI", "LA HALLE",
     "VERTBAUDET", "OKAIDI", "ORCHESTRA", "AUBERT", "BOULANGER", "LEROY MERLIN", "ACTION", "HEMA", "FLYING TIGER",
-    "SOSTRENE GRENE", "CASA", "ZODIO", "DU BRUIT DANS LA CUISINE", "ALICE DELICE", "NORAUTO"];
+    "SOSTRENE GRENE", "CASA", "GIBERT JOSEPH", "GIBERT JEUNE", "ZODIO", "DU BRUIT DANS LA CUISINE", "ALICE DELICE", "NORAUTO"];
 
   var PHARMA = ["PHARMACIE", "PARAPHARMACIE", "SEPHORA", "NOCIBE", "NOCIBÉ", "MARIONNAUD", "YVES ROCHER", "KIKO"];
 
@@ -143,7 +144,246 @@
     decembre: 12, décembre: 12, dec: 12, déc: 12
   };
 
-  /* ------------------------------------------------- prétraitement image */
+  /* ------------------------------------------------- préparer la photo
+   *
+   * Un ticket photographié sur une table, de travers, dans l'ombre, se lit mal.
+   * On isole le papier, on aplatit l'éclairage, on redresse les lignes et on
+   * met les lettres à la taille que le lecteur préfère. La photo d'origine,
+   * elle, est gardée telle quelle comme preuve. */
+  var LETTER = 30;              // hauteur de lettre visée, en pixels
+  var MAX_PIXELS = 11e6;        // au-delà, l'iPhone refuse le canevas
+
+  function newCanvas(w, h) { var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+  function freeCanvas(c) { if (c) { c.width = 0; c.height = 0; } }
+
+  function boxBlur(a, w, h, r) {
+    var t = new Float32Array(a.length), out = new Float32Array(a.length), x, y, s, n;
+    for (y = 0; y < h; y++) {
+      s = 0; n = 0;
+      for (x = 0; x < Math.min(r, w); x++) { s += a[y * w + x]; n++; }
+      for (x = 0; x < w; x++) {
+        if (x + r < w) { s += a[y * w + x + r]; n++; }
+        if (x - r - 1 >= 0) { s -= a[y * w + x - r - 1]; n--; }
+        t[y * w + x] = s / n;
+      }
+    }
+    for (x = 0; x < w; x++) {
+      s = 0; n = 0;
+      for (y = 0; y < Math.min(r, h); y++) { s += t[y * w + x]; n++; }
+      for (y = 0; y < h; y++) {
+        if (y + r < h) { s += t[(y + r) * w + x]; n++; }
+        if (y - r - 1 >= 0) { s -= t[(y - r - 1) * w + x]; n--; }
+        out[y * w + x] = s / n;
+      }
+    }
+    return out;
+  }
+  function extreme(a, w, h, r, max) {
+    var t = new Float32Array(a.length), out = new Float32Array(a.length), x, y, k, v, q;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      v = a[y * w + x];
+      for (k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) { q = a[y * w + k]; if (max ? q > v : q < v) v = q; }
+      t[y * w + x] = v;
+    }
+    for (x = 0; x < w; x++) for (y = 0; y < h; y++) {
+      v = t[y * w + x];
+      for (k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) { q = t[k * w + x]; if (max ? q > v : q < v) v = q; }
+      out[y * w + x] = v;
+    }
+    return out;
+  }
+  // Le seuil qui sépare le mieux le clair du foncé.
+  function threshold(a) {
+    var H = new Float64Array(256), i, s = 0, wb = 0, sb = 0, best = -1, th = 128;
+    for (i = 0; i < a.length; i++) { H[a[i] | 0]++; s += a[i] | 0; }
+    for (i = 0; i < 256; i++) {
+      wb += H[i];
+      if (!wb) continue;
+      var wf = a.length - wb;
+      if (!wf) break;
+      sb += i * H[i];
+      var d = sb / wb - (s - sb) / wf, v = wb * wf * d * d;
+      if (v > best) { best = v; th = i; }
+    }
+    return th;
+  }
+
+  // Le papier : la plus grande zone claire et peu colorée de la photo.
+  function findPaper(img, W, H) {
+    var sc = 420 / Math.max(W, H), w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc)), i;
+    var c = newCanvas(w, h), x = c.getContext("2d", { willReadFrequently: true });
+    x.imageSmoothingQuality = "high";
+    x.drawImage(img, 0, 0, w, h);
+    var d = x.getImageData(0, 0, w, h).data, m = new Float32Array(w * h);
+    freeCanvas(c);
+    for (i = 0; i < m.length; i++) m[i] = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+    m = extreme(extreme(m, w, h, 6, true), w, h, 6, false);
+    var th = threshold(m), lab = new Int32Array(m.length), best = 0, bestN = 0, n = 0, st = [];
+    function push(p) { if (m[p] > th && !lab[p]) { lab[p] = n; st.push(p); } }
+    for (i = 0; i < m.length; i++) if (m[i] > th && !lab[i]) {
+      n++;
+      var cnt = 0;
+      push(i);
+      while (st.length) {
+        var p = st.pop(), px = p % w;
+        cnt++;
+        if (px) push(p - 1);
+        if (px < w - 1) push(p + 1);
+        if (p >= w) push(p - w);
+        if (p + w < m.length) push(p + w);
+      }
+      if (cnt > bestN) { bestN = cnt; best = n; }
+    }
+    var share = bestN / m.length, box = { x: 0, y: 0, w: W, h: H };
+    if (share <= 0.1 || share >= 0.97) return { box: box, mask: null, cut: true };
+    var L = new Int32Array(h), R = new Int32Array(h), top = 1e9, bot = -1, lef = 1e9, rig = -1;
+    for (i = 0; i < h; i++) { L[i] = 1e9; R[i] = -1; }
+    for (i = 0; i < m.length; i++) if (lab[i] === best) {
+      var yy = i / w | 0, xx = i % w;
+      if (xx < L[yy]) L[yy] = xx;
+      if (xx > R[yy]) R[yy] = xx;
+      top = Math.min(top, yy); bot = Math.max(bot, yy); lef = Math.min(lef, xx); rig = Math.max(rig, xx);
+    }
+    return { box: { x: lef / sc, y: top / sc, w: Math.min(W - lef / sc, (rig - lef + 1) / sc), h: Math.min(H - top / sc, (bot - top + 1) / sc) }, mask: { L: L, R: R, h: h, sc: sc }, cut: bot >= h - 2 };
+  }
+
+  // Gris, éclairage aplati, et tout ce qui dépasse du papier devient blanc.
+  function flatten(img, paper, scale) {
+    var box = paper.box, w = Math.round(box.w * scale), h = Math.round(box.h * scale);
+    var c = newCanvas(w, h), ctx = c.getContext("2d", { willReadFrequently: true });
+    w = c.width; h = c.height;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, box.x, box.y, box.w, box.h, 0, 0, w, h);
+    var D = ctx.getImageData(0, 0, w, h).data, f = new Uint8ClampedArray(w * h), i, x, y;
+    for (i = 0; i < f.length; i++) f[i] = D[i * 4] * 0.3 + D[i * 4 + 1] * 0.59 + D[i * 4 + 2] * 0.11;
+    D = null;
+    freeCanvas(c);
+    var k = Math.max(1, Math.round(Math.max(w, h) / 500)), bw = Math.ceil(w / k), bh = Math.ceil(h / k), b = new Float32Array(bw * bh);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var q = (y / k | 0) * bw + (x / k | 0);
+      if (f[y * w + x] > b[q]) b[q] = f[y * w + x];
+    }
+    b = boxBlur(extreme(extreme(b, bw, bh, 5, true), bw, bh, 5, false), bw, bh, 6);
+    for (y = 0; y < h; y++) {
+      var fy = Math.min(bh - 1.001, Math.max(0, y / k - 0.5)), iy = fy | 0, ay = fy - iy, dn = iy + 1 < bh ? bw : 0;
+      for (x = 0; x < w; x++) {
+        var fx = Math.min(bw - 1.001, Math.max(0, x / k - 0.5)), ix = fx | 0, ax = fx - ix, p = iy * bw + ix, r = ix + 1 < bw ? 1 : 0;
+        var B = (b[p] * (1 - ax) + b[p + r] * ax) * (1 - ay) + (b[p + dn] * (1 - ax) + b[p + dn + r] * ax) * ay;
+        f[y * w + x] = f[y * w + x] / Math.max(30, B) * 255;
+      }
+    }
+    var M = paper.mask;
+    if (M) for (y = 0; y < h; y++) {
+      var my = Math.round((box.y + y / scale) * M.sc), l = 1e9, rr = -1;
+      for (var t = -2; t <= 2; t++) {
+        var z = my + t;
+        if (z >= 0 && z < M.h && M.R[z] >= 0) { l = Math.min(l, M.L[z]); rr = Math.max(rr, M.R[z]); }
+      }
+      var from = ((l + 1) / M.sc - box.x) * scale, to = (rr / M.sc - box.x) * scale;
+      for (x = 0; x < w; x++) if (x < from || x > to) f[y * w + x] = 255;
+    }
+    return { f: f, w: w, h: h };
+  }
+
+  // La hauteur des lettres : celle des taches noires les plus courantes.
+  function letterHeight(P) {
+    var f = P.f, w = P.w, h = P.h, on = new Uint8Array(f.length), i, hs = [], st = [];
+    for (i = 0; i < f.length; i++) on[i] = f[i] < 165 ? 1 : 0;
+    for (i = 0; i < on.length; i++) if (on[i] === 1) {
+      var a = 1e9, b = -1, l = 1e9, r = -1, c = 0;
+      st.push(i); on[i] = 2;
+      while (st.length) {
+        var p = st.pop(), y = p / w | 0, x = p % w;
+        c++;
+        if (y < a) a = y; if (y > b) b = y; if (x < l) l = x; if (x > r) r = x;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var X = x + dx, Y = y + dy;
+          if (X >= 0 && Y >= 0 && X < w && Y < h && on[Y * w + X] === 1) { on[Y * w + X] = 2; st.push(Y * w + X); }
+        }
+      }
+      var bh = b - a + 1, bw = r - l + 1;
+      if (bh >= 6 && bh < h / 12 && bw < bh * 2.2 && bw > bh * 0.12 && c > 8) hs.push(bh);
+    }
+    hs.sort(function (p, q) { return p - q; });
+    return hs.length > 40 ? hs[hs.length * 0.6 | 0] : 0;
+  }
+
+  // La pente des lignes : l'angle où les lignes de texte se détachent le mieux.
+  function slope(P, side) {
+    var pts = [], x, y, w = side ? P.h : P.w, h = side ? P.w : P.h, k = Math.max(1, Math.round(P.w / 500));
+    for (y = 1; y < h - 1; y += k) for (x = 1; x < w - 1; x += k) if (P.f[side ? x * P.w + y : y * P.w + x] < 150) pts.push(x, y);
+    if (pts.length < 400) return 0;
+    function score(a) {
+      var t = Math.tan(a * Math.PI / 180), N = new Float32Array(Math.ceil((h + w) / k) + 2), s = 0, i;
+      for (i = 0; i < pts.length; i += 2) {
+        var r = ((pts[i + 1] - pts[i] * t + w * 0.25) / k) | 0;
+        if (r >= 0 && r < N.length) N[r]++;
+      }
+      for (i = 1; i < N.length; i++) { var d = N[i] - N[i - 1]; s += d * d; }
+      return s;
+    }
+    var best = 0, bs = -1, a, s;
+    for (a = -12; a <= 12; a += 0.5) { s = score(a); if (s > bs) { bs = s; best = a; } }
+    var mid = best;
+    for (a = mid - 0.4; a <= mid + 0.41; a += 0.1) { s = score(a); if (s > bs) { bs = s; best = a; } }
+    return best;
+  }
+
+  function loadImage(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("image")); };
+      img.src = url;
+    });
+  }
+
+  // Tout ce qui se mesure une seule fois sur la photo.
+  function measurePhoto(img) {
+    var W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, paper = findPaper(img, W, H), b = paper.box;
+    var pre = Math.min(1, 1600 / Math.max(b.w, 1), Math.sqrt(4e6 / (b.w * b.h)));
+    var P = flatten(img, paper, pre);
+    return { img: img, paper: paper, pre: pre, letter: letterHeight(P), angle: slope(P, false), side: slope(P, true), turn: 0 };
+  }
+
+  // L'image prête à lire, pour un réglage donné.
+  function render(ph, o) {
+    var b = ph.paper.box, size = o.size || LETTER, scale = ph.letter ? ph.pre * size / ph.letter : 1500 / b.w, i, x, y;
+    scale = Math.max(0.35, Math.min(4, scale, Math.sqrt(MAX_PIXELS / (b.w * b.h))));
+    var P = flatten(ph.img, ph.paper, scale), f = P.f, w = P.w, h = P.h;
+    // Les logos blanc sur noir deviennent noir sur blanc.
+    var g = Math.max(1, Math.round(size / 10)), gw = Math.ceil(w / g), gh = Math.ceil(h / g), dk = new Float32Array(gw * gh), nb = new Float32Array(gw * gh);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { i = (y / g | 0) * gw + (x / g | 0); nb[i]++; if (f[y * w + x] < 128) dk[i]++; }
+    for (i = 0; i < dk.length; i++) dk[i] /= nb[i];
+    dk = boxBlur(dk, gw, gh, Math.round(size * 0.9 / g));
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (dk[(y / g | 0) * gw + (x / g | 0)] > 0.64) f[y * w + x] = 255 - f[y * w + x];
+    // Un léger flou soude les points des tickets pâles, puis le gris redevient noir.
+    if (o.blur) {
+      var src = f;
+      f = new Uint8ClampedArray(src.length);
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        var s = 0, n = 0;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (y + dy >= 0 && y + dy < h && x + dx >= 0 && x + dx < w) { s += src[(y + dy) * w + x + dx]; n++; }
+        f[y * w + x] = s / n;
+      }
+    }
+    var c = newCanvas(w, h), ctx = c.getContext("2d"), id = ctx.createImageData(w, h), D = id.data, lo = o.lo, hi = o.hi;
+    for (i = 0; i < f.length; i++) { D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = (f[i] - lo) / (hi - lo) * 255; D[i * 4 + 3] = 255; }
+    ctx.putImageData(id, 0, 0);
+    var pad2 = 24, turn = o.turn == null ? ph.turn : o.turn, rad = (turn + (turn % 180 ? ph.side : -ph.angle)) * Math.PI / 180, co = Math.abs(Math.cos(rad)), si = Math.abs(Math.sin(rad));
+    var out = newCanvas(Math.ceil(w * co + h * si) + 2 * pad2, Math.ceil(h * co + w * si) + 2 * pad2), z = out.getContext("2d");
+    z.fillStyle = "#fff"; z.fillRect(0, 0, out.width, out.height);
+    z.imageSmoothingQuality = "high";
+    z.translate(out.width / 2, out.height / 2);
+    z.rotate(rad);
+    z.drawImage(c, -w / 2, -h / 2);
+    freeCanvas(c);
+    return out;
+  }
+
+  /* ------------------------------------------------- lecture sans préparation
+   *
+   * Secours : si la préparation échoue, la photo est lue presque telle quelle. */
 
   function toCanvas(blob) {
     return new Promise(function (resolve, reject) {
@@ -237,37 +477,123 @@
     if (n) n.textContent = msg;
   }
 
-  var worker = null;
-  function getWorker(T) {
-    if (worker) return Promise.resolve(worker);
-    say("Préparation du lecteur de texte… (quelques secondes la première fois)");
-    return T.createWorker("fra", 1, {
-      logger: function (m) {
-        if (m.status === "recognizing text") {
-          say("Lecture du ticket… " + Math.round((m.progress || 0) * 100) + " %");
-        } else if (m.status && m.status.indexOf("loading") === 0) {
-          say("Téléchargement du lecteur de texte…");
+  var workers = {}, stage = "Lecture du ticket…";
+  function getWorker(lang) {
+    if (workers[lang]) return workers[lang];
+    if (lang === "fra") say("Préparation du lecteur de texte… (quelques secondes la première fois)");
+    workers[lang] = loadTesseract().then(function (T) {
+      return T.createWorker(lang, 1, {
+        logger: function (m) {
+          if (m.status === "recognizing text") say(stage + " " + Math.round((m.progress || 0) * 100) + " %");
+          else if (m.status && m.status.indexOf("loading") === 0) say("Téléchargement du lecteur de texte…");
         }
-      }
-    }).then(function (w) {
-      worker = w;
-      return w;
+      });
+    });
+    workers[lang].catch(function () { delete workers[lang]; });
+    return workers[lang];
+  }
+
+  /* Les lectures successives d'une même photo. Deux suffisent quand elles sont
+   * d'accord ; les suivantes ne servent que si un champ clé hésite. */
+  var PASSES = [
+    { lang: "fra", psm: "4", lo: 100, hi: 230, blur: 1 },
+    { lang: "fra", psm: "6", lo: 110, hi: 240 },
+    { lang: "eng", psm: "6", lo: 100, hi: 235, size: 26 },
+    { lang: "fra", psm: "11", lo: 110, hi: 240 },
+    { lang: "fra", psm: "4", lo: 70, hi: 215, size: 22 }
+  ];
+
+  function readPhoto(ph, o) {
+    return getWorker(o.lang).then(function (w) {
+      return w.setParameters({ tessedit_pageseg_mode: o.psm, preserve_interword_spaces: "1", user_defined_dpi: "300" }).then(function () {
+        var cv;
+        try { cv = ph.measured ? render(ph.measured, o) : ph.plain; } catch (e) { ph.measured = null; cv = ph.plain; }
+        if (!cv) return toCanvas(ph.blob).then(function (c) { ph.plain = c; return w.recognize(c); });
+        return w.recognize(cv).then(function (r) { if (cv !== ph.plain) freeCanvas(cv); return r; });
+      });
+    }).then(function (res) { return { text: (res && res.data && res.data.text) || "", confidence: (res && res.data && res.data.confidence) || 0 }; });
+  }
+
+  function openPhoto(blob) {
+    return loadImage(blob).then(function (img) {
+      var ph = { blob: blob, measured: null, plain: null };
+      try { ph.measured = measurePhoto(img); } catch (e) { /* mémoire courte : lecture sans préparation */ }
+      return ph;
+    });
+  }
+
+  // Un texte qui a du sens porte des mots de ticket et des montants ; la
+  // confiance du lecteur, elle, peut être haute sur trois lettres au hasard.
+  var TICKET_WORDS = /TOTAL|\bTVA\b|MONTANT|CARTE|TICKET|FACTURE|MERCI|\bTEL\b|\bDATE\b|CAISSE|ARTICLE|CLIENT|SIRET|PAYER|\bEUR\b|EUROS|FRANCE|RUE|AVENUE|PLACE|VISITE|VENTE|VISA|MASTERCARD|FECHA|TARJETA|IMPORTE|RECEIPT|AMOUNT|SUMME|\bCHF\b/g;
+  function sense(text) {
+    var hits = {}, u = strip(text);
+    (u.match(TICKET_WORDS) || []).forEach(function (w) { hits[w] = 1; });
+    return 5 * Object.keys(hits).length + 2 * Math.min(8, (u.match(/\d[.,]\d{2}(?!\d)/g) || []).length);
+  }
+
+  // Première lecture. Si rien n'a de sens, la photo est peut-être en travers
+  // ou à l'envers : un essai rapide dans chaque sens, et on garde le meilleur.
+  function firstRead(ph) {
+    return readPhoto(ph, PASSES[0]).then(function (a) {
+      var base = sense(a.text);
+      if (base >= 14 || !ph.measured) return a;
+      var best = { turn: 0, score: base + 6 };
+      stage = "Je cherche le sens du ticket…";
+      return [270, 90, 180].reduce(function (p, turn) {
+        return p.then(function () {
+          if (best.turn && best.score >= 20) return;
+          return readPhoto(ph, { lang: "fra", psm: "6", lo: 110, hi: 240, size: 22, turn: turn }).then(function (r) {
+            var s = sense(r.text);
+            if (s > best.score) best = { turn: turn, score: s };
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        if (!best.turn || !ph.measured) return a;
+        ph.measured.turn = best.turn;
+        return readPhoto(ph, PASSES[0]);
+      });
+    });
+  }
+
+  // Les photos d'un ticket, lues autant de fois qu'il faut.
+  function readAll(blobs) {
+    var photos = [], reads = [], texts = [], conf = 0, most = blobs.length > 1 ? 3 : PASSES.length;
+    function pass(n) {
+      stage = n === 0 ? "Lecture du ticket…" : n === 1 ? "Deuxième lecture, pour comparer…" : "Un champ hésite, je relis…";
+      say(stage);
+      var parts = [];
+      return blobs.reduce(function (p, blob, i) {
+        return p.then(function () {
+          if (n) return readPhoto(photos[i], PASSES[n]);
+          return openPhoto(blob).then(function (ph) { photos[i] = ph; return firstRead(ph); });
+        }).then(function (r) { parts.push(r.text); if (!n) conf += r.confidence / blobs.length; });
+      }, Promise.resolve()).then(function () {
+        var text = parts.length > 1 ? mergeParts(parts) : parts[0];
+        texts.push(text);
+        reads.push(readTicket(text));
+      });
+    }
+    var started = Date.now();
+    function next(n) {
+      var res = reads.length > 1 ? combine(reads) : null;
+      // Un vieux téléphone met longtemps : passé 25 secondes, on montre ce qu'on a.
+      if (n > 1 && Date.now() - started > 25000) return Promise.resolve(res || combine(reads));
+      if (n >= most || (res && !unsure(res))) return Promise.resolve(res || combine(reads));
+      // Une relecture qui échoue (hors ligne, mémoire) n'efface pas les précédentes.
+      return pass(n).catch(function (e) { if (!reads.length) throw e; }).then(function () { return next(n + 1); });
+    }
+    return next(0).then(function (res) {
+      res.texts = texts;
+      res.confidence = Math.round(conf);
+      res.cut = photos.length > 0 && !!photos[photos.length - 1].measured && photos[photos.length - 1].measured.paper.cut;
+      if (workers.eng) { workers.eng.then(function (w) { return w.terminate(); }).catch(function () {}); delete workers.eng; }
+      photos.forEach(function (ph) { freeCanvas(ph.plain); });
+      return res;
     });
   }
 
   function ocr(blob) {
-    return loadTesseract()
-      .then(function (T) {
-        return toCanvas(blob).then(function (cv) {
-          return getWorker(T).then(function (w) {
-            say("Lecture du ticket…");
-            return w.recognize(cv);
-          });
-        });
-      })
-      .then(function (res) {
-        return (res && res.data && res.data.text) || "";
-      });
+    return openPhoto(blob).then(firstRead).then(function (r) { return r.text; });
   }
 
   /* --------------------------------------------------------- utilitaires */
@@ -517,7 +843,7 @@
   var brandRe = {};
   function brandPattern(name) {
     var k = strip(name);
-    if (!brandRe[k]) brandRe[k] = new RegExp("(?:^|[^A-Z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*") + "(?![A-Z0-9])");
+    if (!brandRe[k]) brandRe[k] = new RegExp("(?:^|[^A-Z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+(?=[A-Z]$)/, "[ .]").replace(/ +/g, "\\s*") + "(?![A-Z0-9])");
     return brandRe[k];
   }
   function matchBrand(text, list) {
@@ -565,12 +891,13 @@
     }
     return prev[b.length] <= 1;
   }
-  function fuzzyStore(header) {
+  function fuzzyStore(header, among) {
+    var list = among || STORES;
     var words = strip(header).split(/[^A-Z0-9]+/);
-    for (var i = 0; i < STORES.length; i++) {
-      var k = strip(STORES[i]);
+    for (var i = 0; i < list.length; i++) {
+      var k = strip(list[i]);
       if (k.length < 5 || /\s/.test(k)) continue;
-      for (var j = 0; j < words.length; j++) if (words[j].length >= 4 && near(words[j], k)) return STORES[i];
+      for (var j = 0; j < words.length; j++) if (words[j].length >= 4 && near(words[j], k)) return list[i];
     }
     return "";
   }
@@ -784,6 +1111,458 @@
   }
   function statedWarranty(text) { return warrantyInfo(text).months; }
   function warrantyFrom(text) { return warrantyInfo(text).months; }
+
+  /* ------------------------------------------------- lecture structurée
+   *
+   * Un ticket devient un objet : type, enseigne, date, total, taxes, articles.
+   * Les calculs du ticket servent de preuve : un total répété, égal à la somme
+   * des lignes, ou qui retombe sur sa TVA, est sûr. Sans preuve, le champ est
+   * signalé, et un champ illisible reste vide. Rien n'est ajusté pour faire
+   * tomber le compte juste. */
+
+  function cleanLines(text) {
+    return String(text || "").split(/\r?\n/).map(function (l) {
+      return l.replace(/\s{2,}/g, " ").trim()
+        .replace(/\bO(?=\s?[.,]\s?[O0-9]{2}(?![A-Za-z]{4}))/g, "0")
+        .replace(/([.,]\s?)([O0-9]{2})(?=\s|€|-|$|CHF|EUR)/g, function (a, p, d) { return p + d.replace(/O/g, "0"); })
+        .replace(/(\d)\s?([.,])\s(\d{2})(?!\d)/g, "$1$2$3")
+        .replace(/(\d)\s([.,]\d{2})(?!\d)/g, "$1$2")
+        .replace(/(\d+)€(\d{2})(?!\d)/g, "$1,$2 €");
+    }).filter(function (l) { return /[A-Za-zÀ-ÿ0-9]/.test(l); });
+  }
+
+  // Tous les montants d'une ligne, avec leur signe et leur place.
+  function nums(line) {
+    var re = /(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)[.,](\d{2})(?!\d)(?![.,\/:]\d)(?!\s?%)/g, out = [], m;
+    while ((m = re.exec(line))) {
+      var before = line.charAt(m.index - 1), whole = m[1], at = m.index;
+      if (/[.,:\/]/.test(before)) continue;
+      var cut = whole.search(/\s/);
+      if (cut !== -1 && /[A-Za-z0-9-]/.test(before)) { whole = whole.slice(cut + 1); at += cut + 1; }
+      var v = parseFloat(whole.replace(/\s/g, "") + "." + m[2]), end = m.index + m[0].length;
+      if (!isFinite(v) || v > 99999) continue;
+      var neg = /-\s?$/.test(line.slice(0, at)) && !/[A-Za-z0-9]-\s?$/.test(line.slice(0, at)) || /^\s?-(?!\d)/.test(line.slice(end));
+      out.push({ v: v, neg: neg, at: at, end: end });
+    }
+    return out;
+  }
+  function same(a, b, tol) { return Math.abs(a - b) <= (tol || 0.011); }
+  function cents(n) { return Math.round(n * 100) / 100; }
+
+  // Mois de quelques pays voisins, en plus du français.
+  var MONTHS_X = { january: 1, feb: 2, february: 2, march: 3, mar: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8, sept: 9, september: 9, october: 10, november: 11, dec: 12, december: 12,
+    enero: 1, ene: 1, febrero: 2, marzo: 3, abril: 4, abr: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, ago: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12, dic: 12,
+    januar: 1, februar: 2, marz: 3, mai: 5, juni: 6, juli: 7, oktober: 10, okt: 10, dezember: 12, dez: 12, gennaio: 1, gen: 1, febbraio: 2, aprile: 4, maggio: 5, mag: 5, giugno: 6, giu: 6, luglio: 7, lug: 7, settembre: 9, set: 9, ottobre: 10, ott: 10, dicembre: 12 };
+
+  // Dates du ticket, avec ou sans heure collée.
+  function datesOf(lines) {
+    var out = [];
+    lines.forEach(function (l, i) {
+      var seen = [], m, y;
+      function add(yy, mm, dd, raw, cut) {
+        yy = +yy; if (yy < 100) yy += 2000;
+        if (plausible(yy, +mm, +dd, false)) seen.push({ date: iso(yy, +mm, +dd), raw: raw, line: i, two: +mm <= 12 && +dd <= 12 && +mm !== +dd, cut: !!cut });
+      }
+      var re = /(?:^|[^\d.,\/-]|[A-Za-z][.,])(\d{1,2})\s?([\/.-])\s?(\d{1,2})\s?\2\s?(20\d{2}|\d{2})(?![\d])/g;
+      while ((m = re.exec(l))) add(m[4], m[3], m[1], m[0].trim(), m[1].length === 1 && m[3].charAt(0) === "0");
+      re = /(?:^|[^\d])(20\d{2})[-\/.](\d{2})[-\/.](\d{2})(?!\d)/g;
+      while ((m = re.exec(l))) add(m[1], m[2], m[3], m[0].trim());
+      re = /(\d{1,2})(?:er|st|nd|rd|th)?[ .-]{0,2}([A-Za-zÀ-ÿ]{3,10})[ .'’°-]{0,3}(20\d{2}|\d{2})(?!\d)/g;
+      while ((m = re.exec(l))) {
+        var k = strip(m[2]).toLowerCase(), mo = MONTHS[k] || MONTHS_X[k];
+        if (mo) add(m[3], mo, m[1], m[0].trim());
+      }
+      re = /(?:^|\D)(\d{2})(\d{2})(20\d{2})([01]\d|2[0-3])[0-5]\d[0-5]\d(?!\d)/g;
+      while ((m = re.exec(l))) add(m[3], m[2], m[1], m[0].trim());
+      var time = /(?:^|\D)([01]?\d|2[0-3])\s?[:hH]\s?[0-5]\d/.test(l) || /\bA\s\d{2}[-:]\d{2}[-:]\d{2}/.test(l);
+      seen.forEach(function (d) {
+        d.score = (time ? 3 : 0) + (/DATE|FECHA|DATUM|DATA|\bLE\b|FACTURE|VENTE|TICKET/.test(strip(l)) ? 2 : 0);
+        d.time = time;
+        out.push(d);
+      });
+    });
+    return out;
+  }
+  function dateOf(lines) {
+    var all = datesOf(lines), by = {}, best = null;
+    all.forEach(function (d) {
+      var k = by[d.date] || (by[d.date] = { date: d.date, raw: d.raw, score: 0, n: 0, time: false, two: d.two, cut: true });
+      k.score += d.score + 1; k.n++; k.time = k.time || d.time; k.cut = k.cut && d.cut;
+    });
+    var list = Object.keys(by).map(function (k) { return by[k]; });
+    list.forEach(function (d) {
+      if (!best || d.score > best.score) best = d;
+    });
+    // Entrée puis sortie, commande puis paiement : on paie à la fin.
+    list.forEach(function (d) {
+      if (best && d.time && best.time && d.date > best.date && (new Date(d.date) - new Date(best.date)) / 864e5 <= 31) best = d;
+    });
+    return { best: best, others: list.filter(function (d) { return d !== best; }) };
+  }
+
+  /* Pays et devise, d'après ce qui est imprimé. */
+  function placeOf(up) {
+    var c = null, m, best = 0;
+    function count(re) { return (up.match(re) || []).length; }
+    var hints = {
+      CH: 2 * count(/\bCHE-?\s?\d/g) + count(/CHF(?![A-Z])/g),
+      FR: count(/SIRET|\bNAF\b|\bAPE\b|\bFR\s?\d{2}\s?\d{9}\b|\bRCS\b|\bTVA\b|T\.V\.A|TICKET CLIENT|SANS CONTACT|CARTE BANCAIRE|\bFRANCE\b|\bFRF\b|(?:^|\D)0[1-9](?:[ .,-]?\d{2}){4}(?!\d)|\b\d{5} [A-Z]{4,}/g),
+      ES: 2 * count(/FECHA|IMPORTE|LITROS|GRACIAS|TARJETA|\bVENTA\b/g),
+      IT: 2 * count(/SCONTRINO|DOCUMENTO COMMERCIALE|PARTITA IVA|GRAZIE/g),
+      DE: 2 * count(/STEUERNUMMER|SUMME|VIELEN DANK|\bUST-?ID/g),
+      GB: 2 * count(/\bVAT\s?(?:NO|REG)|\bGBP\b/g)
+    };
+    Object.keys(hints).forEach(function (k) { if (hints[k] > best) { best = hints[k]; c = k; } });
+    var money = { CHF: count(/CHF(?![A-Z])/g), EUR: count(/€|EUR(?:OS?)?(?![A-Z])/g), GBP: count(/£|\bGBP\b/g), USD: count(/\bUSD\b|US\$/g) }, cur = null;
+    best = 0;
+    // Un « € » mal imprimé se lit parfois « £ » : l'euro l'emporte.
+    if (money.EUR) money.GBP = 0;
+    Object.keys(money).forEach(function (k) { if (money[k] > best) { best = money[k]; cur = k; } });
+    if (!cur && /^(?:FR|ES|IT|DE)$/.test(c || "")) cur = "EUR";
+    m = /1[.,]00\s?([A-Z]{3})\s?=\s?(\d+[.,]\d{2,6})\s?([A-Z]{3})/.exec(up);
+    var rate = m ? { from: m[1], to: m[3], r: parseFloat(m[2].replace(",", ".")) } : null;
+    if (rate) cur = rate.from;
+    return { country: c, currency: cur, rate: rate };
+  }
+
+  var K5 = /NET A PAYER|TOTAL A PAYER|(?:^|[^A-Z])A PAYER|TOTAL TTC|MONTANT TTC|AMOUNT DUE|ZU ZAHLEN|MONTANT REEL/;
+  var K4 = /TOTAL ?\(? ?EUR|TOTAL GENERAL|TOTAL VENT|TOTAL TICKET|TOTAL FACTURE|TOTAL CLIENT|TOTAL COMMANDE/;
+  var K3 = /(?:^|[^A-Z\/])(?:T[O0]TA[LI]\]?|SUMME|TOTALE|IMPORTE)(?![A-Z])/;
+  var K2 = /LOCAL CURRENCY|S\/TOTAL|SOUS.TOTAL|SUBTOTAL|CARTE BANC|CARTE BLEUE|CARTE CREDIT|\bCB\b|\bVISA\b|MASTERCARD|\bEMV\b|\bMONTANT\b|PAYMENT|PAIEMENT|REGLEMENT|\bCREDIT\b|DEBIT|TARJETA|ESPECES|\bCHEQUE\b/;
+  var KNO = /\bREMISE|RESISE|\bRENISE|FIDELITE|CAGNOTTE|POINTS?\b|ECONOMI|RENDU|MONNAIE|CHANGE DUE|\bHT\b|H\.T|HORS TAXE|NET TOTAL|TOTAL TVA|ARTICLES?\b|SOLDE|\bDONT\b|CAPITAL SOCIAL|AU CAPITAL|INDEMNITE|PENALITE/;
+
+  // La taxe : un taux imprimé, et un montant du ticket qui lui correspond.
+  function taxOf(lines, total) {
+    var rates = {}, amounts = [], best = null, hasTax = false;
+    lines.forEach(function (l) {
+      var u = strip(l), re = /(\d{1,2}(?:[.,]\d{1,2})?)\s?%/g, m;
+      if (/\bT\.?V\.?A\b|\bTUA\b|\bVAT\b|\bMWST\b|\bIVA\b|TAUX|\bTAX/.test(u)) hasTax = true;
+      while ((m = re.exec(l))) { var r = parseFloat(m[1].replace(",", ".")); if (r > 0 && r < 30) rates[r] = 1; }
+      if (nums(l).length >= 3 && (m = /(?:^|[^\d.,])(20|10|5|2)[.,](00|50|10)(?!\d)/.exec(u))) rates[parseFloat(m[1] + "." + m[2])] = 1;
+      nums(l).forEach(function (n) { amounts.push(n.v); });
+    });
+    var T = Math.abs(total || 0);
+    if (!T || !hasTax) return { has: hasTax, tax: null, seen: Object.keys(rates).length > 0 };
+    Object.keys(rates).forEach(function (r) {
+      var tax = T - T / (1 + r / 100), net = T - tax;
+      var a = amounts.filter(function (v) { return same(v, tax, 0.016); })[0], b = amounts.filter(function (v) { return same(v, net, 0.016); })[0];
+      if (a != null && (!best || (b != null && best.base == null))) best = { rate: +r, tax: a, base: b == null ? null : b, gross: T };
+    });
+    return { has: true, tax: best, seen: true };
+  }
+
+  /* Les articles : du haut du ticket jusqu'au premier total. Une ligne qui se
+   * termine par un prix ferme un article ; le texte sans prix juste au-dessus
+   * est son nom. Remises et éco-participation se rattachent à l'article. */
+  var STOPLINE = /^\W*(?:OTAL|S\/TOTAL|SOUS.?TOTAL|SUBTOTAL|NET TOTAL|NET A PAYER|T[O0]TA[LI]\b|TL\b|TOTAL|MONTANT|CARTE B|TVA|TOTAL HT|SOUS )/;
+  var SKIP = /\bTEL\b|\bTRANS\b|SIRET|\bNAF\b|\bCAISSE\b|\bVENDEUR\b|MAGASIN|CARTE|\bAVENUE\b|\bRUE\b|\bPLACE\b|\bPASSAGE\b|OUVERT|DIMANCHE|\bCHK\b|BONJOUR|BIENVENUE|WWW|HTTP|@|DESCRIPTION|DESIGNATION|QUANTITE|REFERENCE|\bPRIX\b|IMMEDIATE|RETOUR ARTICLE|\b\d{5} [A-Z]{3}|\bVENTE$|DOCUMENT ORIGINAL|\bREF\/|€\/|POIDS TOTAL|TICKET|\bEUR$|CURRENCY|\bAMOUNT|MARK-?UP|\bRATE\b|VARIABLE VAT|\bCHF$/;
+  function itemsOf(lines, neg) {
+    var out = [], pend = [], last = null, done = false;
+    lines.forEach(function (l, i) {
+      if (done) return;
+      var u = strip(l), a = nums(l), p = a[a.length - 1];
+      // « HP 15 599,00 » : 15 599 ou 599 ? Le reste du ticket tranche.
+      var sp = p ? l.slice(p.at, p.end).search(/\s\S*$/) : -1;
+      if (sp !== -1) {
+        var less = parseFloat(l.slice(p.at + sp, p.end).trim().replace(",", ".")), others = [];
+        lines.forEach(function (o, j) { if (j !== i) nums(o).forEach(function (n) { others.push(n.v); }); });
+        if (others.some(function (v) { return same(v, less); }) && !others.some(function (v) { return same(v, p.v); })) { p = { v: less, neg: p.neg, at: p.at + sp + 1, end: p.end }; a[a.length - 1] = p; }
+      }
+      if (out.length && STOPLINE.test(u)) { done = true; return; }
+      if (STOPLINE.test(u)) { pend = []; return; }
+      if (a.length && /\bVAT\b|\bMWST\b|\bT\.?V\.?A\b|\d\s?%/.test(u)) { if (out.length) done = true; pend = []; return; }
+      var tail = p ? l.slice(p.end).replace(/€|EUR|CHF|\(\d\)/g, "").trim() : "";
+      var atEnd = p && /^[-|)\]]?\s?(?:[A-Z]?\d?|a\)?|[€ÇEËÉ<]{0,2}\W{0,2})$/.test(tail.replace(/^-\s?/, ""));
+      if (/RE[MNS]I[SE]E|\bPROMO|REDUCTION|RABAIS|FID.{0,4}LITE|DISCOUNT/.test(u)) { if (last && a.length && p.v < last.line_total) last.discount = cents(last.discount + p.v); pend = []; return; }
+      if (/[ÉE]CO.{0,3}PART|\bD3E\b|\bDEEE\b|^\W*PART\b/.test(u)) { if (last && a.length) { last.eco_fee = p.v; last.eco_fee_mode = /DONT|^\W*PART\b/.test(u) ? "incluse" : "ajoutee"; } pend = []; return; }
+      if (datesOf([l]).length || /^\W*\d{2}[:.]\d{2}/.test(u)) { pend = []; return; }
+      if (SKIP.test(u) && !atEnd) { pend = []; return; }
+      if (!atEnd || p.v <= 0) {
+        if (a.length === 0 && /[A-Za-zÀ-ÿ]{3}/.test(l)) { pend.push(l); if (pend.length > 2) pend.shift(); }
+        return;
+      }
+      if (SKIP.test(u) && /\bTEL\b|SIRET|CAPITAL/.test(u)) return;
+      var before = l.slice(0, a[0].at).replace(/\b\d{6,}\b/g, " ").replace(/^\W*\d{1,3}\s?[xX*]?\s(?=\S)/, " ");
+      var own = (before.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).join("").length >= 4;
+      var name = own && !/^\W*[A-Z]?\s?\d{5,}/.test(l) ? before : pend.join(" ") + (own ? " " + before : "");
+      name = cleanLabel(name.replace(/^\W*\d{1,2}\s(?=[A-Za-z])/, ""));
+      var q = 1, m = /(\d{1,3})\s?[xX*]\s/.exec(l), unit = a.length > 1 ? a[a.length - 2].v : p.v;
+      if (m && a.length > 1 && same(+m[1] * unit, p.v, 0.02)) q = +m[1];
+      last = { label_raw: l, label_clean: name || "Article", named: !!name, ean: null, quantity: neg ? -q : q, unit: "piece", unit_price: q > 1 ? unit : p.v, line_total: neg ? -p.v : p.v, discount: 0, eco_fee: null, eco_fee_mode: null, warranty_candidate: false };
+      out.push(last); pend = [];
+    });
+    return out;
+  }
+  function sumOf(items) {
+    return cents(items.reduce(function (s, x) { return s + x.line_total - x.discount + (x.eco_fee_mode === "ajoutee" ? x.eco_fee || 0 : 0); }, 0));
+  }
+
+  // Le total : la valeur que le plus de lignes confirment.
+  function totalOf(lines, place, items) {
+    var by = {};
+    function vote(v, w, i, why) {
+      if (!(v > 0)) return;
+      var k = v.toFixed(2), b = by[k] || (by[k] = { v: v, score: 0, lines: {}, n: 0, strong: false });
+      if (b.lines[i]) return;
+      b.lines[i] = why; b.n++; b.score += w;
+      if (w >= 3) b.strong = true;
+    }
+    lines.forEach(function (l, i) {
+      var u = strip(l), a = nums(l), w = K5.test(u) ? 5 : K4.test(u) ? 4 : K3.test(u) ? 3 : K2.test(u) ? 2 : 0;
+      if (!w) return;
+      if (KNO.test(u) && !K5.test(u)) return;
+      if (/^\W*TOTAL (?!GEN|CLIENT|TICKET|FACT|COMM|TTC|TARJ|VENT|EUR|CHF|NET|CB|CARTE|A PAY|HT)[A-Z]{4,}/.test(u)) return;
+      if (!a.length) {
+        var whole = /(?:MONTANT|TOTAL|PAYER|TTC)\W{0,4}(\d{1,5})\s?(?:€|EUROS?\b|CHF\b)/.exec(u);
+        if (whole) { vote(+whole[1], w, i, u); return; }
+        for (var j = i + 1; j <= i + 2 && j < lines.length; j++) { var b = nums(lines[j]); if (b.length) { if (!KNO.test(strip(lines[j])) && !/[A-Z]{4,}/.test(strip(lines[j]).replace(/EUROS?|CHF/g, ""))) vote(b[b.length - 1].v, w, j, u); break; } }
+        return;
+      }
+      var from = u.search(K5.test(u) ? K5 : K4.test(u) ? K4 : K3.test(u) ? K3 : K2), after = a.filter(function (n) { return n.at >= from; });
+      if (!after.length) return;
+      // « TOTAL 26,66 133,33 159,99 » : taxe, hors taxe, TTC.
+      var pick = after.length > 1 ? Math.max.apply(null, after.map(function (n) { return n.v; })) : after[0].v;
+      vote(pick, w, i, u);
+    });
+    // Un montant avec sa devise, seul sur sa ligne.
+    lines.forEach(function (l, i) {
+      var m = /^\W*(?:€|EUR|CHF|£)\s?(\d+[.,]\d{2})(?!\d)|^\W*(\d+[.,]\d{2})\s?(?:€|EUR|CHF)\W*$/.exec(l);
+      if (m) vote(parseFloat((m[1] || m[2]).replace(",", ".")), 1.5, i, "devise");
+    });
+    var list = Object.keys(by).map(function (k) { return by[k]; });
+    var sum = items.length ? Math.abs(sumOf(items)) : 0;
+    list.forEach(function (c) {
+      c.tax = taxOf(lines, c.v).tax;
+      if (c.tax && c.tax.base != null) { c.score += 4; c.proof = "taxe"; } else if (c.tax) { c.score += 2; c.proof = c.proof || "taxe"; }
+      if (sum && same(c.v, sum, 0.021)) { c.score += 4; c.proof = "somme"; }
+      if (c.n >= 2) c.proof = c.proof || "répété";
+    });
+    list.sort(function (a, b) { return b.score - a.score || b.v - a.v; });
+    var best = list[0] || null, paid = null;
+    if (place.rate && list.length) {
+      var amounts = [];
+      lines.forEach(function (l) { if (!/=/.test(l)) nums(l).forEach(function (n) { amounts.push(n.v); }); });
+      amounts.forEach(function (x) { amounts.forEach(function (y) { if (!paid && x !== y && same(x * place.rate.r, y, y * 0.002 + 0.01)) { paid = y; best = { v: x, proof: "change", score: 9, n: 2 }; } }); });
+      if (!paid) best = Object.assign({}, best, { proof: null, n: 1 });
+    }
+    return { best: best, paid: paid, list: list };
+  }
+
+  function kindOf(lines, up, items) {
+    if (/ACHATS? OCCASION|\bRACHAT\b|NOUS VOUS ACHETONS|REPRISE OCCASION/.test(up)) return "rachat";
+    if (/AVOIR EMIS|TICKET (?:D.)?AVOIR|BON D.AVOIR|TICKET DE RETOUR|RETOUR ARTICLE|FACTURE D.AVOIR/.test(up)) return "avoir";
+    var card = /(?:CARTE BANCAIRE|SANS CONTACT|MASTERCARD|\bVISA\b|\bAID\b|COMPTANT)[\s\S]*(?:TICKET CLIENT|A CONSERVER|KEEP THIS RECEIPT|\bDEBIT\b)|RECU DU CLIENT/.test(up);
+    if (card && !/\bTVA\b|T\.V\.A|CARBURANT|LITROS|NET A PAYER|FACTURE|(?:^|\n)\W*(?:SOUS.?)?TOTAL|ARTICLE/.test(up)) return "ticket_cb";
+    if (/(?:^|\n)[^\n]{0,24}FACTURE\s?(?:N|\d|:|\n|[A-Z]?\d|[A-Z]{2,5} NOMBRE)/.test(up.slice(0, 900))) return "facture";
+    return "ticket";
+  }
+
+  /* L'enseigne. Une marque connue en tête de ticket est sûre ; un nom déduit
+   * de la mise en page devra être confirmé par une seconde lecture. */
+  var ADDRESS = /\b\d{5}\b|\b(?:RUE|AVENUE|BD|BOULEVARD|CHEMIN|ROUTE|RTE|PLACE|ALLEE|IMPASSE|PASSAGE|QUAI|ZAC|ZI|CEDEX)\b|\bTEL\b|(?:^|\D)0\d(?:[ .,-]?\d{2}){4}(?!\d)/;
+  function sellerOf(lines, joined, kind) {
+    function shopText(list) {
+      return list.filter(function (l) { return !ADDRESS.test(strip(l)); }).join("\n").replace(/(^|[^A-Za-zÀ-ÿ])(?:st|ste|saint|sainte)[ -]+[A-Za-zÀ-ÿ]+/gi, "$1 ");
+    }
+    var head = shopText(lines.slice(0, 10)), shops = STORES.filter(function (s) { return !TRADES.test(strip(s)); });
+    var known = matchBrand(head, shops) || splitBrand(head, shops) || signature(joined) || fuzzyStore(head, shops);
+    if (known) return { name: known.trim(), known: true };
+    var i, l, u, towns = {};
+    strip(joined).replace(/\b\d{4,5}\s+([A-Z]{3,})/g, function (all, t) { towns[t] = 1; return all; });
+    // Reçu de carte français : le commerçant est imprimé juste sous la date.
+    if (/CARTE BANCAIRE|COMPTANT|SANS CONTACT/.test(strip(joined))) for (i = 0; i < lines.length - 1; i++) {
+      if (/^\W*LE\W/.test(strip(lines[i])) && datesOf([lines[i]]).length) {
+        l = lines[i + 1].replace(/\s\S{1,2}$/, "").trim(); u = strip(l);
+        if (/[A-Z]{4}/.test(u) && !/\d{4}/.test(u)) { known = matchBrand(l, shops); return { name: known || l, known: !!known }; }
+      }
+    }
+    known = matchBrand(shopText(lines), shops.filter(function (s) { return !MAKER_KEYS[strip(s)]; }).concat(SERVICES));
+    if (known) return { name: known.trim(), known: true };
+    // « ERBE - 9 quai de la Résistance » : le pied de ticket redonne le nom, sans logo.
+    for (i = Math.floor(lines.length / 2); i < lines.length; i++) {
+      var foot = /^\W*([A-Z][A-Z0-9 &'.]{2,28}?)\s?[-–]\s?\d{1,4}\D{0,6}(?:RUE|QUAI|AVENUE|AV|BD|BOULEVARD|PLACE|CHEMIN|ROUTE|ALLEE|COURS|PASSAGE)\b/.exec(strip(lines[i]));
+      if (foot && !PAPERWORK.test(foot[1])) return { name: foot[1].trim(), known: false };
+    }
+    for (i = 0; i < Math.min(lines.length, 9); i++) {
+      l = lines[i].replace(/[^A-Za-zÀ-ÿ0-9'’&. -]/g, " ").replace(/\s{2,}/g, " ").trim(); u = strip(l);
+      if (l.length < 4 || l.length > 42 || ADDRESS.test(u) || PAPERWORK.test(u) || nums(lines[i]).length) continue;
+      if (/CARTE BANC|SANS CONTACT|SERVICE ACHAT|^A0000|\bPAGE\b|ESPACE DE|VENDEUR|^(?:M|MR|MME)\s/.test(u)) continue;
+      if (towns[(u.match(/[A-Z]{3,}/) || [])[0]]) continue;
+      var words = u.match(/[A-Z]{3,}/g) || [], letters = (u.match(/[A-Z]/g) || []).length;
+      // Du bruit : peu de lettres, ou des syllabes sans voyelle.
+      if (letters < 4 || letters / l.replace(/\s/g, "").length < 0.75 || !words.length || !words.some(function (w) { return w.length >= 4 && /[AEIOUY]/.test(w) && /[^AEIOUY]/.test(w); })) continue;
+      // « Traiteur asiatique » dit le métier : le nom est sur la ligne d'après.
+      var next = (lines[i + 1] || "").replace(/[^A-Za-zÀ-ÿ'’&. -]/g, " ").replace(/\s{2,}/g, " ").trim();
+      if (TRADES.test(u) && l.length < 28 && next.length > 3 && !ADDRESS.test(strip(lines[i + 1])) && !PAPERWORK.test(strip(next))) l += " " + next;
+      return { name: l, known: false };
+    }
+    return { name: "", known: false };
+  }
+  var TRADES = /^(?:BOULANGERIE|PATISSERIE|TABAC|BRASSERIE|RESTAURANT|TRAITEUR|BOUCHERIE|PRIMEUR|CREPERIE|SUSHI|KEBAB|PIZZA|STATION SERVICE|PHARMACIE|PARAPHARMACIE|CYCLES)/;
+  // Un logo posé entre deux mots : « GIBERT (dessin) JOSEPH ».
+  function splitBrand(head, shops) {
+    var h = strip(head);
+    for (var i = 0; i < shops.length; i++) {
+      var w = strip(shops[i]).split(/\s+/);
+      if (w.length !== 2 || w[0].length < 4 || w[1].length < 4) continue;
+      var re = new RegExp("(?:^|[^A-Z])" + w[0].replace(/\W/g, ".") + "[\\s\\S]{1,8}" + w[1].replace(/\W/g, ".") + "(?![A-Z])");
+      if (re.test(h)) return shops[i];
+    }
+    return "";
+  }
+  var MAKER_KEYS = {};
+  MAKERS.forEach(function (m) { MAKER_KEYS[strip(m)] = 1; });
+
+  function readTicket(text) {
+    var lines = cleanLines(text), joined = lines.join("\n"), up = strip(joined);
+    var place = placeOf(up), back = /AVOIR EMIS|TICKET (?:D.)?AVOIR|TICKET DE RETOUR|RETOUR ARTICLE/.test(up);
+    var items = itemsOf(lines, back), kind = kindOf(lines, up, items);
+    if (kind === "ticket_cb") items = [];
+    var tot = totalOf(lines, place, items), T = tot.best ? tot.best.v : null, tax = taxOf(lines, T);
+    var sum = Math.abs(sumOf(items));
+    var fuel = /CARBURANT|LITROS|SP9[58]|GAZOLE|GASOIL|\bE10\b/.test(up);
+    if (fuel && T && !(sum && same(sum, T, 0.021))) items = [{ label_raw: "", label_clean: "Carburant", named: true, ean: null, quantity: 1, unit: "L", unit_price: null, line_total: T, discount: 0, eco_fee: null, eco_fee_mode: null, warranty_candidate: false }];
+    var d = dateOf(lines), who = sellerOf(lines, joined, kind), credit = null, m;
+    if (kind === "avoir") {
+      m = /AVOIR[^\n]{0,12}VALABLE[^\n\d]{0,10}(\d{1,2})\s?(MOIS|ANS?)|VALABLE[^\n\d]{0,10}(\d{1,2})\s?(MOIS|ANS?)/.exec(up);
+      var n = m ? +(m[1] || m[3]) * (/^AN/.test(m[2] || m[4]) ? 12 : 1) : null, num = /AVOIR N[O0°]?\s?:?\s?(\d{4,})/.exec(up);
+      credit = { number: num ? num[1] : null, amount: T, validity_months: n, expires_on_printed: null };
+    }
+    var siret = /SIRET\D{0,4}((?:\d\s?){14})(?!\d)/.exec(up), sign = kind === "avoir" ? -1 : 1;
+    items.forEach(function (x) {
+      var k = strip(x.label_clean);
+      x.warranty_candidate = kind !== "avoir" && kind !== "rachat" && !FOOD.test(k) && !/BOISSON|CARBURANT/.test(k) && !!(GOODS.test(k) || makerOf(k) || (who.known && DURABLE.indexOf(who.name) !== -1 && Math.abs(x.line_total) >= 9));
+    });
+    return {
+      document_type: kind,
+      merchant: { name: who.name || null, branch: null, address: null, postal_code: null, city: null, country: place.country, registration_id: siret ? siret[1].replace(/\s/g, "") : null, vat_id: null },
+      date_raw: d.best ? d.best.raw : null, purchase_date: d.best ? d.best.date : null, time: null, date_cut: !!d.best && d.best.cut,
+      date_partial: !!d.best && lines.some(function (l) { return /(?:^|\D)\d{2}\/\d{2}\s+\d{1,2}[:h]\d{2}/.test(l) && !datesOf([l]).length; }), date_ambiguous: !!d.best && d.best.two && !place.country,
+      other_dates: d.others.map(function (x) { return { raw: x.raw, date: x.date, role: "autre" }; }),
+      currency: place.currency, total_raw: null, total: T == null ? null : sign * T,
+      prices_include_tax: !(tax.tax && tax.tax.base != null && sum && same(sum, tax.tax.base, 0.021)), total_excl_tax: tax.tax && tax.tax.base != null ? sign * tax.tax.base : null, total_tax: tax.tax ? sign * tax.tax.tax : null,
+      taxes: tax.tax ? [{ rate: tax.tax.rate, base: tax.tax.base == null ? null : sign * tax.tax.base, tax: sign * tax.tax.tax, gross: T == null ? null : sign * T }] : [],
+      items: items, global_discount: 0, tip: null, rounding: null,
+      paid_currency: tot.paid ? place.rate.to : null, paid_amount: tot.paid, payment_method: null, receipt_number: null,
+      credit_note: credit, printed_warranty: null, printed_return_policy: null, handwritten_notes: null, unreadable_fields: [], warnings: [],
+      _: { known: who.known, proof: tot.best ? tot.best.proof || null : null, strong: !!(tot.best && tot.best.strong), taxSeen: tax.seen, taxWord: tax.has, words: joined.length }
+    };
+  }
+
+  /* Plusieurs lectures du même ticket, avec des réglages différents : ce qui
+   * se retrouve d'une lecture à l'autre est sûr, le reste est signalé. */
+  function tally(reads, pick, weight) {
+    var by = {}, n = 0;
+    reads.forEach(function (r) {
+      var v = pick(r);
+      if (v == null || v === "") return;
+      n++;
+      var b = by[v] || (by[v] = { v: v, n: 0, w: 0 });
+      b.n++; b.w += weight ? weight(r) : 1;
+    });
+    var list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.w - a.w || b.n - a.n; });
+    return { best: list[0] || null, list: list, n: n };
+  }
+  function shopKey(s) { return strip(s).replace(/[^A-Z0-9]/g, ""); }
+
+  function combine(reads) {
+    var doubts = {}, settled = false, i;
+    var kind = tally(reads, function (r) { return r.document_type; }, function (r) { return r.document_type === "ticket" ? 1 : 1.4; }).best.v;
+    var country = tally(reads, function (r) { return r.merchant.country; }).best, cur = tally(reads, function (r) { return r.currency; }).best;
+
+    // Le total.
+    var T = tally(reads, function (r) { return r.total; }, function (r) { return r._.proof ? 3 : 1; }), total = T.best ? T.best.v : null;
+    var proven = reads.some(function (r) { return r.total === total && r._.proof; });
+    if (total == null) doubts.total = "Total illisible sur la photo : écris-le toi-même.";
+    else if (T.list.length > 1 && T.list[1].w * 2 > T.best.w) doubts.total = "Deux totaux possibles : " + money2(total) + " ou " + money2(T.list[1].v) + ".";
+    else if (!(proven && T.best.n >= 2)) {
+      // Rien d'autre sur le ticket ne confirme ce montant : une troisième
+      // lecture identique suffit pour s'arrêter, pas pour se taire.
+      doubts.total = "Aucun autre chiffre du ticket ne confirme ce total : compare avec la photo.";
+      settled = T.list.length === 1 && T.best.n >= 3;
+    }
+
+    // La date.
+    var D = tally(reads, function (r) { return r.purchase_date; }), date = D.best ? D.best.v : null;
+    // Entrée puis sortie de parking : une lecture qui a vu les deux dates tranche pour la dernière.
+    if (date) reads.forEach(function (r) {
+      if (r.purchase_date > date && (new Date(r.purchase_date) - new Date(date)) / 864e5 <= 31 && r.other_dates.some(function (o) { return o.date === date; })) D.later = r.purchase_date;
+    });
+    if (D.later) { D.list.sort(function (a, b) { return (b.v === D.later) - (a.v === D.later); }); D.best = D.list[0]; date = D.later; }
+    if (D.later && D.best.n < 2) doubts.date = "Deux dates sur le ticket : vérifie que c'est la bonne.";
+    else if (!date) doubts.date = "Date illisible sur la photo : écris-la toi-même.";
+    else if (!D.later && D.list.length > 1 && D.list[1].n >= D.best.n) doubts.date = "Deux dates possibles sur le ticket : vérifie le jour.";
+    else if (reads.every(function (r) { return r.purchase_date !== date || r.date_cut; })) doubts.date = "Le premier chiffre du jour a pu être coupé : vérifie la date.";
+    else if (D.best.n < 2) doubts.date = "Date difficile à lire : compare avec le ticket.";
+    else if (reads.some(function (r) { return r.purchase_date === date && r.date_ambiguous; }) && !country) doubts.date = "Le jour et le mois peuvent être inversés.";
+    else if (!D.later && reads.some(function (r) { return r.date_partial; })) doubts.date = "Une autre date du ticket est illisible : vérifie que c'est la bonne.";
+    else if (date > todayISO()) doubts.date = "Cette date est dans le futur.";
+
+    // L'enseigne : une marque connue, sinon un nom lu deux fois de la même façon.
+    var S = tally(reads.filter(function (r) { return r._.known; }), function (r) { return r.merchant.name; }), name = null;
+    if (S.best) {
+      name = S.best.v;
+      if (S.list.length > 1 && S.list[1].n >= S.best.n) doubts.seller = "Deux enseignes possibles : " + name + " ou " + S.list[1].v + ".";
+      else if (S.best.n < 2) doubts.seller = "Enseigne lue une seule fois : vérifie-la.";
+    } else {
+      var N = tally(reads, function (r) { return r.merchant.name && shopKey(r.merchant.name); });
+      if (N.best && N.best.n >= 2) for (i = 0; i < reads.length && !name; i++) if (reads[i].merchant.name && shopKey(reads[i].merchant.name) === N.best.v) name = reads[i].merchant.name;
+      // Une autre lecture a vu presque le même nom, à une lettre près : laquelle a raison ?
+      if (name && N.best.n < 4 && N.list.some(function (o) { return o !== N.best && sameLine(o.v, N.best.v); })) doubts.seller = "Une lettre du nom hésite : vérifie-le.";
+      if (!name) {
+        // Deux lectures presque pareilles : on propose, et on signale.
+        for (i = 0; i < reads.length && !name; i++) for (var j = i + 1; j < reads.length && !name; j++) {
+          var a = shopKey(reads[i].merchant.name || ""), b = shopKey(reads[j].merchant.name || "");
+          if (a && b && sameLine(a, b)) name = reads[i].merchant.name;
+        }
+        // Un métier seul n'est pas un nom : on garde la lecture la plus longue.
+        doubts.seller = name ? "Nom du magasin difficile à lire : vérifie-le." : "Nom du magasin illisible : écris-le toi-même.";
+      }
+    }
+
+    if (name && !S.best && TRADES.test(strip(name))) {
+      reads.forEach(function (r) { var m = r.merchant.name; if (m && m.length > name.length && strip(m).indexOf(strip(name).split(" ")[0]) === 0) name = m; });
+      doubts.seller = "Nom du magasin difficile à lire : vérifie-le.";
+    }
+    // Un seul mot inconnu : c'est peut-être une partie du nom.
+    if (name && !S.best && !doubts.seller && !/\s/.test(name.trim())) doubts.seller = "Nom lu en un seul mot : complète-le si besoin.";
+    // Les articles : la lecture dont la somme tombe juste, sinon la plus complète.
+    var tax = null, base = null;
+    reads.forEach(function (r) { if (!tax && r.total === total && r.total_tax != null) { tax = r; } });
+    base = tax && tax.total_excl_tax != null ? Math.abs(tax.total_excl_tax) : null;
+    function fits(r) { var s = Math.abs(sumOf(r.items)), t = Math.abs(total || 0); return r.items.length && t && (same(s, t, 0.021) || (base && same(s, base, 0.021))) ? 1 : 0; }
+    function names(r) { return r.items.filter(function (x) { return x.named; }).length; }
+    var most = reads.slice().sort(function (a, b) { return fits(b) - fits(a) || (fits(a) ? names(b) - names(a) || a.items.length - b.items.length : b.items.length - a.items.length); })[0];
+    var items = kind === "ticket_cb" ? [] : most.items, ok = !!fits(most);
+    if (items.length && !ok && total != null && kind !== "rachat") doubts.articles = "La somme des articles ne tombe pas sur le total : une ligne a pu être mal lue.";
+
+    var main = reads.filter(function (r) { return r.total === total && r.purchase_date === date; })[0] || reads[0];
+    var out = Object.assign({}, main, { document_type: kind, merchant: Object.assign({}, main.merchant, { name: name, country: country ? country.v : null }), purchase_date: date, currency: cur ? cur.v : null, total: total, items: items,
+      total_tax: tax ? tax.total_tax : null, total_excl_tax: tax ? tax.total_excl_tax : null, taxes: tax ? tax.taxes : [], doubts: doubts, settled: settled });
+    reads.forEach(function (r) {
+      if (r.credit_note && !out.credit_note) out.credit_note = r.credit_note;
+      if (r.credit_note && out.credit_note && out.credit_note.validity_months == null) out.credit_note.validity_months = r.credit_note.validity_months;
+      if (r.credit_note && out.credit_note && !out.credit_note.number) out.credit_note.number = r.credit_note.number;
+      if (r.paid_amount && r.total === total && !out.paid_amount) { out.paid_amount = r.paid_amount; out.paid_currency = r.paid_currency; }
+    });
+    if (kind !== "avoir") out.credit_note = null;
+    // Les lignes vues deux fois : même prix, et un mot du nom en commun.
+    function wordsOf(x) { return strip(x.label_clean).match(/[A-Z]{4,}/g) || []; }
+    var kept = [];
+    reads.forEach(function (r, k) {
+      r.items.forEach(function (x) {
+        var w = wordsOf(x), twice = x.named && !(total != null && x.line_total >= Math.abs(total)) && reads.some(function (o, j) {
+          return j !== k && o.items.some(function (y) { return same(y.line_total, x.line_total) && wordsOf(y).some(function (z) { return w.indexOf(z) !== -1; }); });
+        });
+        if (twice && !kept.some(function (y) { return same(y.line_total, x.line_total) && wordsOf(y).some(function (z) { return w.indexOf(z) !== -1; }); })) kept.push(x);
+      });
+    });
+    out.sure_items = kind === "ticket_cb" ? [] : kept;
+    return out;
+  }
+  function money2(v) { return Math.abs(v).toFixed(2).replace(".", ","); }
+  // Faut-il relire la photo autrement ? Seulement si un des trois champs clés hésite.
+  function unsure(res) { var d = res.doubts; return !!(d.total && !res.settled || d.date || d.seller); }
 
   /* ---------------------------------------------------------- l'analyse */
 
@@ -1005,14 +1784,146 @@
     return acc.join("\n");
   }
 
-  function ocrAll(list) {
-    var texts = [];
-    return list.reduce(function (p, blob, i) {
-      return p.then(function () {
-        if (list.length > 1) say("Lecture de la photo " + (i + 1) + " sur " + list.length + "…");
-        return ocr(blob).then(function (t) { texts.push(t); });
+  /* Du ticket lu à la fiche proposée : les règles habituelles choisissent le
+   * type et le nom ; magasin, date et total viennent des lectures comparées. */
+  function euros(v) { return Math.abs(v).toFixed(2).replace(".", ",") + " €"; }
+  function addMonths(date, n) {
+    var p = date.split("-").map(Number), last = new Date(Date.UTC(p[0], p[1] - 1 + n + 1, 0)).getUTCDate();
+    var d = new Date(Date.UTC(p[0], p[1] - 1 + n, Math.min(p[2], last)));
+    return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+  }
+  function toSheet(res) {
+    var texts = res.texts, main = texts[0], d = res.doubts, doutes = {}, k;
+    var found = (res.merchant.name ? 1 : 0) + (res.purchase_date ? 1 : 0) + (res.total != null ? 1 : 0);
+    // Le texte qui porte le bon total sert à nommer l'article.
+    for (k = 0; k < texts.length; k++) if (res.total != null && Math.abs(readTicket(texts[k]).total || 0) === Math.abs(res.total)) { main = texts[k]; break; }
+    var out = analyse(main);
+    if (out.lisible === false || (!found && res.confidence < 45)) return { lisible: false, commentaire: "Le texte n'a pas pu être déchiffré sur cette photo." };
+    if (out.type === "abonnement") {
+      if (!out.seller && res.merchant.name) out.seller = res.merchant.name;
+      if (d.total) doutes.amount = d.total;
+      out.doutes = doutes;
+      return out;
+    }
+    var T = res.total == null ? null : Math.abs(res.total), oldTotal = pickTotal(cleanLines(main)), kind = res.document_type;
+    out.seller = res.merchant.name || "";
+    out.purchaseDate = res.purchase_date || "";
+    if (d.seller) doutes.seller = d.seller;
+    if (d.date) doutes.purchaseDate = d.date;
+    if (d.total) doutes.total = d.total;
+
+    // Un nom d'article compte s'il se retrouve dans une autre lecture : un mot
+    // déformé n'y est pas, ou pas pareil.
+    var stores = {};
+    (out.seller || "").split(/\W+/).forEach(function (w) { stores[strip(w)] = 1; });
+    function confirmed(label) {
+      return (strip(label).match(/[A-Z]{4,}/g) || []).some(function (w) {
+        if (stores[w] || /^(?:CARTE|CREDIT|DEBIT|BANCAIRE|SANS|CONTACT|T?OTAL|SOUS|MONTANT|VENTE|TICKET|CLIENT|REMISE|FIDELITE|PAIEMENT|INFORMATIONS?|CONSERVER|FACTURE|DESIGNATION|QUANTITE|UNITAIRE|PART|DONT)$/.test(w)) return false;
+        return texts.filter(function (t) { return strip(t).indexOf(w) !== -1; }).length > 1;
       });
-    }, Promise.resolve()).then(function () { return list.length > 1 ? mergeParts(texts) : texts.join("\n"); });
+    }
+    // Facture dont les lignes sont hors taxes : Lapse garde ce qui a été payé.
+    var net = Math.abs(res.total_excl_tax || 0), ttc = net && T && same(Math.abs(sumOf(res.items)), net, 0.021) ? T / net : 1;
+    // La lecture structurée tombe juste : ses lignes nomment mieux les articles.
+    var good = T != null && !d.articles && kind !== "ticket_cb" && kind !== "rachat" && kind !== "avoir";
+    var lines = good ? res.items.filter(function (x) { return x.named && confirmed(x.label_clean) && x.line_total > 0 && strip(x.label_clean).replace(/[^A-Z]/g, "").length >= 4; }) : [];
+    if (lines.length && (out.type === "garantie" || out.type === "justificatif")) {
+      lines.sort(function (a, b) { return b.line_total - a.line_total; });
+      var one = lines[0], paid = cents((one.line_total - one.discount + (one.eco_fee_mode === "ajoutee" ? one.eco_fee || 0 : 0)) * ttc);
+      out.name = one.label_clean.slice(0, 60);
+      out.brand = makerOf(one.label_clean) || out.brand;
+      out.price = String(res.items.length === 1 && T != null ? T : paid);
+      var many = lines.filter(function (x) { return x.line_total >= 15; }).slice(0, 8);
+      delete out.articles;
+      if (many.length > 1) out.articles = many.map(function (x) { return { name: x.label_clean.slice(0, 60), brand: makerOf(x.label_clean), price: String(cents((x.line_total - x.discount) * ttc)) }; });
+      // Un ticket fait seulement de boissons ou de nourriture n'a pas de garantie.
+      if (out.type === "garantie" && !out.warrantyMonths && lines.every(function (x) { return FOOD.test(strip(x.label_clean)); })) { out.type = "aucun"; out.commentaire = "Repas ou boisson : rien à suivre dans le temps."; }
+    } else if (d.articles && (out.type === "garantie" || out.type === "justificatif")) {
+      // La somme ne tombe pas juste : on ne propose que les lignes lues deux fois.
+      var twice = res.sure_items.filter(function (x) { return x.line_total >= 15; }).sort(function (a, b) { return b.line_total - a.line_total; }).slice(0, 8);
+      delete out.articles;
+      out.name = twice.length ? twice[0].label_clean.slice(0, 60) : "";
+      out.brand = twice.length ? makerOf(twice[0].label_clean) : "";
+      out.price = String(twice.length ? cents(twice[0].line_total - twice[0].discount) : T);
+      if (twice.length > 1) out.articles = twice.map(function (x) { return { name: x.label_clean.slice(0, 60), brand: makerOf(x.label_clean), price: String(cents(x.line_total - x.discount)) }; });
+    } else if (out.price && (Number(out.price) === oldTotal || T == null || Number(out.price) > T)) out.price = T == null ? "" : String(T);
+    // Un seul article au prix hors taxes : c'est le total payé qui compte.
+    if (T && out.price && !out.articles && [1.2, 1.1, 1.055, 1.021].some(function (k) { return same(Number(out.price) * k, T, 0.021); })) out.price = String(T);
+    if (T == null) delete out.articles;
+    if (out.articles) {
+      out.articles = out.articles.filter(function (x) { return confirmed(x.name); });
+      if (out.articles.length < 2) delete out.articles;
+    }
+    if (out.name && (T == null || !confirmed(out.name)) && out.type !== "aucun") {
+      out.name = ""; out.brand = "";
+      if (!out.articles) out.price = T == null ? "" : String(T);
+      doutes.name = "Nom de l'article difficile à lire : écris-le toi-même.";
+    }
+    if (d.articles && (out.articles || out.type === "garantie")) doutes.articles = d.articles;
+    if (!out.name || out.name === "Ticket" || /^Achat /.test(out.name)) out.name = out.type === "aucun" ? "" : out.seller ? "Achat " + out.seller : "Ticket";
+
+    // Le code de TVA imprimé devant l'article : « R Stabilisateur ».
+    function bare(n) { return n.replace(/^[A-Za-z]\s+(?=[A-Za-zÀ-ÿ]{4})/, ""); }
+    out.name = bare(out.name);
+    (out.articles || []).forEach(function (x) { x.name = bare(x.name); });
+    out.total = T == null ? "" : String(T);
+    // Lapse compte en euros : un montant en francs suisses n'y entre pas tel quel.
+    if (res.currency && res.currency !== "EUR" && T != null) {
+      if (res.paid_amount && res.paid_currency === "EUR") {
+        out.total = String(res.paid_amount);
+        doutes.total = "Ticket de " + money2(T) + " " + res.currency + ", débité " + euros(res.paid_amount) + ".";
+      } else {
+        out.total = "";
+        doutes.total = "Ticket de " + money2(T) + " " + res.currency + " : écris le montant en euros.";
+      }
+      out.price = out.total;
+      delete out.articles;
+    }
+
+    if (kind === "avoir") {
+      var n = res.credit_note && res.credit_note.validity_months;
+      out.type = n && res.purchase_date ? "peremption" : "justificatif";
+      out.name = "Avoir" + (out.seller ? " " + out.seller : "");
+      out.brand = ""; out.warrantyMonths = ""; out.paoMonths = ""; out.price = out.total;
+      out.expiryDate = n && res.purchase_date ? addMonths(res.purchase_date, n) : "";
+      out.validite = n || 0;
+      delete out.articles;
+      out.commentaire = "C'est un avoir" + (T != null ? " de " + euros(T) : "") + (n ? ", valable " + n + " mois" : "") + ".";
+      if (!n) doutes.name = "Aucune durée de validité lue : ajoute la date limite de l'avoir.";
+    } else if (kind === "rachat") {
+      out.type = "justificatif";
+      out.name = "Rachat" + (out.seller ? " " + out.seller : "");
+      out.brand = ""; out.warrantyMonths = ""; out.price = "";
+      delete out.articles;
+      out.commentaire = "Reçu de rachat : cet argent t'a été versé, il n'est pas compté comme un achat.";
+    } else if (kind === "ticket_cb") {
+      if (out.type === "garantie" || out.type === "peremption") out.type = "justificatif";
+      out.name = out.type === "aucun" ? "" : "Paiement" + (out.seller ? " " + out.seller : "");
+      delete out.articles;
+      out.commentaire = "Reçu de carte bancaire : il prouve le paiement, pas l'achat. Garde aussi le ticket de caisse.";
+    }
+    out.document = kind;
+    out.doutes = doutes;
+    // Un conseil utile, seulement quand la photo est en cause.
+    if (T == null && res.cut) out.conseil = "Le bas du ticket semble coupé : reprends la photo en entier.";
+    else if ((T == null || !res.purchase_date) && res.confidence < 60) out.conseil = "Photo pâle ou floue : reprends-la bien à plat, en pleine lumière, pour une meilleure lecture.";
+    return out;
+  }
+
+  // Le texte d'un PDF est exact : seules comptent les hésitations des règles.
+  function pdfSheet(text) {
+    var out = analyse(text), r = readTicket(text), total = pickTotal(cleanLines(text)), doutes = {};
+    if (out.lisible === false || out.type === "abonnement") return out;
+    out.total = total ? String(total) : r.total != null ? String(Math.abs(r.total)) : "";
+    if (!out.total) doutes.total = "Total introuvable dans le PDF : écris-le toi-même.";
+    else if (r.total != null && total && !same(Math.abs(r.total), total)) doutes.total = "Deux totaux possibles : " + money2(total) + " ou " + money2(r.total) + ".";
+    if (!out.purchaseDate) doutes.purchaseDate = "Date introuvable dans le PDF : écris-la toi-même.";
+    else if (r.purchase_date && r.purchase_date !== out.purchaseDate) doutes.purchaseDate = "Plusieurs dates sur la facture : vérifie que c'est celle de l'achat.";
+    if (!out.seller) doutes.seller = "Nom du magasin introuvable : écris-le toi-même.";
+    if (r.currency && r.currency !== "EUR") { out.total = ""; out.price = ""; doutes.total = "Facture en " + r.currency + " : écris le montant en euros."; }
+    out.document = r.document_type === "facture" ? "facture" : "ticket";
+    out.doutes = doutes;
+    return out;
   }
 
   function run(input, opts) {
@@ -1020,22 +1931,19 @@
     var prompt = typeof input === "string" ? input : "";
     var mark = prompt.indexOf(PDF_MARK);
     if (images && mark !== -1) {
-      var res = analyse(prompt.slice(mark + PDF_MARK.length));
+      var res = pdfSheet(prompt.slice(mark + PDF_MARK.length));
       res.commentaire = (res.commentaire ? res.commentaire + " " : "") +
-        "Texte lu directement dans le PDF : relis les champs avant d'enregistrer.";
+        "Texte lu directement dans le PDF.";
       return Promise.resolve(res);
     }
     if (images) {
       var list = images.length ? Array.prototype.slice.call(images) : [images];
-      return ocrAll(list).then(function (text) {
-        var res = analyse(text);
-        if (list.length > 1) res.commentaire = "Ticket lu en " + list.length + " photos, recollées en un seul. " + (res.commentaire || "");
-        res.commentaire = (res.commentaire ? res.commentaire + " " : "") +
-          "Lecture faite par l'OCR du navigateur : relis les champs avant d'enregistrer.";
-        return res;
+      return readAll(list).then(function (res) {
+        var out = toSheet(res);
+        if (list.length > 1 && out.lisible !== false) out.commentaire = "Ticket lu en " + list.length + " photos, recollées en un seul. " + (out.commentaire || "");
+        return out;
       }).catch(function (err) {
-        var code = err && err.message === "cdn" ? "upstream_error" : "upstream_error";
-        return Promise.reject({ code: code, message: "OCR indisponible" });
+        return Promise.reject({ code: "upstream_error", message: "Lecture indisponible : " + (err && err.message || "") });
       });
     }
     return Promise.resolve(analyseEmail(typeof input === "string" ? input : ""));
@@ -1059,4 +1967,10 @@
   window.__lapseAnalyseEmail = analyseEmail;
   window.__lapseMergeParts = mergeParts;
   window.__lapseOcr = ocr;
+  window.__lapseRead = readTicket;
+  window.__lapseCombine = combine;
+  window.__lapseReadAll = readAll;
+  window.__lapseSheet = toSheet;
+  window.__lapsePhoto = openPhoto;
+  window.__lapsePdf = pdfSheet;
 })();
