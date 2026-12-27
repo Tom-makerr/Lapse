@@ -170,8 +170,8 @@ secrète, un mot de passe oublié reste irrécupérable. D'où aussi la
 réglages et les photos, à restaurer sur n'importe quel appareil.
 
 **Les sons** (Réglages → Sons, activés par défaut) sont calculés dans la page par
-`notesToWave()`, sans fichier audio : un clic à chaque appui, deux notes sur un
-interrupteur, un déclic au départ du scan, puis trois notes si tout est lu ou deux
+`notesToWave()`, sans fichier audio : une note feutrée à chaque appui, deux notes sur un
+interrupteur, un souffle au départ du scan, puis trois notes si tout est lu ou deux
 s'il reste un champ à vérifier. L'app se déclare « ambiante » : la musique en cours
 n'est pas coupée. `toastSound()` choisit le son qui suit un message.
 

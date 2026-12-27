@@ -3270,38 +3270,49 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
      le temps de se raviser. */
   /* Les sons.
    *
-   * Calculés ici, sans fichier à charger : la même lame douce partout, plus ou
-   * moins haute, plus un déclic d'appareil photo pour le scan. L'app se déclare
-   * « ambiante » : la musique en cours continue, et l'iPhone en mode silencieux
-   * reste silencieux. Un son en retard ne sert à rien : il est abandonné.
+   * Calculés ici, sans fichier à charger : un piano feutré, dans le médium, qui
+   * part sans claquer et s'éteint lentement dans un peu d'écho. Le scan part sur
+   * un souffle. L'app se déclare « ambiante » : la musique en cours continue, et
+   * l'iPhone en mode silencieux reste silencieux. Un son en retard ne sert à
+   * rien : il est abandonné.
    */
   // Chaque note : départ (s), hauteur (Hz, 0 pour un souffle), force, durée de chute (s).
   var NOTES = {
-    tap:     [[0, 1180, .16, .011], [0, 2360, .05, .005]],
-    on:      [[0, 784, .13, .022], [.055, 1175, .15, .034]],
-    off:     [[0, 1175, .13, .022], [.055, 784, .13, .034]],
-    ok:      [[0, 784, .13, .07], [.085, 1175, .15, .13]],
-    moins:   [[0, 784, .12, .05], [.08, 587, .13, .1]],
-    non:     [[0, 294, .22, .035], [.11, 294, .22, .05]],
-    photo:   [[0, 0, .2, .007], [0, 1700, .05, .006], [.075, 0, .14, .012], [.075, 1250, .05, .008]],
-    lu:      [[0, 784, .12, .07], [.09, 988, .13, .08], [.18, 1175, .16, .2]],
-    verifie: [[0, 988, .13, .08], [.13, 880, .14, .16]]
+    tap:     [[0, 523, .075, .03]],
+    on:      [[0, 440, .07, .07], [.075, 587, .08, .1]],
+    off:     [[0, 587, .07, .07], [.075, 440, .075, .1]],
+    ok:      [[0, 523, .085, .15], [.12, 784, .085, .26]],
+    moins:   [[0, 587, .08, .13], [.12, 440, .085, .22]],
+    non:     [[0, 392, .1, .12], [.15, 349, .1, .2]],
+    photo:   [[0, 0, .1, .09], [.03, 440, .07, .16]],
+    lu:      [[0, 523, .08, .18], [.14, 659, .08, .2], [.28, 784, .09, .38]],
+    verifie: [[0, 659, .085, .16], [.17, 587, .09, .3]]
   };
   var audio = null, sounds = {}, soundAt = {}, quiet = 0;
-  // Le son en échantillons : attaque de deux millièmes, chute douce, une harmonique.
+  // Le son en échantillons : une montée arrondie, deux cordes à peine désaccordées,
+  // des aigus qui s'effacent les premiers, puis trois échos faibles.
   function notesToWave(list, rate){
-    var end = 0;
-    list.forEach(function(n){ end = Math.max(end, n[0] + n[3] * 7); });
-    var out = new Float32Array(Math.ceil(end * rate)), last = 0, seed = 7;
+    var end = 0, TAU = 6.28318;
+    list.forEach(function(n){ end = Math.max(end, n[0] + n[3] * 6); });
+    var dry = new Float32Array(Math.ceil((end + .2) * rate)), out = new Float32Array(dry.length), seed = 7;
     list.forEach(function(n){
-      for (var i = Math.floor(n[0] * rate), k = 0; i < out.length; i++, k++){
-        var t = k / rate, env = Math.min(1, t / .002) * Math.exp(-t / n[3]), v;
-        if (env < .0005 && t > .002) break;
-        if (n[1]) v = Math.sin(6.28318 * n[1] * t) + .18 * Math.sin(6.28318 * n[1] * 2 * t) * Math.exp(-t / (n[3] * .5));
-        else { seed = (seed * 16807) % 2147483647; last += .45 * (seed / 1073741823.5 - 1 - last); v = last * 1.6; }
-        out[i] += v * n[2] * env;
+      var up = n[1] ? .009 : .05, last = 0;
+      for (var i = Math.floor(n[0] * rate), k = 0; i < dry.length; i++, k++){
+        var t = k / rate, env = (t < up ? .5 - .5 * Math.cos(Math.PI * t / up) : 1) * Math.exp(-t / n[3]), v;
+        if (env < .0004 && t > up) break;
+        if (n[1]) v = .5 * Math.sin(TAU * n[1] * .9988 * t) + .5 * Math.sin(TAU * n[1] * 1.0012 * t) +
+          .16 * Math.sin(TAU * n[1] * 2 * t) * Math.exp(-t / (n[3] * .35));
+        else { seed = (seed * 16807) % 2147483647; last += .06 * (seed / 1073741823.5 - 1 - last); v = last * 3; }
+        dry[i] += v * n[2] * env;
       }
     });
+    var echo = [[0, 1], [.053, .2], [.097, .13], [.151, .08]], fade = Math.floor(.03 * rate), low = 0;
+    for (var j = 0; j < out.length; j++){
+      var x = 0;
+      for (var e = 0; e < 4; e++){ var d = j - Math.floor(echo[e][0] * rate); if (d >= 0) x += dry[d] * echo[e][1]; }
+      low += .3 * (x - low);
+      out[j] = low * Math.min(1, (out.length - 1 - j) / fade);
+    }
     return out;
   }
   function wakeAudio(){
@@ -8059,7 +8070,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         { h: "Apparence et sons", list: [
           "Clair ou sombre : Lapse suit le réglage de ton téléphone, tout seul",
           "Réduire les animations : tout devient immédiat",
-          "Sons : un léger clic à chaque appui, un déclic quand la photo part à la lecture, trois notes quand le ticket est lu, deux notes s'il reste un point à vérifier. L'iPhone en mode silencieux les coupe"] },
+          "Sons : une note feutrée à chaque appui, un souffle quand la photo part à la lecture, trois notes quand le ticket est lu, deux notes s'il reste un point à vérifier. L'iPhone en mode silencieux les coupe"] },
         { h: "Rappels par défaut", p: "Le nombre de jours avant l'échéance où une fiche passe en priorité, pour chaque famille.",
           ex: "Abonnements à 7 jours : un prélèvement remonte dans l'accueil une semaine avant." },
         { h: "Notifications", local: true, p: "Les notifications sont activées d'office : à ta première action dans l'app, le téléphone te demande une seule fois l'autorisation. Ensuite, il te prévient aux jours de rappel. Tu peux les couper dans Réglages → Notifications sur cet appareil. Les rappels arrivent le matin, même quand l'app est fermée. Sur iPhone, il faut iOS 16.4 ou plus récent et Lapse sur l'écran d'accueil. Le réglage vaut pour chaque appareil." },
