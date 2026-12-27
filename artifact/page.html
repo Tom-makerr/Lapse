@@ -1960,10 +1960,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         <span class="gt">Inventaire</span>
         <div class="card rows-card">
           <div class="srow">
-            <div class="lab"><p>Garantie proposée par défaut</p></div>
+            <div class="lab"><p>Garantie en saisie manuelle</p><small>Avec un ticket, seule la durée écrite compte</small></div>
             <div class="choice" id="warChoice">
+              <button type="button" data-war="" aria-pressed="true">Non</button>
               <button type="button" data-war="12" aria-pressed="false">12 m</button>
-              <button type="button" data-war="24" aria-pressed="true">24 m</button>
+              <button type="button" data-war="24" aria-pressed="false">24 m</button>
               <button type="button" data-war="36" aria-pressed="false">36 m</button>
             </div>
           </div>
@@ -2339,7 +2340,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           <label class="f"><span>Date d'achat</span><input id="f_purchaseDate" type="date"></label>
           <label class="f" data-for="garantie"><span>Durée de garantie</span>
             <select id="f_warrantyMonths">
-              <option value="">À préciser — pas écrite sur le ticket</option>
+              <option value="">À préciser</option>
               <option value="24">24 mois — garantie légale (neuf, France)</option>
               <option value="12">12 mois — occasion / reconditionné</option>
               <option value="36">36 mois — constructeur 3 ans</option>
@@ -2784,7 +2785,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
   var prefs = {
     lead: { garantie: 30, abonnement: 7, peremption: 30, entretien: 14, fin: 60 },
-    defaultWarranty: "24",
+    // Durée posée d'avance sur une fiche écrite à la main, sans ticket. Vide : rien.
+    handWarranty: "",
     showArchived: false,
     calm: false,
     sounds: true,
@@ -3270,47 +3272,58 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
      le temps de se raviser. */
   /* Les sons.
    *
-   * Calculés ici, sans fichier à charger : un piano feutré, dans le médium, qui
-   * part sans claquer et s'éteint lentement dans un peu d'écho. Le scan part sur
-   * un souffle. L'app se déclare « ambiante » : la musique en cours continue, et
+   * Calculés ici, sans fichier à charger. Un appui n'est pas une note : c'est un
+   * toucher sourd et bref, comme un beau bouton. Seuls les moments qui comptent
+   * (scan, enregistrement) ont un halo : des notes qui montent lentement et se
+   * fondent. L'app se déclare « ambiante » : la musique en cours continue, et
    * l'iPhone en mode silencieux reste silencieux. Un son en retard ne sert à
    * rien : il est abandonné.
    */
-  // Chaque note : départ (s), hauteur (Hz, 0 pour un souffle), force, durée de chute (s).
+  // Chaque note : départ (s), matière (T toucher, H halo, S souffle), hauteur (Hz), force, durée de chute (s).
   var NOTES = {
-    tap:     [[0, 523, .075, .03]],
-    on:      [[0, 440, .07, .07], [.075, 587, .08, .1]],
-    off:     [[0, 587, .07, .07], [.075, 440, .075, .1]],
-    ok:      [[0, 523, .085, .15], [.12, 784, .085, .26]],
-    moins:   [[0, 587, .08, .13], [.12, 440, .085, .22]],
-    non:     [[0, 392, .1, .12], [.15, 349, .1, .2]],
-    photo:   [[0, 0, .1, .09], [.03, 440, .07, .16]],
-    lu:      [[0, 523, .08, .18], [.14, 659, .08, .2], [.28, 784, .09, .38]],
-    verifie: [[0, 659, .085, .16], [.17, 587, .09, .3]]
+    tap:     [[0, "T", 400, .11, .012]],
+    on:      [[0, "T", 480, .12, .015]],
+    off:     [[0, "T", 340, .13, .017]],
+    ok:      [[0, "H", 392, .055, .3], [.07, "H", 587, .05, .42]],
+    moins:   [[0, "H", 440, .05, .2], [.1, "H", 330, .055, .32]],
+    non:     [[0, "T", 300, .14, .022], [.13, "T", 300, .14, .026]],
+    photo:   [[0, "S", 700, .16, .16], [.05, "T", 380, .1, .018]],
+    lu:      [[0, "H", 349, .05, .5], [.1, "H", 523, .045, .55], [.2, "H", 659, .045, .75]],
+    verifie: [[0, "H", 440, .055, .3], [.2, "H", 392, .055, .5]]
   };
   var audio = null, sounds = {}, soundAt = {}, quiet = 0;
-  // Le son en échantillons : une montée arrondie, deux cordes à peine désaccordées,
-  // des aigus qui s'effacent les premiers, puis trois échos faibles.
+  // Le son en échantillons. Les échos sont nombreux et faibles : une pièce, pas une répétition.
   function notesToWave(list, rate){
-    var end = 0, TAU = 6.28318;
-    list.forEach(function(n){ end = Math.max(end, n[0] + n[3] * 6); });
-    var dry = new Float32Array(Math.ceil((end + .2) * rate)), out = new Float32Array(dry.length), seed = 7;
+    var end = 0, TAU = 6.28318, sin = Math.sin;
+    list.forEach(function(n){ end = Math.max(end, n[0] + n[4] * 6); });
+    var room = list.some(function(n){ return n[1] !== "T"; });
+    var dry = new Float32Array(Math.ceil((end + (room ? .45 : .02)) * rate)), out = new Float32Array(dry.length), seed = 7;
     list.forEach(function(n){
-      var up = n[1] ? .009 : .05, last = 0;
+      var kind = n[1], hz = n[2], tail = n[4], up = kind === "T" ? .003 : kind === "H" ? .045 : .09, a = 0, b = 0, ph = 0;
       for (var i = Math.floor(n[0] * rate), k = 0; i < dry.length; i++, k++){
-        var t = k / rate, env = (t < up ? .5 - .5 * Math.cos(Math.PI * t / up) : 1) * Math.exp(-t / n[3]), v;
-        if (env < .0004 && t > up) break;
-        if (n[1]) v = .5 * Math.sin(TAU * n[1] * .9988 * t) + .5 * Math.sin(TAU * n[1] * 1.0012 * t) +
-          .16 * Math.sin(TAU * n[1] * 2 * t) * Math.exp(-t / (n[3] * .35));
-        else { seed = (seed * 16807) % 2147483647; last += .06 * (seed / 1073741823.5 - 1 - last); v = last * 3; }
-        dry[i] += v * n[2] * env;
+        var t = k / rate, env = (t < up ? .5 - .5 * Math.cos(Math.PI * t / up) : 1) * Math.exp(-t / tail), v, noise = 0;
+        if (env < .0003 && t > up) break;
+        if (kind !== "H"){
+          seed = (seed * 16807) % 2147483647;
+          var g = Math.min(1, TAU * hz * (kind === "T" ? 3 : 1) / rate);
+          a += g * (seed / 1073741823.5 - 1 - a); b += g * (a - b); noise = b;
+        }
+        if (kind === "T"){
+          ph += TAU * hz * (1 + .6 * Math.exp(-t / .006)) / rate;
+          v = sin(ph) + .3 * sin(2 * ph) * Math.exp(-t / .006) + 1.4 * noise * Math.exp(-t / .005);
+        } else if (kind === "H"){
+          v = .4 * sin(TAU * hz * .9975 * t) + .4 * sin(TAU * hz * 1.0025 * t) + .3 * sin(TAU * hz * .5 * t) +
+            .1 * sin(TAU * hz * 2 * t) * Math.exp(-t / (tail * .5));
+        } else v = noise * 4;
+        dry[i] += v * n[3] * env;
       }
     });
-    var echo = [[0, 1], [.053, .2], [.097, .13], [.151, .08]], fade = Math.floor(.03 * rate), low = 0;
+    var echo = room ? [[0, 1], [.041, .16], [.067, .14], [.103, .12], [.149, .1], [.211, .08], [.283, .06], [.367, .04]] : [[0, 1]];
+    var fade = Math.floor((room ? .12 : .008) * rate), low = 0;
     for (var j = 0; j < out.length; j++){
       var x = 0;
-      for (var e = 0; e < 4; e++){ var d = j - Math.floor(echo[e][0] * rate); if (d >= 0) x += dry[d] * echo[e][1]; }
-      low += .3 * (x - low);
+      for (var e = 0; e < echo.length; e++){ var d = j - Math.floor(echo[e][0] * rate); if (d >= 0) x += dry[d] * echo[e][1]; }
+      low += .25 * (x - low);
       out[j] = low * Math.min(1, (out.length - 1 - j) / fade);
     }
     return out;
@@ -5911,7 +5924,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var t = toISO(today());
     if (formType === "garantie"){
       if (!el("f_purchaseDate").value) el("f_purchaseDate").value = t;
-      if (!el("f_warrantyMonths").value && !state.warrantyUnwritten) el("f_warrantyMonths").value = prefs.defaultWarranty;
+      if (!el("f_warrantyMonths").value && !state.fromTicket) el("f_warrantyMonths").value = prefs.handWarranty;
     }
     if (formType === "peremption" && !el("f_openedDate").value) el("f_openedDate").value = t;
     if (formType === "entretien" && !el("f_lastDoneDate").value) el("f_lastDoneDate").value = t;
@@ -5987,9 +6000,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (n.tagName === "SELECT" && !Array.prototype.some.call(n.options, function(o){ return o.value === String(v); })) return;
     n.value = String(v);
   }
-  function openForm(id, seed){
+  function openForm(id, seed, ticket){
     state.editing = id || null;
-    state.warrantyUnwritten = false;
+    // Avec un ticket, une facture ou un e-mail, la durée de garantie est celle
+    // qui y est écrite. Sinon elle reste à préciser : on n'en invente jamais.
+    state.fromTicket = !!(seed || ticket || state.pendingReceipt || state.pendingPdf);
     var it = id ? state.items.find(function(x){ return x.id === id; }) : null;
     el("formTitle").textContent = it ? "Modifier la fiche" : "Nouvelle fiche";
     FIELDS.forEach(function(k){
@@ -6004,11 +6019,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (it) formType = it.type;
     else if (seed && TYPES[seed.type]) formType = seed.type;
     if (!it){
-      el("f_warrantyMonths").value = prefs.defaultWarranty;
       if (seed) Object.keys(seed).forEach(function(k){ if (k !== "type") setField(k, seed[k]); });
-      // Un ticket lu sans durée de garantie écrite : on n'en invente pas.
-      state.warrantyUnwritten = !!(seed && seed.type === "garantie" && !seed.warrantyMonths);
-      if (state.warrantyUnwritten) el("f_warrantyMonths").value = "";
     }
     var says = [];
     if (!it && seed && !TYPES[seed.type]) says.push("Le ticket n'entre dans aucune des quatre catégories : choisis le type toi-même.");
@@ -6170,7 +6181,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     "- \"aucun\" pour ce qui ne laisse rien à garder : un repas, un café, des courses alimentaires, du carburant, un billet déjà utilisé.\n" +
     "N'attribue jamais un type par défaut : en cas de doute, \"justificatif\" si le ticket vaut d'être conservé, sinon \"aucun\". " +
     "Si le document mêle des courses ordinaires et un bien durable, retiens le bien durable. " +
-    "warrantyMonths : lis toutes les garanties écrites (« Garantie : 24 mois », « GTIE 2A », « garantie constructeur 1 an », « extension de garantie 3 ans », « garantie +3 ans », « 25 ans de garantie », « garantie à vie ») et garde la plus longue, en mois, telle qu'elle est écrite, même courte (« garantie 6 mois » donne 6) ; « +3 ans » ou « 3 ans supplémentaires » s'ajoute aux 24 mois légaux ; « à vie » vaut 120 ; sans aucune durée écrite, laisse warrantyMonths vide. " +
+    "warrantyMonths : lis toutes les garanties écrites (« Garantie : 24 mois », « GTIE 2A », « garantie constructeur 1 an », « extension de garantie 3 ans », « garantie +3 ans », « 25 ans de garantie », « garantie à vie ») et garde la plus longue, en mois, telle qu'elle est écrite, même courte (« garantie 6 mois » donne 6) ; « +3 ans » ou « 3 ans supplémentaires » s'ajoute aux 24 mois légaux ; « à vie » vaut 120 ; sans aucune durée écrite sur le document, laisse warrantyMonths vide : n'applique jamais 24 mois d'office. " +
     "« Vices cachés » et « retour sous 30 jours » ne sont pas des garanties. " +
     "seller est l'enseigne, même quand son logo n'est qu'un dessin : déduis-la du numéro de téléphone, du site web ou des mentions du ticket ; jamais une ville, une adresse, la société exploitante (SARL…) ou le nom du client. " +
     "brand est la marque du produit (Samsung, Bosch, Logitech, ou la marque propre de l'enseigne comme Rockrider ou Dexter ; iPhone donne Apple). " +
@@ -6190,7 +6201,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     '"price":"","serial":"","warrantyMonths":"","amount":"","period":"mensuel|annuel|trimestriel|hebdo","nextDate":"AAAA-MM-JJ",' +
     '"paoMonths":"","expiryDate":"AAAA-MM-JJ","articles":[{"name":"","brand":"","price":""}],"total":"","document":"ticket|facture|ticket_cb|avoir|rachat","doutes":{},"lisible":true,"commentaire":""}\n' +
     'Exemple : {"type":"garantie","name":"Lave-linge WAN28","brand":"Bosch","seller":"Darty","purchaseDate":"2026-03-14",' +
-    '"price":"549","serial":"","warrantyMonths":"24","amount":"","period":"","nextDate":"","paoMonths":"","expiryDate":"","articles":[],"lisible":true,"commentaire":""}\n';
+    '"price":"549","serial":"","warrantyMonths":"","amount":"","period":"","nextDate":"","paoMonths":"","expiryDate":"","articles":[],"lisible":true,"commentaire":""}\n';
   var SCAN_PROMPT = "Tu lis la photo d'un ticket de caisse, d'une facture (une image par page) ou de l'étiquette d'un produit, pour une application française qui suit les dates de garantie, d'abonnement et de péremption.\n" + SHAPE + RULES;
   var MAIL_PROMPT = "Tu lis le texte d'un e-mail de confirmation (commande, abonnement, période d'essai), pour une application française qui suit les dates de garantie, d'abonnement et de péremption.\n" + SHAPE + RULES + "\nVoici l'e-mail :\n\n";
 
@@ -6487,7 +6498,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       acts.appendChild(btn("b1", "Saisir à la main", function(){
         state.scanConsumed = true;
         closeSheet("shScan");
-        openForm(null);
+        openForm(null, null, true);
       }, "pencil"));
       acts.appendChild(btn("b2", "Abandonner", function(){ closeSheet("shScan"); }));
       q.appendChild(acts);
@@ -6768,7 +6779,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       acts.appendChild(btn("b2", "Saisir à la main", function(){
         state.scanConsumed = true;
         closeSheet("shScan");
-        openForm(null, Object.keys(kept).length > 1 ? kept : null);
+        openForm(null, Object.keys(kept).length > 1 ? kept : null, true);
       }, "pencil"));
       acts.appendChild(btn("b2", "Ne rien garder", function(){ closeSheet("shScan"); }));
     }
@@ -7091,6 +7102,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   }
 
   /* ============================================================= réglages */
+  // L'ancien réglage valait 24 sans que personne ne l'ait choisi : seuls 12 et 36 sont repris.
+  function handFrom(s){
+    var v = s.handWarranty != null ? s.handWarranty : s.defaultWarranty === "24" || s.defaultWarranty === 24 ? "" : s.defaultWarranty;
+    return /^(12|24|36)$/.test(String(v)) ? String(v) : "";
+  }
   function savePrefs(silent){
     render();
     try { localStorage.setItem("lapse-prefs", JSON.stringify(prefs)); } catch (e){ /* ignore */ }
@@ -7104,7 +7120,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       settingsRef().set({
         leadGarantie: prefs.lead.garantie, leadAbonnement: prefs.lead.abonnement,
         leadPeremption: prefs.lead.peremption, leadEntretien: prefs.lead.entretien, leadFin: prefs.lead.fin,
-        defaultWarranty: prefs.defaultWarranty, showArchived: !!prefs.showArchived,
+        handWarranty: prefs.handWarranty, showArchived: !!prefs.showArchived,
         calm: !!prefs.calm, sounds: prefs.sounds !== false, seenIntro: !!prefs.seenIntro,
         lastBackup: prefs.lastBackup || "", backupSnooze: prefs.backupSnooze || "",
         notify: !!prefs.notify, notifyChosen: !!prefs.notifyChosen, recallAuto: !!prefs.recallAuto, recallAt: prefs.recallAt || ""
@@ -7159,7 +7175,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     });
     var vf = Number(s.leadFin);
     if (isFinite(vf) && vf >= 1 && vf <= 365) prefs.lead.fin = vf;
-    if (s.defaultWarranty) prefs.defaultWarranty = String(s.defaultWarranty);
+    prefs.handWarranty = handFrom(s);
     prefs.showArchived = !!s.showArchived;
     prefs.calm = !!s.calm;
     prefs.sounds = s.sounds !== false;
@@ -7222,7 +7238,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var ra = parseDate(prefs.recallAt);
     el("recallTxt").textContent = ra ? "Dernière vérification le " + fmtFull(ra) : "Vérifie tes produits dans la base officielle RappelConso";
     document.querySelectorAll("#warChoice button").forEach(function(b){
-      b.setAttribute("aria-pressed", String(b.dataset.war === prefs.defaultWarranty));
+      b.setAttribute("aria-pressed", String(b.dataset.war === prefs.handWarranty));
     });
     el("setCalm").checked = !!prefs.calm;
     el("setSounds").checked = prefs.sounds !== false;
@@ -7236,7 +7252,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     });
   }
   document.querySelectorAll("#warChoice button").forEach(function(b){
-    b.addEventListener("click", function(){ prefs.defaultWarranty = b.dataset.war; paintSettings(); savePrefs(); });
+    b.addEventListener("click", function(){ prefs.handWarranty = b.dataset.war; paintSettings(); savePrefs(); });
   });
   el("setCalm").addEventListener("change", function(){ prefs.calm = this.checked; savePrefs(); });
   // En coupant les sons, on n'en joue pas un dernier ; en les remettant, on entend tout de suite.
@@ -7421,7 +7437,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           var v = Number(bk.prefs.lead[k]);
           if (isFinite(v) && v >= 1) prefs.lead[k] = v;
         });
-        if (bk.prefs.defaultWarranty) prefs.defaultWarranty = String(bk.prefs.defaultWarranty);
+        prefs.handWarranty = handFrom(bk.prefs);
         prefs.seenIntro = seen;
         paintSettings();
         savePrefs(true);
@@ -7992,17 +8008,17 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     { t: "Lapse en deux mots", intro: "Lapse retient les dates qui coûtent de l'argent quand on les oublie, et te prévient pendant qu'il est encore temps d'agir. Tu enregistres ce qui est écrit sur le ticket ; l'app calcule la date qui compte.",
       items: [
         { h: "Les cinq familles de fiches", list: [
-          "Garantie : la fin de la garantie, calculée depuis la date d'achat (24 mois par défaut, la garantie légale)",
+          "Garantie : la fin de la garantie, calculée depuis la date d'achat et la durée écrite sur le ticket. Si aucune durée n'est écrite, elle reste « À préciser »",
           "Abonnement : la prochaine échéance ou la fin d'un essai gratuit",
           "Péremption : la date limite d'un produit entamé, d'après sa durée après ouverture ou la date imprimée",
           "Entretien : la prochaine pièce à remplacer (filtre, pile, cartouche)",
           "À garder : un ticket conservé comme preuve d'achat, sans date à suivre"],
-          ex: "Tu achètes une machine à laver le 14 mars 2026 : Lapse note la fin de garantie au 14 mars 2028 et te le rappelle un mois, deux semaines, une semaine et un jour avant, puis le jour même." }
+          ex: "Tu achètes une machine à laver garantie 2 ans le 14 mars 2026 : Lapse note la fin de garantie au 14 mars 2028 et te le rappelle un mois, deux semaines, une semaine et un jour avant, puis le jour même." }
       ] },
     { t: "Ajouter une fiche", intro: "« Scanner », sur l'accueil, ouvre l'appareil photo. « Ajouter », ou le bouton + de la barre du bas, propose toutes les façons : ticket, long ticket, e-mail, facture ou saisie à la main.",
       items: [
         { h: "Scanner un ticket", p: "Prends le ticket en photo, bien à plat et bien éclairé. Lapse le lit plusieurs fois et compare : le magasin, la date et le total s'affichent à côté de la photo, et ce qui n'est pas sûr est entouré, avec la raison. Corrige si besoin, puis touche « Confirmer ». « Tous les champs » ouvre le formulaire complet.",
-          ex: "Ticket Darty « Lave-linge Bosch WAN28 549,00 » : Lapse propose une garantie de 24 mois, prix 549 €, vendeur Darty." },
+          ex: "Ticket Darty « Lave-linge Bosch WAN28 549,00 », « Garantie 2 ans » : Lapse propose une garantie de 24 mois, prix 549 €, vendeur Darty. Sans « Garantie 2 ans » sur le ticket, la durée reste à préciser." },
         { h: "Importer une facture (PDF)", p: "Choisis une facture PDF : ses quatre premières pages sont lues. Une facture reçue par e-mail porte du texte, lu directement, sans erreur de lecture. Le PDF reste joint à la fiche, comme preuve d'achat.",
           ex: "Facture Fnac d'une PS5 : l'article retenu est la console, pas la ligne d'éco-participation." },
         { h: "Plusieurs articles sur une facture", p: "Quand une facture porte plusieurs produits qui comptent, Lapse les liste avec leur prix : coche ceux à suivre, une fiche est créée pour chacun, avec la même facture jointe.",
@@ -8070,11 +8086,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         { h: "Apparence et sons", list: [
           "Clair ou sombre : Lapse suit le réglage de ton téléphone, tout seul",
           "Réduire les animations : tout devient immédiat",
-          "Sons : une note feutrée à chaque appui, un souffle quand la photo part à la lecture, trois notes quand le ticket est lu, deux notes s'il reste un point à vérifier. L'iPhone en mode silencieux les coupe"] },
+          "Sons : un toucher feutré à chaque appui, un souffle quand la photo part à la lecture, trois notes quand le ticket est lu, deux notes s'il reste un point à vérifier. L'iPhone en mode silencieux les coupe"] },
         { h: "Rappels par défaut", p: "Le nombre de jours avant l'échéance où une fiche passe en priorité, pour chaque famille.",
           ex: "Abonnements à 7 jours : un prélèvement remonte dans l'accueil une semaine avant." },
         { h: "Notifications", local: true, p: "Les notifications sont activées d'office : à ta première action dans l'app, le téléphone te demande une seule fois l'autorisation. Ensuite, il te prévient aux jours de rappel. Tu peux les couper dans Réglages → Notifications sur cet appareil. Les rappels arrivent le matin, même quand l'app est fermée. Sur iPhone, il faut iOS 16.4 ou plus récent et Lapse sur l'écran d'accueil. Le réglage vaut pour chaque appareil." },
-        { h: "Inventaire", p: "La durée de garantie proposée par défaut (12, 24 ou 36 mois), et l'affichage des fiches archivées." },
+        { h: "Inventaire", p: "La durée de garantie posée d'avance quand tu écris une fiche à la main (aucune, 12, 24 ou 36 mois), et l'affichage des fiches archivées." },
         { h: "Données", list: [
           "Exporter en CSV : un tableau de toutes tes fiches",
           "Exporter vers mon agenda : toutes les échéances à venir, avec leurs alarmes",

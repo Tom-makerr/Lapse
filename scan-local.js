@@ -21,7 +21,7 @@
 
   /* ------------------------------------------------------- enseignes */
 
-  // Enseignes où l'on achète un bien durable : garantie légale de 2 ans.
+  // Enseignes où l'on achète un bien durable, souvent garanti.
   var DURABLE = [
     "DARTY", "FNAC", "BOULANGER", "ELECTRO DEPOT", "ELECTRO DÉPÔT", "CONFORAMA",
     "BUT", "IKEA", "LEROY MERLIN", "CASTORAMA", "BRICO DEPOT", "BRICO DÉPÔT",
@@ -1110,7 +1110,6 @@
     return { months: best ? String(best) : "", kinds: kinds };
   }
   function statedWarranty(text) { return warrantyInfo(text).months; }
-  function warrantyFrom(text) { return warrantyInfo(text).months; }
 
   /* ------------------------------------------------- lecture structurée
    *
@@ -1656,23 +1655,12 @@
     var durable = matchBrand(header, DURABLE) || (DURABLE.indexOf(seller) !== -1 ? seller : "");
     var maker = article ? makerOf(article.label) : "";
     var goods = article && GOODS.test(strip(article.label));
-    var stated = statedWarranty(joined);
     var consumable = matchBrand(header, CONSUMABLE) || (CONSUMABLE_WORDS.test(up) ? "repas ou carburant" : "");
     var keepsake = matchBrand(header, KEEPSAKE);
     var pharma = matchBrand(header, PHARMA);
     var grocery = matchBrand(header, GROCERY);
 
-    if (false) {
-      out.type = "garantie";
-      out.warrantyMonths = stated || warrantyFrom(joined) || "24";
-      out.name = article ? article.label : "Achat " + durable;
-      out.brand = maker;
-      out.commentaire = stated
-        ? "Garantie de " + stated + " mois imprimée sur le ticket."
-        : durable
-          ? "Enseigne de biens durables : garantie légale de 24 mois appliquée par défaut."
-          : "Objet sous garantie : garantie légale de 24 mois appliquée par défaut.";
-    } else if (consumable) {
+    if (consumable) {
       out.type = "aucun";
       out.commentaire = "Repas, carburant ou service : rien à suivre dans le temps.";
     } else if (pharma) {

@@ -19,7 +19,7 @@ et te prévient pendant qu'il est encore temps d'agir.
 
 | Famille | Ce que tu enregistres | Date calculée | Préavis par défaut |
 | --- | --- | --- | --- |
-| Garantie | Date d'achat, durée, prix, vendeur, n° de série | Achat + durée (24 mois par défaut, garantie légale française) | 30, 14, 7 et 1 jour, puis le jour même |
+| Garantie | Date d'achat, durée, prix, vendeur, n° de série | Achat + durée écrite sur le ticket ; sans durée écrite, « À préciser » | 30, 14, 7 et 1 jour, puis le jour même |
 | Abonnement | Prochaine échéance, montant, périodicité, prélèvement récurrent ou non, lien de résiliation | L'échéance. Un prélèvement récurrent se reporte tout seul à chaque période, et les prélèvements sont comptés ; sinon la date est la dernière | 7 jours |
 | Péremption | Date d'ouverture + PAO, ou date limite imprimée | La plus proche des deux | 30 jours |
 | Entretien | Dernier remplacement, intervalle | Dernier + intervalle | 14 jours |
@@ -170,7 +170,7 @@ secrète, un mot de passe oublié reste irrécupérable. D'où aussi la
 réglages et les photos, à restaurer sur n'importe quel appareil.
 
 **Les sons** (Réglages → Sons, activés par défaut) sont calculés dans la page par
-`notesToWave()`, sans fichier audio : une note feutrée à chaque appui, deux notes sur un
+`notesToWave()`, sans fichier audio : un toucher feutré à chaque appui et sur un
 interrupteur, un souffle au départ du scan, puis trois notes si tout est lu ou deux
 s'il reste un champ à vérifier. L'app se déclare « ambiante » : la musique en cours
 n'est pas coupée. `toastSound()` choisit le son qui suit un message.
