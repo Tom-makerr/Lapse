@@ -169,6 +169,12 @@ secrète, un mot de passe oublié reste irrécupérable. D'où aussi la
 **sauvegarde complète** dans Réglages : un fichier JSON avec les fiches, les
 réglages et les photos, à restaurer sur n'importe quel appareil.
 
+**Les sons** (Réglages → Sons, activés par défaut) sont calculés dans la page par
+`notesToWave()`, sans fichier audio : un clic à chaque appui, deux notes sur un
+interrupteur, un déclic au départ du scan, puis trois notes si tout est lu ou deux
+s'il reste un champ à vérifier. L'app se déclare « ambiante » : la musique en cours
+n'est pas coupée. `toastSound()` choisit le son qui suit un message.
+
 Dans Réglages, on peut aussi **changer de mot de passe** — tout est rechiffré
 avec la nouvelle clé — et **supprimer le compte**, ce qui efface ses fiches et
 ses photos de l'appareil sans toucher aux autres comptes.

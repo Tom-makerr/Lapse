@@ -1930,11 +1930,15 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       </div>
 
       <div class="group">
-        <span class="gt">Apparence</span>
+        <span class="gt">Apparence et sons</span>
         <div class="card rows-card">
           <label class="srow">
             <div class="lab"><p>Réduire les animations</p></div>
             <input class="toggle" type="checkbox" id="setCalm">
+          </label>
+          <label class="srow">
+            <div class="lab"><p>Sons</p><small>À chaque appui, au scan et à l'enregistrement</small></div>
+            <input class="toggle" type="checkbox" id="setSounds">
           </label>
         </div>
         <p class="note" style="padding:8px 16px 0">Clair ou sombre : Lapse suit le réglage de ton téléphone.</p>
@@ -2783,6 +2787,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     defaultWarranty: "24",
     showArchived: false,
     calm: false,
+    sounds: true,
     seenIntro: false,
     lastBackup: "", backupSnooze: "",
     notify: true, notifyChosen: false,
@@ -3263,7 +3268,105 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   }
   /* Un message bref. Avec une action — « Annuler » — il reste plus longtemps,
      le temps de se raviser. */
+  /* Les sons.
+   *
+   * Calculés ici, sans fichier à charger : la même lame douce partout, plus ou
+   * moins haute, plus un déclic d'appareil photo pour le scan. L'app se déclare
+   * « ambiante » : la musique en cours continue, et l'iPhone en mode silencieux
+   * reste silencieux. Un son en retard ne sert à rien : il est abandonné.
+   */
+  // Chaque note : départ (s), hauteur (Hz, 0 pour un souffle), force, durée de chute (s).
+  var NOTES = {
+    tap:     [[0, 1180, .16, .011], [0, 2360, .05, .005]],
+    on:      [[0, 784, .13, .022], [.055, 1175, .15, .034]],
+    off:     [[0, 1175, .13, .022], [.055, 784, .13, .034]],
+    ok:      [[0, 784, .13, .07], [.085, 1175, .15, .13]],
+    moins:   [[0, 784, .12, .05], [.08, 587, .13, .1]],
+    non:     [[0, 294, .22, .035], [.11, 294, .22, .05]],
+    photo:   [[0, 0, .2, .007], [0, 1700, .05, .006], [.075, 0, .14, .012], [.075, 1250, .05, .008]],
+    lu:      [[0, 784, .12, .07], [.09, 988, .13, .08], [.18, 1175, .16, .2]],
+    verifie: [[0, 988, .13, .08], [.13, 880, .14, .16]]
+  };
+  var audio = null, sounds = {}, soundAt = {}, quiet = 0;
+  // Le son en échantillons : attaque de deux millièmes, chute douce, une harmonique.
+  function notesToWave(list, rate){
+    var end = 0;
+    list.forEach(function(n){ end = Math.max(end, n[0] + n[3] * 7); });
+    var out = new Float32Array(Math.ceil(end * rate)), last = 0, seed = 7;
+    list.forEach(function(n){
+      for (var i = Math.floor(n[0] * rate), k = 0; i < out.length; i++, k++){
+        var t = k / rate, env = Math.min(1, t / .002) * Math.exp(-t / n[3]), v;
+        if (env < .0005 && t > .002) break;
+        if (n[1]) v = Math.sin(6.28318 * n[1] * t) + .18 * Math.sin(6.28318 * n[1] * 2 * t) * Math.exp(-t / (n[3] * .5));
+        else { seed = (seed * 16807) % 2147483647; last += .45 * (seed / 1073741823.5 - 1 - last); v = last * 1.6; }
+        out[i] += v * n[2] * env;
+      }
+    });
+    return out;
+  }
+  function wakeAudio(){
+    if (prefs.sounds === false) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      if (!audio){
+        if (navigator.audioSession) navigator.audioSession.type = "ambient";
+        audio = new AC({ latencyHint: "interactive" });
+      }
+      if (audio.state !== "running"){ var p = audio.resume(); if (p && p.catch) p.catch(function(){}); }
+    } catch (e){ audio = null; }
+    // Une minute sans rien : le téléphone peut couper la sortie son.
+    clearTimeout(quiet);
+    quiet = setTimeout(function(){ if (audio && audio.state === "running") audio.suspend(); }, 60000);
+    return audio;
+  }
+  function sound(name){
+    var now = Date.now(), a = wakeAudio();
+    if (!a || document.hidden || now - (soundAt[name] || 0) < 45) return;
+    soundAt[name] = now;
+    function play(){
+      if (Date.now() - now > (name === "tap" ? 250 : 800) || a.state !== "running") return;
+      if (!sounds[name]){
+        var w = notesToWave(NOTES[name], a.sampleRate);
+        sounds[name] = a.createBuffer(1, w.length, a.sampleRate);
+        sounds[name].getChannelData(0).set(w);
+      }
+      var src = a.createBufferSource();
+      src.buffer = sounds[name];
+      src.connect(a.destination);
+      src.start();
+    }
+    try {
+      if (a.state === "running") play();
+      else a.resume().then(play, function(){});
+    } catch (e){ /* un son manqué ne doit jamais gêner l'app */ }
+  }
+  // Un seul écouteur pour tous les boutons, y compris ceux qui arriveront plus tard.
+  var TAPPABLE = "button,a[href],summary,select,[role=button],[role=tab],[role=link],[data-go],[data-add],[data-close],.press,.c,.ti,.shotbox";
+  document.addEventListener("pointerdown", function(e){ if (e.isTrusted) wakeAudio(); }, { capture: true, passive: true });
+  document.addEventListener("click", function(e){
+    if (!e.isTrusted) return;
+    var t = e.composedPath ? e.composedPath()[0] : e.target;
+    if (!t || !t.closest) return;
+    // Un interrupteur a ses deux sons à lui ; un champ de texte n'en a pas.
+    var lab = t.closest("label,input,textarea"), file = lab && (lab.type === "file" || lab.querySelector("input[type=file]"));
+    if (lab && !file && !t.closest("button")) return;
+    if (file || t.closest(TAPPABLE) || t.classList.contains("sheet") || getComputedStyle(t).cursor === "pointer") sound("tap");
+  }, true);
+  document.addEventListener("change", function(e){
+    var t = e.target;
+    if (e.isTrusted && t && (t.type === "checkbox" || t.type === "radio")) setTimeout(function(){ sound(t.checked ? "on" : "off"); }, 0);
+  }, true);
+  // Le message en bas de l'écran dit déjà ce qui s'est passé : le son le suit.
+  function toastSound(msg){
+    if (/…$/.test(msg)) return "";
+    if (/échou|refus|indisponible|impossible|illisible|plein|lourde|^trop|manque|abouti|^aucun|pas |^rien|^colle/i.test(msg)) return "non";
+    return /supprim|archivée|retir/i.test(msg) ? "moins" : "ok";
+  }
+
   function toast(msg, actionLabel, action){
+    var heard = toastSound(String(msg));
+    if (heard) sound(heard);
     var old = document.querySelector(".toast");
     if (old) old.remove();
     var t = document.createElement("div");
@@ -6177,6 +6280,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       longParts.push(f);
       longURLs.push(URL.createObjectURL(f));
     });
+    sound("photo");
     paintLong();
   }
   function paintLong(){
@@ -6399,6 +6503,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     st.id = "scanStatus";
     p.appendChild(st);
     openSheet("shScan");
+    sound("photo");
 
     if (assets && state.canWrite !== false){
       assets.upload(file, { type: file.type || "image/jpeg" })
@@ -6465,6 +6570,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (!known && kept.type) kept.type = "aucun";
     if (box) box.className = "shotbox " + (errMsg ? "ko" : "ok");
     showScanStep3(kept, known, errMsg, data && data.commentaire ? String(data.commentaire) : "");
+    // Trois notes qui montent : tout est lu. Deux notes posées : regarde les champs entourés.
+    if (!el("shScan").hidden) sound(errMsg ? "non" : Object.keys(kept.doutes || {}).length ? "verifie" : "lu");
   }
 
   /* Les champs qui comptent, toujours visibles et modifiables. Un champ dont
@@ -6987,7 +7094,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         leadGarantie: prefs.lead.garantie, leadAbonnement: prefs.lead.abonnement,
         leadPeremption: prefs.lead.peremption, leadEntretien: prefs.lead.entretien, leadFin: prefs.lead.fin,
         defaultWarranty: prefs.defaultWarranty, showArchived: !!prefs.showArchived,
-        calm: !!prefs.calm, seenIntro: !!prefs.seenIntro,
+        calm: !!prefs.calm, sounds: prefs.sounds !== false, seenIntro: !!prefs.seenIntro,
         lastBackup: prefs.lastBackup || "", backupSnooze: prefs.backupSnooze || "",
         notify: !!prefs.notify, notifyChosen: !!prefs.notifyChosen, recallAuto: !!prefs.recallAuto, recallAt: prefs.recallAt || ""
       }).catch(function(){ if (!silent) toast("Réglage gardé pour cette visite seulement"); });
@@ -7044,6 +7151,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (s.defaultWarranty) prefs.defaultWarranty = String(s.defaultWarranty);
     prefs.showArchived = !!s.showArchived;
     prefs.calm = !!s.calm;
+    prefs.sounds = s.sounds !== false;
     if (typeof s.lastBackup === "string") prefs.lastBackup = s.lastBackup;
     if (typeof s.backupSnooze === "string") prefs.backupSnooze = s.backupSnooze;
     // Activées par défaut : un « non » enregistré ne compte que s'il a été
@@ -7106,6 +7214,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       b.setAttribute("aria-pressed", String(b.dataset.war === prefs.defaultWarranty));
     });
     el("setCalm").checked = !!prefs.calm;
+    el("setSounds").checked = prefs.sounds !== false;
     el("setArch").checked = !!prefs.showArchived;
     el("btnWipeDemo").hidden = !state.hasDemo;
     var rows = el("leadRows").children;
@@ -7119,6 +7228,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     b.addEventListener("click", function(){ prefs.defaultWarranty = b.dataset.war; paintSettings(); savePrefs(); });
   });
   el("setCalm").addEventListener("change", function(){ prefs.calm = this.checked; savePrefs(); });
+  // En coupant les sons, on n'en joue pas un dernier ; en les remettant, on entend tout de suite.
+  el("setSounds").addEventListener("change", function(){ prefs.sounds = this.checked; savePrefs(); });
   el("setArch").addEventListener("change", function(){ prefs.showArchived = this.checked; savePrefs(); });
   el("btnMe").addEventListener("click", function(){ go("set"); });
   el("logoHome").addEventListener("click", function(){
@@ -7945,9 +8056,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       ] },
     { t: "Les réglages", intro: "Tout se règle depuis l'onglet Réglages.",
       items: [
-        { h: "Apparence", list: [
+        { h: "Apparence et sons", list: [
           "Clair ou sombre : Lapse suit le réglage de ton téléphone, tout seul",
-          "Réduire les animations : tout devient immédiat"] },
+          "Réduire les animations : tout devient immédiat",
+          "Sons : un léger clic à chaque appui, un déclic quand la photo part à la lecture, trois notes quand le ticket est lu, deux notes s'il reste un point à vérifier. L'iPhone en mode silencieux les coupe"] },
         { h: "Rappels par défaut", p: "Le nombre de jours avant l'échéance où une fiche passe en priorité, pour chaque famille.",
           ex: "Abonnements à 7 jours : un prélèvement remonte dans l'accueil une semaine avant." },
         { h: "Notifications", local: true, p: "Les notifications sont activées d'office : à ta première action dans l'app, le téléphone te demande une seule fois l'autorisation. Ensuite, il te prévient aux jours de rappel. Tu peux les couper dans Réglages → Notifications sur cet appareil. Les rappels arrivent le matin, même quand l'app est fermée. Sur iPhone, il faut iOS 16.4 ou plus récent et Lapse sur l'écran d'accueil. Le réglage vaut pour chaque appareil." },
