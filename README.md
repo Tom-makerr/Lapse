@@ -222,6 +222,19 @@ L'OCR lit des caractères, il ne comprend pas le ticket. En pratique :
 - **les cas ambigus** — un gros achat non alimentaire noyé dans des courses — sont
   tranchés par des règles de seuil, pas par du jugement.
 
+**Le logo donne le vendeur.** Lapse lit d'abord le logo, en haut du papier : c'est la
+marque du vendeur, et elle passe avant la raison sociale écrite en petit. La ville
+ou le nom du magasin est rangé à part (« Point de vente »). Une carte bancaire, la
+marque d'un produit, un label ou un transporteur ne sont jamais le vendeur. Sans
+logo lisible, c'est le nom écrit en haut, puis la société ; sinon le champ reste vide.
+
+**Facture ou ticket, c'est le bouton qui décide.** « Importer une facture » donne une
+facture (photo d'une ou plusieurs pages, PDF ou image), le scan donne un ticket, et
+rien ne change tout seul : si le papier ressemble à l'autre type, Lapse pose la
+question. Une facture garde en plus son numéro, le total HT, la TVA, le total TTC et
+les dates de commande, de livraison et de paiement. L'inventaire a un onglet
+« Factures » et un onglet « Tickets » dès la première facture.
+
 Une facture qui porte plusieurs articles (une télé et une barre de son, par
 exemple) les liste tous : on coche ceux à suivre, une fiche est créée pour
 chacun, avec le même justificatif. Un PDF est lu sur ses quatre premières

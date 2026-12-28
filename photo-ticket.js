@@ -261,17 +261,20 @@
   // Un code-barres : beaucoup de traits, tous pareils du haut en bas. Un QR : des
   // changements serrés dans les deux sens.
   function isCode(on, w, b) {
-    var i, j, tx = 0, ty = 0, eq, t, rows = 9, same = 0, pairs = 0;
+    var i, j, tx = 0, ty = 0, eq, t, rows = 9, same = 0, pairs = 0, busy = 0;
     for (j = 1; j <= rows; j++) {
       var y = Math.round(b.y0 + b.h * j / (rows + 1)), x = Math.round(b.x0 + b.w * j / (rows + 1));
       var above = Math.round(b.y0 + b.h * (j - 1) / (rows + 1));
       for (i = b.x0 + 1, t = 0, eq = 0; i <= b.x1; i++) { if (on[y * w + i] !== on[y * w + i - 1]) t++; if (on[y * w + i] === on[above * w + i]) eq++; }
       tx += t;
+      if (t >= 7) busy++;
       if (j > 1 && t >= 24 && eq / b.w > 0.9 && ++pairs >= 3) return true;
       var mid = Math.round(b.y0 + b.h / 2);
       for (i = b.x0, eq = 0; i <= b.x1; i++) if (on[y * w + i] === on[mid * w + i]) eq++;
       if (t >= 7 && eq / b.w > 0.88) same++;
-      for (i = b.y0 + 1; i <= b.y1; i++) if (on[i * w + x] !== on[(i - 1) * w + x]) ty++;
+      for (i = b.y0 + 1, t = 0; i <= b.y1; i++) if (on[i * w + x] !== on[(i - 1) * w + x]) t++;
+      ty += t;
+      if (t >= 7) busy++;
     }
     if (same >= rows - 1) return true;
     // Les barres peuvent n'occuper qu'une partie du morceau, avec des chiffres autour.
@@ -281,7 +284,7 @@
       if (pairs >= 7) return true;
     }
     tx /= rows; ty /= rows;
-    return b.w / b.h > 0.85 && b.w / b.h < 1.18 && tx >= 7 && ty >= 7;
+    return b.w / b.h > 0.85 && b.w / b.h < 1.18 && tx >= 7 && ty >= 7 && busy >= 14;
   }
 
   // De vraies grandes lettres ou un dessin, pas des lignes de texte serrées, ni un
@@ -319,7 +322,7 @@
     return thin < 0.8 * cols && rich > 0.15 * cols;
   }
 
-  function findLogo(s, pale) {
+  function findLogo(s, pale, skip) {
     var w = s.w, h = s.h, L = s.L, raw = null, g = boxBlur(s.g.map(function (v) { return v < 0 ? 0 : v; }), w, h, pale ? Math.round(L * 0.17) : 1), on = new Uint8Array(g.length), i;
     for (i = 0; i < g.length; i++) on[i] = s.g[i] >= 0 && g[i] > (pale ? 48 : 80) ? 1 : 0;
     if (pale) { raw = new Uint8Array(g.length); g = boxBlur(s.g, w, h, 1); for (i = 0; i < g.length; i++) raw[i] = s.g[i] >= 0 && g[i] > 80 ? 1 : 0; }
@@ -340,6 +343,8 @@
     if (!big.length) return null;
     function score(b) { return Math.sqrt(b.h * Math.min(b.w, 12 * L)) * (1 - 0.6 * (b.y0 - top) / (14 * L)); }
     big.sort(function (a, b) { return score(b) - score(a); });
+    big = big.slice(skip || 0);
+    if (!big.length) return null;
     var box = { x0: big[0].x0, y0: big[0].y0, x1: big[0].x1, y1: big[0].y1 }, grew = true;
     // Un logo en plusieurs morceaux : ce qui est aussi grand, ou à la même hauteur, juste à côté.
     while (grew) {
@@ -388,14 +393,43 @@
     }
     x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
     x.putImageData(id, pad, pad);
-    return { canvas: c, full: full, line: !full && b.h < 3.2 * s.L && b.w > 2.5 * b.h };
+    return { canvas: c, full: full, line: !full && b.h < 3.2 * s.L && b.w > 2.5 * b.h, inside: insideLogo(s, b) };
   }
 
-  function logoOf(blob, turn) {
+  /* Un nom écrit en blanc dans une forme pleine (une pastille, un bandeau) : on
+     garde les lignes où l'encre alterne avec le blanc, et on les retourne. */
+  function insideLogo(s, b) {
+    var i, j, at = function (x, y) { return Math.max(0, s.g[(b.y0 + y) * s.w + b.x0 + x]); }, rows = [], best = null, cur = null;
+    for (j = 0; j < b.h; j++) {
+      var n = 0, on = false, dark = 0;
+      for (i = 0; i < b.w; i++) { var v = at(i, j); if (v > 60) dark++; if (on ? v < 60 : v > 100) { on = !on; n++; } }
+      rows.push(n >= 6 && dark > 0.25 * b.w && dark < 0.92 * b.w);
+    }
+    for (j = 0; j <= b.h; j++) {
+      if (rows[j] || cur && (rows[j + 1] || rows[j + 2])) { if (!cur) cur = { y0: j }; cur.y1 = j; }
+      else if (cur) { if (!best || cur.y1 - cur.y0 > best.y1 - best.y0) best = cur; cur = null; }
+    }
+    if (!best || best.y1 - best.y0 < 0.6 * s.L) return null;
+    var m = Math.round((best.y1 - best.y0) * 0.12), y0 = Math.max(0, best.y0 - m), y1 = Math.min(b.h - 1, best.y1 + m), h = y1 - y0 + 1;
+    // Le fond de la forme, pour que les bords clairs hors de la forme ne passent pas pour des lettres.
+    var pad = Math.round(h * 0.5), c = newCanvas(b.w + 2 * pad, h + 2 * pad), x = c.getContext("2d"), id = x.createImageData(b.w, h);
+    for (j = 0; j < h; j++) {
+      var l = 0, e = b.w - 1;
+      while (l < b.w && at(l, y0 + j) < 80) l++;
+      while (e > l && at(e, y0 + j) < 80) e--;
+      for (i = 0; i < b.w; i++) { var k = (j * b.w + i) * 4, q = i < l || i > e ? 255 : Math.min(255, at(i, y0 + j) * 1.5); id.data[k] = id.data[k + 1] = id.data[k + 2] = q; id.data[k + 3] = 255; }
+    }
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.putImageData(id, pad, pad);
+    return c;
+  }
+
+  // « skip » : le premier morceau n'était pas un logo (le titre « FACTURE », une carte bancaire), on prend le suivant.
+  function logoOf(blob, turn, skip) {
     return loadImage(blob).then(function (img) {
       var m = measurePhoto(img), b = m.paper.box;
       if (!turn && b.w > b.h * 1.25) return null;   // ticket en travers : on ne sait pas où est le haut
-      var s = straight(m, turn), box = findLogo(s) || findLogo(s, true);
+      var s = straight(m, turn), box = findLogo(s, false, skip) || !skip && findLogo(s, true);
       return box ? { url: cutLogo(s, box), view: viewLogo(s, box), box: box, L: s.L, w: s.w, h: s.h } : null;
     });
   }

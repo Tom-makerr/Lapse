@@ -366,10 +366,10 @@
   }
 
   // Les photos d'un ticket, lues autant de fois qu'il faut.
-  function readAll(blobs) {
+  function readAll(blobs, mode) {
     var photos = [], reads = [], texts = [], conf = 0, most = blobs.length > 1 ? 3 : PASSES.length;
     function pass(n) {
-      stage = n === 0 ? "Lecture du ticket…" : n === 1 ? "Deuxième lecture, pour comparer…" : "Un champ hésite, je relis…";
+      stage = n === 0 ? (mode === "facture" ? "Lecture de la facture…" : "Lecture du ticket…") : n === 1 ? "Deuxième lecture, pour comparer…" : "Un champ hésite, je relis…";
       say(stage);
       var parts = [];
       return blobs.reduce(function (p, blob, i) {
@@ -378,22 +378,24 @@
           return openPhoto(blob).then(function (ph) { photos[i] = ph; return firstRead(ph); });
         }).then(function (r) { parts.push(r.text); if (!n) conf += r.confidence / blobs.length; });
       }, Promise.resolve()).then(function () {
-        var text = parts.length > 1 ? mergeParts(parts) : parts[0];
+        var text = parts.length < 2 ? parts[0] : mode === "facture" ? joinPages(parts) : mergeParts(parts);
         texts.push(text);
-        reads.push(readTicket(text));
+        reads.push(readTicket(text, mode));
       });
     }
     var started = Date.now();
     function next(n) {
-      var res = reads.length > 1 ? combine(reads) : null;
+      var res = reads.length > 1 ? combine(reads, mode) : null;
       // Un vieux téléphone met longtemps : passé 25 secondes, on montre ce qu'on a.
-      if (n > 1 && Date.now() - started > 25000) return Promise.resolve(res || combine(reads));
-      if (n >= most || (res && !unsure(res))) return Promise.resolve(res || combine(reads));
+      if (n > 1 && Date.now() - started > 25000) return Promise.resolve(res || combine(reads, mode));
+      if (n >= most || (res && !unsure(res))) return Promise.resolve(res || combine(reads, mode));
       // Une relecture qui échoue (hors ligne, mémoire) n'efface pas les précédentes.
       return pass(n).catch(function (e) { if (!reads.length) throw e; }).then(function () { return next(n + 1); });
     }
     return next(0).then(function (res) {
       res.texts = texts;
+      res.mode = mode || "ticket";
+      res.looks = looksLike(texts);
       res.confidence = Math.round(conf);
       res.turn = photos.length && photos[0].measured ? photos[0].measured.turn : 0;
       res.cut = photos.length > 0 && !!photos[photos.length - 1].measured && photos[photos.length - 1].measured.paper.cut;
@@ -405,17 +407,31 @@
 
   /* Les lettres du logo, lues à part et en grand. « name » : une enseigne
    * connue ; « junk » : ce n'était pas un logo, mais une ligne de texte. */
-  function logoText(view) {
-    var k = view.canvas.width < 400 ? 2 : 1, big = newCanvas(view.canvas.width * k, view.canvas.height * k), x = big.getContext("2d");
+  function logoRead(canvas, mode) {
+    var k = canvas.width < 400 ? 2 : 1, big = newCanvas(canvas.width * k, canvas.height * k), x = big.getContext("2d");
     x.imageSmoothingQuality = "high";
-    x.drawImage(view.canvas, 0, 0, big.width, big.height);
+    x.drawImage(canvas, 0, 0, big.width, big.height);
     return getWorker("fra").then(function (w) {
-      return w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1", user_defined_dpi: "300" }).then(function () { return w.recognize(big); });
+      return w.setParameters({ tessedit_pageseg_mode: mode, preserve_interword_spaces: "1", user_defined_dpi: "300" }).then(function () { return w.recognize(big); });
     }).then(function (r) {
       freeCanvas(big);
-      var t = strip((r && r.data && r.data.text) || ""), shops = STORES.filter(function (s) { return !TRADES.test(strip(s)); });
-      var name = matchBrand(t, shops) || fuzzyStore(t, shops);
-      return { name: name.trim(), junk: !name && (view.line && !/[A-Z]{2}/.test(t) || /\d{3}/.test(t) && (t.match(/[A-Z]/g) || []).length < 3 || !view.full && (/\d{4}/.test(t) || PAPERWORK.test(t) || (t.match(/[A-Z]/g) || []).length > 30 || (t.trim().split(/\n/).length >= 3 && !/[A-Z]{4}/.test(t)))), text: t };
+      return strip((r && r.data && r.data.text) || "");
+    });
+  }
+  function logoText(view) {
+    var shops = STORES.filter(function (s) { return !TRADES.test(strip(s)); });
+    return logoRead(view.canvas, "6").then(function (all) {
+      var t = noBadges(all), name = matchBrand(t, shops) || fuzzyStore(t, shops), badge = t !== all && (t.match(/[A-Z]{3,}/g) || []).length < 2;
+      var out = { name: pretty(name), sure: !!matchBrand(t, shops), badge: !name && badge, junk: !name && (badge || view.line && !/[A-Z]{2}/.test(t) || /\d{3}/.test(t) && (t.match(/[A-Z]/g) || []).length < 3 || !view.full && (/\d{4}/.test(t) || PAPERWORK.test(t) || (t.match(/[A-Z]/g) || []).length > 30 || (t.trim().split(/\n/).length >= 3 && !/[A-Z]{4}/.test(t)))), text: t };
+      if (out.sure || !view.inside) return out;
+      // Un nom en blanc dans une forme pleine.
+      return logoRead(view.inside, "7").then(function (inside) {
+        var u = noBadges(inside), sure = matchBrand(u, shops), near = sure || !name && fuzzyStore(u, shops);
+        if (near) out = { name: pretty(near), sure: !!sure, junk: false, text: u };
+        // Une carte bancaire ou un label, écrit en blanc.
+        else if (!name && u !== inside && !/[A-Z]{3}/.test(u)) out.junk = out.badge = true;
+        return out;
+      });
     });
   }
 
@@ -696,6 +712,61 @@
   var PAPERWORK = /FACTURE|RECU|TICKET|COMMANDE|DEVIS|CLIENT|FACTURATION|PAIEMENT|LIVRAISON|TOTAL|^DATE|MERCI|DOCUMENT|SEQUENCE|COMPTE|ADRESSE|NUMERO|REFERENCE|DUPLICATA|ORIGINAL|\bPAGE\b/;
 
   var STORES = DURABLE.concat(GROCERY, KEEPSAKE, PHARMA, CONSUMABLE, OTHER_STORES);
+
+  /* Des logos qui figurent sur le papier sans être le magasin : moyens de
+   * paiement, logiciels de caisse, transporteurs, recyclage, labels. */
+  var BADGES = /\b(?:CB|VISA(?: ELECTRON)?|V ?PAY|MASTER ?CARD|MAESTRO|AMEX|AMERICAN EXPRESS|PAYPAL|(?:APPLE|GOOGLE|SAMSUNG) ?PAY|CARTE (?:BLEUE|BANCAIRE)|SANS CONTACT|CONTACTLESS|SUM ?UP|I?ZETTLE|LIGHTSPEED|INGENICO|VERIFONE|WORLDLINE|PAYPLUG|STRIPE|COLISSIMO|CHRONOPOST|MONDIAL RELAY|RELAIS COLIS|COLIS PRIVE|DHL|DPD|GLS|FEDEX|TRIMAN|ECO-?SYSTEMS?|ECOLOGIC|COREPILE|CITEO|POINT VERT|NF ?525|ORIGINE FRANCE GARANTIE|ELU (?:PRODUIT|SERVICE CLIENT)[A-Z' ]*|TRUSTPILOT|AVIS VERIFIES|TRUSTED SHOPS)\b/g;
+  function noBadges(text) { return strip(text).replace(BADGES, " "); }
+
+  // « Darty », pas « DARTY » : le nom tel que l'enseigne s'écrit.
+  var NAMES = { "IKEA": "IKEA", "BUT": "BUT", "LDLC": "LDLC", "KFC": "KFC", "BHV": "BHV", "SFR": "SFR", "SNCF": "SNCF", "RATP": "RATP", "H & M": "H&M",
+    "E.LECLERC": "E.Leclerc", "LECLERC": "E.Leclerc", "BRICO DEPOT": "Brico Dépôt", "ELECTRO DEPOT": "Electro Dépôt", "INTERMARCHE": "Intermarché", "BRICOMARCHE": "Bricomarché",
+    "MCDONALD": "McDonald's", "NOCIBE": "Nocibé", "GEMO": "Gémo", "ANDRE": "André", "BRIOCHE DOREE": "Brioche Dorée", "LE BON MARCHE": "Le Bon Marché", "OKAIDI": "Okaïdi",
+    "SOSTRENE GRENE": "Søstrene Grene", "LA GRANDE RECRE": "La Grande Récré", "JOUE CLUB": "JouéClub", "JOUECLUB": "JouéClub", "NATURE & DECOUVERTES": "Nature & Découvertes",
+    "NATURE ET DECOUVERTES": "Nature & Découvertes", "GENERALE D'OPTIQUE": "Générale d'Optique", "CLEOR": "Cléor", "BACKMARKET": "Back Market", "TOYS R US": "Toys R Us",
+    "MATERIEL.NET": "Materiel.net", "YOUTUBE": "YouTube", "ICLOUD": "iCloud", "GITHUB": "GitHub", "LINKEDIN": "LinkedIn", "OPENAI": "OpenAI", "PLAYSTATION": "PlayStation",
+    "CANAL PLUS": "Canal+", "NORDVPN": "NordVPN", "TOTALENERGIES": "TotalEnergies", "MR BRICOLAGE": "Mr.Bricolage", "HISTOIRE D'OR": "Histoire d'Or", "TOUT L'OR": "Tout l'Or",
+    "PULL&BEAR": "Pull&Bear", "LA FOIR'FOUILLE": "La Foir'Fouille", "GO SPORT": "Go Sport" };
+  function pretty(name, town) {
+    var n = String(name || "").trim();
+    if (!n) return "";
+    if (NAMES[strip(n)]) return NAMES[strip(n)];
+    if (/[a-zà-ÿ]/.test(n.replace(/\bn°/, ""))) return n;
+    return n.split(/(\s+|-)/).map(function (w, i) {
+      if (/^(?:DE|DU|DES|LA|LE|LES|ET|AU|AUX|EN|SUR|SOUS)$/.test(w)) return i ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase();
+      if (/^IL$/.test(w)) return "Il";
+      // Sigle ou forme de société : « SAS », « S.A », « LDLC ».
+      if (w.replace(/[^A-ZÀ-Þ]/g, "").length < (town ? 2 : 4) || !/[AEIOUYÀ-Þ]/.test(w) || /\d/.test(w)) return w;
+      return w.toLowerCase().replace(/(^|['’&.])([a-zà-ÿ])/g, function (a, b, c) { return b + c.toUpperCase(); });
+    }).join("");
+  }
+
+  /* Facture ou ticket : c'est le bouton choisi dans l'app qui décide. */
+  var MODE_MARK = "Type choisi par l'utilisateur :";
+  function modeOf(prompt, usual) { var m = /Type choisi par l'utilisateur : (facture|ticket)/.exec(prompt || ""); return m ? m[1] : usual; }
+  // Les phrases de l'app parlent du bon papier.
+  function wording(text, mode) {
+    return mode !== "facture" || !text ? text : String(text).replace(/sur le ticket/g, "sur la facture").replace(/sur ce ticket/g, "sur cette facture").replace(/du ticket/g, "de la facture").replace(/le ticket vaut/g, "la facture vaut").replace(/^Ticket de /, "Facture de ");
+  }
+
+  /* Le client d'une facture n'est jamais le vendeur : son bloc est retiré avant
+   * de chercher l'enseigne. Sur une ligne à deux colonnes, la gauche est gardée. */
+  var CLIENT = /(?:^|[^A-Z])((?:VOS? |LE |L'|NOM DU |ADRESSE (?:DU )?)?CLIENTE?\b(?! ?(?:N\b|N[^A-Z0-9]|NO\b|\d))|FACTUREE? A\b|FACTURER A\b|LIVREE? A\b|LIVRER A\b|EXPEDIEE? A\b|VENDU A\b|ADRESSE DE (?:LIVRAISON|FACTURATION)|DESTINATAIRE|ACHETEUR|(?:A L.ATTENTION|ATTN)\b)/;
+  var NOT_CLIENT = /(?:SERVICE|TICKET|CODE|REF[A-Z.]*|COMPTE|RELATION|ESPACE|NUMERO|N[^A-Z0-9]{0,2}|AVIS|ACCUEIL|CARTE|SATISFACTION|EXEMPLAIRE|COPIE|TOTAL)\s*(?:DE )?$/;
+  function withoutClient(lines) {
+    var skip = 0;
+    return lines.map(function (l) {
+      var u = strip(l), m = CLIENT.exec(u);
+      if (m && u.length === l.length) {
+        var at = m.index + m[0].length - m[1].length;
+        if (!NOT_CLIENT.test(u.slice(0, at))) { skip = 5; return l.slice(0, at).replace(/[^A-Za-zÀ-ÿ0-9.]+$/, ""); }
+      }
+      // Le bloc s'arrête où commence le corps de la facture, ou à une autre rubrique.
+      if (skip && (nums(l).length || datesOf([l], true).length || /VENDEUR|VENDU PAR|EMETTEUR|MAGASIN|SIRET|FACTURE|DESIGNATION|DESCRIPTION|REFERENCE|QUANTITE/.test(u))) skip = 0;
+      if (skip) { skip--; return ""; }
+      return l;
+    }).filter(function (l) { return l; });
+  }
 
   function signature(text) {
     var up = strip(text);
@@ -981,13 +1052,13 @@
     januar: 1, februar: 2, marz: 3, mai: 5, juni: 6, juli: 7, oktober: 10, okt: 10, dezember: 12, dez: 12, gennaio: 1, gen: 1, febbraio: 2, aprile: 4, maggio: 5, mag: 5, giugno: 6, giu: 6, luglio: 7, lug: 7, settembre: 9, set: 9, ottobre: 10, ott: 10, dicembre: 12 };
 
   // Dates du ticket, avec ou sans heure collée.
-  function datesOf(lines) {
+  function datesOf(lines, future) {
     var out = [];
     lines.forEach(function (l, i) {
       var seen = [], m, y;
       function add(yy, mm, dd, raw, cut) {
         yy = +yy; if (yy < 100) yy += 2000;
-        if (plausible(yy, +mm, +dd, false)) seen.push({ date: iso(yy, +mm, +dd), raw: raw, line: i, two: +mm <= 12 && +dd <= 12 && +mm !== +dd, cut: !!cut });
+        if (plausible(yy, +mm, +dd, !!future)) seen.push({ date: iso(yy, +mm, +dd), raw: raw, line: i, two: +mm <= 12 && +dd <= 12 && +mm !== +dd, cut: !!cut });
       }
       var re = /(?:^|[^\d.,\/-]|[A-Za-z][.,])(\d{1,2})\s?([\/.-])\s?(\d{1,2})\s?\2\s?(20\d{2}|\d{2})(?![\d])/g;
       while ((m = re.exec(l))) add(m[4], m[3], m[1], m[0].trim(), m[1].length === 1 && m[3].charAt(0) === "0");
@@ -1025,6 +1096,90 @@
     });
     return { best: best, others: list.filter(function (d) { return d !== best; }) };
   }
+
+  /* Une facture porte plusieurs dates. Le mot écrit juste avant chacune, ou
+   * au-dessus dans un tableau, dit laquelle est celle de la facture. */
+  var ROLES = [["livraison", /LIVRAISON|LIVREE? LE|EXPEDI|RETRAIT/g], ["commande", /COMMANDE|\bCDE\b/g], ["echeance_paiement", /ECHEANCE|PAYER (?:AVANT|LE)|PAYABLE|REGL(?:EMENT|ER) (?:AVANT|LE|AU|POUR)|DATE LIMITE/g], ["periode", /PERIODE/g], ["facture", /FACTUR|EMISSION|EMISE? LE/g], ["", /\bDATE\b/g]];
+  function rolesIn(u) {
+    var out = [];
+    ROLES.forEach(function (r) { u.replace(r[1], function (a) { out.push({ role: r[0], at: arguments[arguments.length - 2], end: arguments[arguments.length - 2] + a.length }); return a; }); });
+    out.sort(function (a, b) { return a.at - b.at; });
+    // « DATE DE FACTURE » est une seule rubrique.
+    return out.filter(function (x, i) { var n = out[i + 1]; return !(x.role === "" && n && n.at - x.end <= 9); });
+  }
+  function invoiceDates(lines) {
+    var by = {}, list = [];
+    lines.forEach(function (l, i) {
+      var u = strip(l), seen = datesOf([l], true).map(function (d) { d.at = l.indexOf(d.raw); return d; }).sort(function (a, b) { return a.at - b.at; }), from = 0;
+      seen.forEach(function (d, k) {
+        var mine = rolesIn(u.slice(from, Math.max(from, d.at + 1))), role = mine.length ? mine[mine.length - 1].role : null;
+        from = d.at + d.raw.length;
+        for (var up = i - 1; role === null && up >= Math.max(0, i - 2); up--) {
+          if (datesOf([lines[up]], true).length) break;
+          var heads = rolesIn(strip(lines[up])).filter(function (h) { return h.role !== "periode"; });
+          if (heads.length) role = heads.length === seen.length ? heads[k].role : heads.length === 1 ? heads[0].role : "";
+        }
+        var b = by[d.date] || (by[d.date] = { date: d.date, raw: d.raw, score: 0, n: 0, time: false, two: d.two, cut: true, role: "" });
+        b.score += d.score + 1; b.n++; b.cut = b.cut && d.cut; b.time = b.time || d.time;
+        if (role && (!b.role || role === "facture")) b.role = role;
+      });
+    });
+    Object.keys(by).forEach(function (k) { list.push(by[k]); });
+    function pick(l) { return l.sort(function (a, b) { return b.score - a.score || b.n - a.n; })[0] || null; }
+    var named = list.filter(function (d) { return d.role === "facture"; }), plain = list.filter(function (d) { return !d.role && d.date <= todayISO(); });
+    // Seule une date de commande ou d'échéance est lisible : la date de facture reste vide.
+    var best = pick(named) || pick(plain);
+    return { best: best, sure: !!best && (named.length === 1 || !named.length && list.length === 1), others: list.filter(function (d) { return d !== best; }) };
+  }
+
+  // Le numéro de facture : à côté du mot « facture », ou dessous dans un tableau.
+  function numberIn(s) {
+    var m, re = /[A-Z0-9][A-Z0-9\/_-]{2,24}/g;
+    while ((m = re.exec(s))) {
+      var v = m[0].replace(/[-\/_]+$/, "");
+      if ((v.match(/\d/g) || []).length >= 3 && !/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(v) && !/^20\d{2}(?:-\d{2}-\d{2})?$/.test(v)) return v;
+      if (/^(?:CLIENT|COMMANDE|DATE|SIRET|TVA|TEL|LIVRAISON|DEVIS|ECHEANCE)$/.test(v)) return "";
+    }
+    return "";
+  }
+  function invoiceNumber(lines) {
+    for (var pass = 0; pass < 2; pass++) for (var i = 0; i < lines.length; i++) {
+      var u = strip(lines[i]), m = /(?:FACTURE|INVOICE)(.*)$/.exec(u);
+      if (!m || /FACTURE (?:A|ORIGINALE|D.AVOIR SUR)\b/.test(u) || /DATE (?:DE (?:LA )?)?FACTURE/.test(u) && !/N[^A-Z0-9]{0,2} ?(?:DE )?FACTURE|FACTURE N/.test(u)) continue;
+      var tag = /^\s*(?:N\b|N[^A-Z0-9]|NO\b|NUMERO|REF|#|:)/.test(m[1]) || /(?:N[^A-Z0-9]{0,2}|NUMERO|REF[A-Z]*) ?(?:DE )?(?:LA )?FACTURE/.test(u);
+      var v = numberIn(m[1]);
+      if (v && (tag || pass)) return v;
+      if (!v && tag && lines[i + 1]) { v = numberIn(strip(lines[i + 1])); if (v) return v; }
+    }
+    return "";
+  }
+
+  // Hors taxes et TVA écrits en toutes lettres ; gardés s'ils retombent sur le total.
+  function taxLabels(lines, total) {
+    var T = Math.abs(total || 0), ht = null, tva = null, out = null;
+    lines.forEach(function (l) {
+      var u = strip(l), a = nums(l);
+      if (!a.length) return;
+      if (/(?:TOTAL|MONTANT|NET)[A-Z ]{0,12}\bH\.?T\b|TOTAL HORS TAXE/.test(u) && !/TTC|T\.T\.C/.test(u)) ht = a[a.length - 1].v;
+      else if (/(?:TOTAL|MONTANT)[A-Z ]{0,10}\bT\.?V\.?A\b/.test(u) && !/TTC|T\.T\.C|\bH\.?T\b/.test(u)) tva = a[a.length - 1].v;
+      // « 100,00 20,00 120,00 » : hors taxes, taxe, total sur une même ligne.
+      if (T && a.length >= 3 && a.some(function (n) { return same(n.v, T); })) a.forEach(function (x) { a.forEach(function (y) { if (x !== y && x.v > y.v && same(x.v + y.v, T, 0.016)) out = { ht: x.v, tva: y.v }; }); });
+    });
+    if (T && ht != null && tva != null) return same(ht + tva, T, 0.021) ? { ht: ht, tva: tva } : out || { off: true };
+    return out;
+  }
+
+  /* À quoi ressemble le papier. Ne tranche que si c'est net : sinon le choix de
+   * l'utilisateur reste, sans question. */
+  var LIKE_BILL = [/DATE (?:DE (?:LA )?)?FACTUR/, /FACTUREE? A\b|FACTURER A\b/, /ADRESSE DE (?:FACTURATION|LIVRAISON)/, /ECHEANCE/, /(?:CONDITIONS?|MODE) DE (?:REGLEMENT|PAIEMENT)/, /PENALITES? DE RETARD|INDEMNITE FORFAITAIRE/, /INTRACOM/, /CONDITIONS GENERALES/, /PRIX UNITAIRE|\bP\.? ?U\.? ?H\.?T/, /TOTAL H\.?T/, /\bDEVIS\b|BON DE LIVRAISON/];
+  var LIKE_TILL = [/TICKET(?! RESTAURANT)/, /\bCAISSE\b|CAISSIER/, /MERCI DE VOTRE (?:VISITE|ACHAT)|A BIENTOT|BONNE JOURNEE/, /\bRENDU\b|ESPECES/, /\d ARTICLES?\b|N(?:OMBRE|B\.?) D?.?ART/, /CARTE (?:BANCAIRE|BLEUE)|SANS CONTACT|\bCB\b|\bEMV\b/, /(?:^|\D)[012]?\d:[0-5]\d(?!\d)/, /CARTE (?:DE )?FIDELITE|FIDELITE/];
+  function looksLike(texts) {
+    var all = strip(texts.join("\n")), head = texts.some(function (t) { return BILL_HEAD.test(strip(cleanLines(t).join("\n")).slice(0, 900)); });
+    function n(list) { return list.filter(function (re) { return re.test(all); }).length; }
+    var bill = n(LIKE_BILL), till = n(LIKE_TILL);
+    return head && bill >= 2 ? "facture" : !head && till >= 2 && bill <= 1 ? "ticket" : "";
+  }
+  var BILL_HEAD = /(?:^|\n)[^\n]{0,24}FACTURE\s?(?:N|\d|:|\n|[A-Z]?\d|[A-Z]{2,5} NOMBRE)/;
 
   /* Pays et devise, d'après ce qui est imprimé. */
   function placeOf(up) {
@@ -1082,7 +1237,7 @@
    * est son nom. Remises et éco-participation se rattachent à l'article. */
   var STOPLINE = /^\W*(?:OTAL|S\/TOTAL|SOUS.?TOTAL|SUBTOTAL|NET TOTAL|NET A PAYER|T[O0]TA[LI]\b|TL\b|TOTAL|MONTANT|CARTE B|TVA|TOTAL HT|SOUS )/;
   var SKIP = /\bTEL\b|\bTRANS\b|SIRET|\bNAF\b|\bCAISSE\b|\bVENDEUR\b|MAGASIN|CARTE|\bAVENUE\b|\bRUE\b|\bPLACE\b|\bPASSAGE\b|OUVERT|DIMANCHE|\bCHK\b|BONJOUR|BIENVENUE|WWW|HTTP|@|DESCRIPTION|DESIGNATION|QUANTITE|REFERENCE|\bPRIX\b|IMMEDIATE|RETOUR ARTICLE|\b\d{5} [A-Z]{3}|\bVENTE$|DOCUMENT ORIGINAL|\bREF\/|€\/|POIDS TOTAL|TICKET|\bEUR$|CURRENCY|\bAMOUNT|MARK-?UP|\bRATE\b|VARIABLE VAT|\bCHF$/;
-  function itemsOf(lines, neg) {
+  function itemsOf(lines, neg, bill) {
     var out = [], pend = [], last = null, done = false;
     lines.forEach(function (l, i) {
       if (done) return;
@@ -1094,6 +1249,8 @@
         lines.forEach(function (o, j) { if (j !== i) nums(o).forEach(function (n) { others.push(n.v); }); });
         if (others.some(function (v) { return same(v, less); }) && !others.some(function (v) { return same(v, p.v); })) { p = { v: less, neg: p.neg, at: p.at + sp + 1, end: p.end }; a[a.length - 1] = p; }
       }
+      // « Montant HT » sans prix : l'en-tête du tableau, repris à chaque page.
+      if (bill && !a.length && /^\W*(?:MONTANT|TOTAL|SOUS)/.test(u)) { pend = []; return; }
       if (out.length && STOPLINE.test(u)) { done = true; return; }
       if (STOPLINE.test(u)) { pend = []; return; }
       if (a.length && /\bVAT\b|\bMWST\b|\bT\.?V\.?A\b|\d\s?%/.test(u)) { if (out.length) done = true; pend = []; return; }
@@ -1112,8 +1269,10 @@
       var own = (before.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).join("").length >= 4;
       var name = own && !/^\W*[A-Z]?\s?\d{5,}/.test(l) ? before : pend.join(" ") + (own ? " " + before : "");
       name = cleanLabel(name.replace(/^\W*\d{1,2}\s(?=[A-Za-z])/, ""));
-      var q = 1, m = /(\d{1,3})\s?[xX*]\s/.exec(l), unit = a.length > 1 ? a[a.length - 2].v : p.v;
+      var q = 1, col = bill && a.length > 1 && /\s(\d{1,3})$/.exec(name), m = /(\d{1,3})\s?[xX*]\s/.exec(l), unit = a.length > 1 ? a[a.length - 2].v : p.v;
       if (m && a.length > 1 && same(+m[1] * unit, p.v, 0.02)) q = +m[1];
+      // Une colonne de quantité, juste avant le prix à l'unité.
+      if (col && same(+col[1] * unit, p.v, 0.02)) { q = +col[1]; name = name.slice(0, col.index); }
       last = { label_raw: l, label_clean: name || "Article", named: !!name, ean: null, quantity: neg ? -q : q, unit: "piece", unit_price: q > 1 ? unit : p.v, line_total: neg ? -p.v : p.v, discount: 0, eco_fee: null, eco_fee_mode: null, warranty_candidate: false };
       out.push(last); pend = [];
     });
@@ -1124,7 +1283,7 @@
   }
 
   // Le total : la valeur que le plus de lignes confirment.
-  function totalOf(lines, place, items) {
+  function totalOf(lines, place, items, mode) {
     var by = {};
     function vote(v, w, i, why) {
       if (!(v > 0)) return;
@@ -1136,6 +1295,8 @@
     lines.forEach(function (l, i) {
       var u = strip(l), a = nums(l), w = K5.test(u) ? 5 : K4.test(u) ? 4 : K3.test(u) ? 3 : K2.test(u) ? 2 : 0;
       if (!w) return;
+      // Sur une facture, un acompte déduit ne change pas le total TTC.
+      if (mode === "facture" && w === 5 && /TTC|T\.T\.C/.test(u)) w = 7;
       if (KNO.test(u) && !K5.test(u)) return;
       if (/^\W*TOTAL (?!GEN|CLIENT|TICKET|FACT|COMM|TTC|TARJ|VENT|EUR|CHF|NET|CB|CARTE|A PAY|HT)[A-Z]{4,}/.test(u)) return;
       if (!a.length) {
@@ -1179,18 +1340,34 @@
     if (/AVOIR EMIS|TICKET (?:D.)?AVOIR|BON D.AVOIR|TICKET DE RETOUR|RETOUR ARTICLE|FACTURE D.AVOIR/.test(up)) return "avoir";
     var card = /(?:CARTE BANCAIRE|SANS CONTACT|MASTERCARD|\bVISA\b|\bAID\b|COMPTANT)[\s\S]*(?:TICKET CLIENT|A CONSERVER|KEEP THIS RECEIPT|\bDEBIT\b)|RECU DU CLIENT/.test(up);
     if (card && !/\bTVA\b|T\.V\.A|CARBURANT|LITROS|NET A PAYER|FACTURE|(?:^|\n)\W*(?:SOUS.?)?TOTAL|ARTICLE/.test(up)) return "ticket_cb";
-    if (/(?:^|\n)[^\n]{0,24}FACTURE\s?(?:N|\d|:|\n|[A-Z]?\d|[A-Z]{2,5} NOMBRE)/.test(up.slice(0, 900))) return "facture";
+    if (BILL_HEAD.test(up.slice(0, 900))) return "facture";
     return "ticket";
   }
 
   /* L'enseigne. Une marque connue en tête de ticket est sûre ; un nom déduit
    * de la mise en page devra être confirmé par une seconde lecture. */
   var ADDRESS = /\b\d{5}\b|\b(?:RUE|AVENUE|BD|BOULEVARD|CHEMIN|ROUTE|RTE|PLACE|ALLEE|IMPASSE|PASSAGE|QUAI|ZAC|ZI|CEDEX)\b|\bTEL\b|(?:^|\D)0\d(?:[ .,-]?\d{2}){4}(?!\d)/;
+  var LEGAL = /(?:^|[^A-Z])(?:SAS|SASU|SARL|EURL|SNC|SCOP|S\.A\.R\.L\.?|S\.A\.S\.?|SOCIETE)(?![A-Z])/;
+  // « Darty Bordeaux Lac » : l'enseigne d'un côté, le nom du magasin de l'autre.
+  function branchOf(lines, name) {
+    var i, m, town = "";
+    if (!name) return null;
+    for (i = 0; i < Math.min(lines.length, 12); i++) {
+      var u = strip(lines[i]);
+      if (!town && (m = /\b\d{5}\s+([A-Z][A-Z' -]{2,30})/.exec(u))) town = m[1].replace(/\s(?:CEDEX|FRANCE|TEL|SIRET)\b.*$/, "").trim();
+      m = brandPattern(name).exec(u);
+      if (!m || u.length !== lines[i].length || /\d{3}|WWW|HTTP|@|\.(?:FR|COM)\b|CARTE|MERCI|BIENVENUE/.test(u) || LEGAL.test(u) || /\b(?:GMBH|AG|LTD|INC|LLC|BV|SPA|SRL)\b/.test(u) || PAPERWORK.test(u) || nums(lines[i]).length) continue;
+      var rest = (lines[i].slice(0, m.index) + " " + lines[i].slice(m.index + m[0].length)).replace(/[^A-Za-zÀ-ÿ' -]/g, " ").replace(/\s{2,}/g, " ").trim().replace(/^[-' ]+|[-' ]+$/g, "");
+      if (/[A-Za-zÀ-ÿ]{4}/.test(rest) && rest.length <= 32 && rest.split(" ").every(function (w) { return w.length > 1; })) return pretty(rest, true);
+    }
+    // Une ville lue une seule fois peut être mal lue : il faut la retrouver ailleurs.
+    return town.length > 3 && lines.filter(function (l) { return strip(l).indexOf(town) !== -1; }).length > 1 ? pretty(town, true) : null;
+  }
   function sellerOf(lines, joined, kind) {
     function shopText(list) {
       return list.filter(function (l) { return !ADDRESS.test(strip(l)); }).join("\n").replace(/(^|[^A-Za-zÀ-ÿ])(?:st|ste|saint|sainte)[ -]+[A-Za-zÀ-ÿ]+/gi, "$1 ");
     }
-    var head = shopText(lines.slice(0, 10)), shops = STORES.filter(function (s) { return !TRADES.test(strip(s)); });
+    var head = noBadges(shopText(lines.slice(0, 10))), shops = STORES.filter(function (s) { return !TRADES.test(strip(s)); });
     var known = matchBrand(head, shops) || splitBrand(head, shops) || signature(joined) || fuzzyStore(head, shops);
     if (known) return { name: known.trim(), known: true };
     var i, l, u, towns = {};
@@ -1199,19 +1376,23 @@
     if (/CARTE BANCAIRE|COMPTANT|SANS CONTACT/.test(strip(joined))) for (i = 0; i < lines.length - 1; i++) {
       if (/^\W*LE\W/.test(strip(lines[i])) && datesOf([lines[i]]).length) {
         l = lines[i + 1].replace(/\s\S{1,2}$/, "").trim(); u = strip(l);
-        if (/[A-Z]{4}/.test(u) && !/\d{4}/.test(u)) { known = matchBrand(l, shops); return { name: known || l, known: !!known }; }
+        if (/[A-Z]{4}/.test(noBadges(u)) && !/\d{4}/.test(u)) { known = matchBrand(l, shops); return { name: known || l, known: !!known }; }
       }
     }
-    known = matchBrand(shopText(lines), shops.filter(function (s) { return !MAKER_KEYS[strip(s)]; }).concat(SERVICES));
+    // Une ligne avec un prix nomme un article : sa marque n'est pas le vendeur.
+    function own(s) { return !MAKER_KEYS[strip(s)]; }
+    var calm = lines.filter(function (l) { return !nums(l).length; });
+    known = matchBrand(noBadges(shopText(calm)), shops.filter(own).concat(SERVICES.filter(own))) || matchBrand(noBadges(shopText(lines.slice(0, 6).filter(function (l) { return !nums(l).length; }))), SERVICES);
     if (known) return { name: known.trim(), known: true };
     // « ERBE - 9 quai de la Résistance » : le pied de ticket redonne le nom, sans logo.
     for (i = Math.floor(lines.length / 2); i < lines.length; i++) {
       var foot = /^\W*([A-Z][A-Z0-9 &'.]{2,28}?)\s?[-–]\s?\d{1,4}\D{0,6}(?:RUE|QUAI|AVENUE|AV|BD|BOULEVARD|PLACE|CHEMIN|ROUTE|ALLEE|COURS|PASSAGE)\b/.exec(strip(lines[i]));
       if (foot && !PAPERWORK.test(foot[1])) return { name: foot[1].trim(), known: false };
     }
-    for (i = 0; i < Math.min(lines.length, 9); i++) {
+    var firm = null, until = Math.min(lines.length, 9);
+    for (i = 0; i < until; i++) {
       l = lines[i].replace(/[^A-Za-zÀ-ÿ0-9'’&. -]/g, " ").replace(/\s{2,}/g, " ").trim(); u = strip(l);
-      if (l.length < 4 || l.length > 42 || ADDRESS.test(u) || PAPERWORK.test(u) || nums(lines[i]).length) continue;
+      if (l.length < 4 || l.length > 42 || ADDRESS.test(u) || PAPERWORK.test(u) || nums(lines[i]).length || (noBadges(u).match(/[A-Z]/g) || []).length < 4) continue;
       if (/CARTE BANC|SANS CONTACT|SERVICE ACHAT|^A0000|\bPAGE\b|ESPACE DE|VENDEUR|^(?:M|MR|MME)\s/.test(u)) continue;
       if (towns[(u.match(/[A-Z]{3,}/) || [])[0]]) continue;
       var words = u.match(/[A-Z]{3,}/g) || [], letters = (u.match(/[A-Z]/g) || []).length;
@@ -1220,7 +1401,15 @@
       // « Traiteur asiatique » dit le métier : le nom est sur la ligne d'après.
       var next = (lines[i + 1] || "").replace(/[^A-Za-zÀ-ÿ'’&. -]/g, " ").replace(/\s{2,}/g, " ").trim();
       if (TRADES.test(u) && l.length < 28 && next.length > 3 && !ADDRESS.test(strip(lines[i + 1])) && !PAPERWORK.test(strip(next))) l += " " + next;
+      // « SARL Untel » puis « Chez Lucie » : le nom affiché passe avant la société.
+      if (!firm && /^\W*(?:SAS|SASU|SARL|EURL|SNC|SCOP|SOCIETE)\s/.test(u)) { firm = { name: l, known: false, firm: true }; until = Math.min(lines.length, i + 3); continue; }
       return { name: l, known: false };
+    }
+    if (firm) return firm;
+    // Rien de lisible en haut : la société, là où elle est écrite.
+    for (i = 0; i < lines.length; i++) {
+      var co = /^\W*(?:RAISON SOCIALE\W+)?((?:SAS|SASU|SARL|EURL|SNC)\s+[A-Z][A-Z0-9&'. -]{2,28})/.exec(strip(lines[i]));
+      if (co && /[A-Z]{3}/.test(co[1].replace(/^\S+/, ""))) return { name: co[1].split(/\s+(?:AU CAPITAL|SIRET|RCS|TEL|\d)/)[0].trim(), known: false, firm: true };
     }
     return { name: "", known: false };
   }
@@ -1239,16 +1428,19 @@
   var MAKER_KEYS = {};
   MAKERS.forEach(function (m) { MAKER_KEYS[strip(m)] = 1; });
 
-  function readTicket(text) {
-    var lines = cleanLines(text), joined = lines.join("\n"), up = strip(joined);
+  function readTicket(text, mode) {
+    var bill = mode === "facture", lines = cleanLines(text).filter(function (l) { return !bill || !/^\W*(?:A REPORTER|REPORT\b|(?:SOUS.?)?TOTAL (?:DE LA )?PAGE)/.test(strip(l)); }), joined = lines.join("\n"), up = strip(joined);
     var place = placeOf(up), back = /AVOIR EMIS|TICKET (?:D.)?AVOIR|TICKET DE RETOUR|RETOUR ARTICLE/.test(up);
-    var items = itemsOf(lines, back), kind = kindOf(lines, up, items);
+    var items = itemsOf(lines, back, mode === "facture"), kind = kindOf(lines, up, items);
+    // Le choix de l'utilisateur l'emporte ; seul un avoir garde sa nature.
+    if (bill && kind !== "avoir") kind = "facture";
     if (kind === "ticket_cb") items = [];
-    var tot = totalOf(lines, place, items), T = tot.best ? tot.best.v : null, tax = taxOf(lines, T);
+    var tot = totalOf(lines, place, items, mode), T = tot.best ? tot.best.v : null, tax = taxOf(lines, T);
     var sum = Math.abs(sumOf(items));
     var fuel = /CARBURANT|LITROS|SP9[58]|GAZOLE|GASOIL|\bE10\b/.test(up);
     if (fuel && T && !(sum && same(sum, T, 0.021))) items = [{ label_raw: "", label_clean: "Carburant", named: true, ean: null, quantity: 1, unit: "L", unit_price: null, line_total: T, discount: 0, eco_fee: null, eco_fee_mode: null, warranty_candidate: false }];
-    var d = dateOf(lines), who = sellerOf(lines, joined, kind), credit = null, m;
+    var shopLines = withoutClient(lines);
+    var d = bill ? invoiceDates(lines) : dateOf(lines), who = sellerOf(shopLines, shopLines.join("\n"), kind), credit = null, m, vat = bill ? taxLabels(lines, T) : null;
     if (kind === "avoir") {
       m = /AVOIR[^\n]{0,12}VALABLE[^\n\d]{0,10}(\d{1,2})\s?(MOIS|ANS?)|VALABLE[^\n\d]{0,10}(\d{1,2})\s?(MOIS|ANS?)/.exec(up);
       var n = m ? +(m[1] || m[3]) * (/^AN/.test(m[2] || m[4]) ? 12 : 1) : null, num = /AVOIR N[O0°]?\s?:?\s?(\d{4,})/.exec(up);
@@ -1259,19 +1451,20 @@
       var k = strip(x.label_clean);
       x.warranty_candidate = kind !== "avoir" && kind !== "rachat" && !FOOD.test(k) && !/BOISSON|CARBURANT/.test(k) && !!(GOODS.test(k) || makerOf(k) || (who.known && DURABLE.indexOf(who.name) !== -1 && Math.abs(x.line_total) >= 9));
     });
+    if (vat && vat.ht) tax = { has: true, seen: true, tax: { rate: tax.tax && same(tax.tax.tax, vat.tva, 0.021) ? tax.tax.rate : null, tax: vat.tva, base: vat.ht } };
     return {
       document_type: kind,
-      merchant: { name: who.name || null, branch: null, address: null, postal_code: null, city: null, country: place.country, registration_id: siret ? siret[1].replace(/\s/g, "") : null, vat_id: null },
+      merchant: { name: who.name || null, branch: branchOf(shopLines, who.name), address: null, postal_code: null, city: null, country: place.country, registration_id: siret ? siret[1].replace(/\s/g, "") : null, vat_id: null },
       date_raw: d.best ? d.best.raw : null, purchase_date: d.best ? d.best.date : null, time: null, date_cut: !!d.best && d.best.cut,
       date_partial: !!d.best && lines.some(function (l) { return /(?:^|\D)\d{2}\/\d{2}\s+\d{1,2}[:h]\d{2}/.test(l) && !datesOf([l]).length; }), date_ambiguous: !!d.best && d.best.two && !place.country,
-      other_dates: d.others.map(function (x) { return { raw: x.raw, date: x.date, role: "autre" }; }),
+      other_dates: d.others.map(function (x) { return { raw: x.raw, date: x.date, role: x.role || "autre" }; }),
       currency: place.currency, total_raw: null, total: T == null ? null : sign * T,
       prices_include_tax: !(tax.tax && tax.tax.base != null && sum && same(sum, tax.tax.base, 0.021)), total_excl_tax: tax.tax && tax.tax.base != null ? sign * tax.tax.base : null, total_tax: tax.tax ? sign * tax.tax.tax : null,
       taxes: tax.tax ? [{ rate: tax.tax.rate, base: tax.tax.base == null ? null : sign * tax.tax.base, tax: sign * tax.tax.tax, gross: T == null ? null : sign * T }] : [],
       items: items, global_discount: 0, tip: null, rounding: null,
-      paid_currency: tot.paid ? place.rate.to : null, paid_amount: tot.paid, payment_method: null, receipt_number: null,
+      paid_currency: tot.paid ? place.rate.to : null, paid_amount: tot.paid, payment_method: null, receipt_number: bill ? invoiceNumber(lines) || null : null,
       credit_note: credit, printed_warranty: null, printed_return_policy: null, handwritten_notes: null, unreadable_fields: [], warnings: [],
-      _: { known: who.known, proof: tot.best ? tot.best.proof || null : null, strong: !!(tot.best && tot.best.strong), taxSeen: tax.seen, taxWord: tax.has, words: joined.length }
+      _: { known: who.known, firm: !!who.firm, dateSure: !bill || d.sure, vatOff: !!(vat && vat.off), rates: strip(joined).match(/\b(?:20|10|5[.,]5|2[.,]1)0?(?:[.,]0+)? ?%/g) || [], proof: tot.best ? tot.best.proof || null : null, strong: !!(tot.best && tot.best.strong), taxSeen: tax.seen, taxWord: tax.has, words: joined.length }
     };
   }
 
@@ -1291,8 +1484,8 @@
   }
   function shopKey(s) { return strip(s).replace(/[^A-Z0-9]/g, ""); }
 
-  function combine(reads) {
-    var doubts = {}, settled = false, i;
+  function combine(reads, mode) {
+    var doubts = {}, settled = false, i, bill = mode === "facture";
     var kind = tally(reads, function (r) { return r.document_type; }, function (r) { return r.document_type === "ticket" ? 1 : 1.4; }).best.v;
     var country = tally(reads, function (r) { return r.merchant.country; }).best, cur = tally(reads, function (r) { return r.currency; }).best;
 
@@ -1311,18 +1504,19 @@
     // La date.
     var D = tally(reads, function (r) { return r.purchase_date; }), date = D.best ? D.best.v : null;
     // Entrée puis sortie de parking : une lecture qui a vu les deux dates tranche pour la dernière.
-    if (date) reads.forEach(function (r) {
+    if (date && !bill) reads.forEach(function (r) {
       if (r.purchase_date > date && (new Date(r.purchase_date) - new Date(date)) / 864e5 <= 31 && r.other_dates.some(function (o) { return o.date === date; })) D.later = r.purchase_date;
     });
     if (D.later) { D.list.sort(function (a, b) { return (b.v === D.later) - (a.v === D.later); }); D.best = D.list[0]; date = D.later; }
     if (D.later && D.best.n < 2) doubts.date = "Deux dates sur le ticket : vérifie que c'est la bonne.";
-    else if (!date) doubts.date = "Date illisible sur la photo : écris-la toi-même.";
+    else if (!date) doubts.date = bill && reads.some(function (r) { return r.other_dates.length; }) ? "Aucune date de facture lue, seulement une date de commande, de livraison ou d'échéance : écris-la toi-même." : "Date illisible sur la photo : écris-la toi-même.";
     else if (!D.later && D.list.length > 1 && D.list[1].n >= D.best.n) doubts.date = "Deux dates possibles sur le ticket : vérifie le jour.";
     else if (reads.every(function (r) { return r.purchase_date !== date || r.date_cut; })) doubts.date = "Le premier chiffre du jour a pu être coupé : vérifie la date.";
     else if (D.best.n < 2) doubts.date = "Date difficile à lire : compare avec le ticket.";
     else if (reads.some(function (r) { return r.purchase_date === date && r.date_ambiguous; }) && !country) doubts.date = "Le jour et le mois peuvent être inversés.";
     else if (!D.later && reads.some(function (r) { return r.date_partial; })) doubts.date = "Une autre date du ticket est illisible : vérifie que c'est la bonne.";
     else if (date > todayISO()) doubts.date = "Cette date est dans le futur.";
+    else if (bill && !reads.some(function (r) { return r.purchase_date === date && r._.dateSure; })) doubts.date = "Plusieurs dates sur la facture : vérifie que c'est la bonne.";
 
     // L'enseigne : une marque connue, sinon un nom lu deux fois de la même façon.
     var S = tally(reads.filter(function (r) { return r._.known; }), function (r) { return r.merchant.name; }), name = null;
@@ -1350,6 +1544,8 @@
       reads.forEach(function (r) { var m = r.merchant.name; if (m && m.length > name.length && strip(m).indexOf(strip(name).split(" ")[0]) === 0) name = m; });
       doubts.seller = "Nom du magasin difficile à lire : vérifie-le.";
     }
+    // Seule la société est lisible : ce n'est pas toujours le nom du magasin.
+    if (name && !S.best && !doubts.seller && reads.some(function (r) { return r._.firm && r.merchant.name === name; })) doubts.seller = "C'est le nom de la société : vérifie celui du magasin.";
     // Un seul mot inconnu : c'est peut-être une partie du nom.
     if (name && !S.best && !doubts.seller && !/\s/.test(name.trim())) doubts.seller = "Nom lu en un seul mot : complète-le si besoin.";
     // Les articles : la lecture dont la somme tombe juste, sinon la plus complète.
@@ -1363,7 +1559,16 @@
     if (items.length && !ok && total != null && kind !== "rachat") doubts.articles = "La somme des articles ne tombe pas sur le total : une ligne a pu être mal lue.";
 
     var main = reads.filter(function (r) { return r.total === total && r.purchase_date === date; })[0] || reads[0];
-    var out = Object.assign({}, main, { document_type: kind, merchant: Object.assign({}, main.merchant, { name: name, country: country ? country.v : null }), purchase_date: date, currency: cur ? cur.v : null, total: total, items: items,
+    // Le magasin ou la ville, seulement s'il est lu deux fois pareil.
+    var B = tally(reads, function (r) { return r.merchant.branch; }), num = null;
+    if (bill) {
+      var N2 = tally(reads, function (r) { return r.receipt_number; });
+      num = N2.best ? N2.best.v : null;
+      if (!num) doubts.number = "Numéro de facture introuvable : écris-le toi-même.";
+      else if (N2.best.n < 2 || N2.list.length > 1 && N2.list[1].n >= N2.best.n) doubts.number = "Numéro lu une seule fois : compare avec la facture.";
+      if (!doubts.total && reads.every(function (r) { return r._.vatOff; })) doubts.total = "Le HT et la TVA lus ne tombent pas sur ce total TTC : compare avec la facture.";
+    }
+    var out = Object.assign({}, main, { document_type: kind, known: !!S.best, receipt_number: num, merchant: Object.assign({}, main.merchant, { name: name ? pretty(name) : null, branch: B.best && B.best.n >= 2 && B.list.length === 1 ? B.best.v : null, country: country ? country.v : null }), purchase_date: date, currency: cur ? cur.v : null, total: total, items: items,
       total_tax: tax ? tax.total_tax : null, total_excl_tax: tax ? tax.total_excl_tax : null, taxes: tax ? tax.taxes : [], doubts: doubts, settled: settled });
     reads.forEach(function (r) {
       if (r.credit_note && !out.credit_note) out.credit_note = r.credit_note;
@@ -1371,6 +1576,8 @@
       if (r.credit_note && out.credit_note && !out.credit_note.number) out.credit_note.number = r.credit_note.number;
       if (r.paid_amount && r.total === total && !out.paid_amount) { out.paid_amount = r.paid_amount; out.paid_currency = r.paid_currency; }
     });
+    // Des lignes hors taxes à plusieurs taux : leur prix TTC ne se calcule pas à coup sûr.
+    if (bill && items.length > 1 && base && same(Math.abs(sumOf(items)), base, 0.021) && Object.keys(main._.rates.reduce(function (o, x) { o[parseFloat(x.replace(",", "."))] = 1; return o; }, {})).length > 1) doubts.articles = "Prix hors taxes à plusieurs taux de TVA : vérifie le prix de chaque article.";
     if (kind !== "avoir") out.credit_note = null;
     // Les lignes vues deux fois : même prix, et un mot du nom en commun.
     function wordsOf(x) { return strip(x.label_clean).match(/[A-Z]{4,}/g) || []; }
@@ -1580,6 +1787,17 @@
     }
     return prev[b.length] <= Math.max(1, Math.floor(n * 0.15));
   }
+  /* Les pages d'une facture se suivent sans se recouvrir : le même pied de page
+   * revient à chaque fois. Seule une page photographiée deux fois est écartée. */
+  function joinPages(texts) {
+    var seen = "", out = [];
+    texts.forEach(function (t) {
+      var priced = String(t || "").split(/\r?\n/).filter(function (l) { return nums(l).length; }).map(normLine);
+      if (out.length && priced.length && priced.every(function (l) { return seen.indexOf("\n" + l + "\n") !== -1; })) return;
+      seen += "\n" + priced.join("\n") + "\n"; out.push(t);
+    });
+    return out.join("\n");
+  }
   function mergeParts(texts) {
     var acc = [];
     texts.forEach(function (t, part) {
@@ -1608,19 +1826,23 @@
     return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
   }
   function toSheet(res) {
-    var texts = res.texts, main = texts[0], d = res.doubts, doutes = {}, k;
+    var texts = res.texts, main = texts[0], d = res.doubts, doutes = {}, k, kind = res.document_type;
     var found = (res.merchant.name ? 1 : 0) + (res.purchase_date ? 1 : 0) + (res.total != null ? 1 : 0);
     // Le texte qui porte le bon total sert à nommer l'article.
-    for (k = 0; k < texts.length; k++) if (res.total != null && Math.abs(readTicket(texts[k]).total || 0) === Math.abs(res.total)) { main = texts[k]; break; }
+    for (k = 0; k < texts.length; k++) if (res.total != null && Math.abs(readTicket(texts[k], res.mode).total || 0) === Math.abs(res.total)) { main = texts[k]; break; }
     var out = analyse(main);
     if (out.lisible === false || (!found && res.confidence < 45)) return { lisible: false, commentaire: "Le texte n'a pas pu être déchiffré sur cette photo." };
+    out.document = kind;
+    out.enseigne = !!res.known;
+    papers(out, res, doutes);
     if (out.type === "abonnement") {
-      if (!out.seller && res.merchant.name) out.seller = res.merchant.name;
+      if (res.merchant.name && (!out.seller || res.mode === "facture")) out.seller = res.merchant.name;
+      out.seller = pretty(out.seller);
       if (d.total) doutes.amount = d.total;
       out.doutes = doutes;
-      return out;
+      return tidy(out, res.mode);
     }
-    var T = res.total == null ? null : Math.abs(res.total), oldTotal = pickTotal(cleanLines(main)), kind = res.document_type;
+    var T = res.total == null ? null : Math.abs(res.total), oldTotal = pickTotal(cleanLines(main));
     out.seller = res.merchant.name || "";
     out.purchaseDate = res.purchase_date || "";
     if (d.seller) doutes.seller = d.seller;
@@ -1675,7 +1897,7 @@
       doutes.name = "Nom de l'article difficile à lire : écris-le toi-même.";
     }
     if (d.articles && (out.articles || out.type === "garantie")) doutes.articles = d.articles;
-    if (!out.name || out.name === "Ticket" || /^Achat /.test(out.name)) out.name = out.type === "aucun" ? "" : out.seller ? "Achat " + out.seller : "Ticket";
+    if (!out.name || out.name === "Ticket" || /^Achat /.test(out.name)) out.name = out.type === "aucun" ? "" : out.seller ? "Achat " + out.seller : res.mode === "facture" ? "Facture" : "Ticket";
 
     // Le code de TVA imprimé devant l'article : « R Stabilisateur ».
     function bare(n) { return n.replace(/^[A-Za-z]\s+(?=[A-Za-zÀ-ÿ]{4})/, ""); }
@@ -1717,28 +1939,67 @@
       delete out.articles;
       out.commentaire = "Reçu de carte bancaire : il prouve le paiement, pas l'achat. Garde aussi le ticket de caisse.";
     }
-    out.document = kind;
     out.doutes = doutes;
     // Un conseil utile, seulement quand la photo est en cause.
     if (T == null && res.cut) out.conseil = "Le bas du ticket semble coupé : reprends la photo en entier.";
     else if ((T == null || !res.purchase_date) && res.confidence < 60) out.conseil = "Photo pâle ou floue : reprends-la bien à plat, en pleine lumière, pour une meilleure lecture.";
+    return tidy(out, res.mode);
+  }
+  // Ce qui n'appartient qu'au papier : magasin précis, numéro, hors taxes, TVA, autres dates.
+  function papers(out, res, doutes) {
+    out.branch = res.merchant.branch || "";
+    if (res.mode !== "facture") return;
+    out.invoiceNumber = res.receipt_number || "";
+    out.totalHT = res.total_excl_tax != null ? String(Math.abs(res.total_excl_tax)) : "";
+    out.tva = res.total_tax != null ? String(Math.abs(res.total_tax)) : "";
+    out.autresDates = res.other_dates.map(function (x) { return { date: x.date, role: x.role }; });
+    if (res.doubts && res.doubts.number) doutes.invoiceNumber = res.doubts.number;
+  }
+  function tidy(out, mode) {
+    out.commentaire = wording(out.commentaire, mode);
+    out.conseil = wording(out.conseil, mode);
+    Object.keys(out.doutes || {}).forEach(function (k) { out.doutes[k] = wording(out.doutes[k], mode); });
     return out;
   }
 
   // Le texte d'un PDF est exact : seules comptent les hésitations des règles.
-  function pdfSheet(text) {
-    var out = analyse(text), r = readTicket(text), total = pickTotal(cleanLines(text)), doutes = {};
-    if (out.lisible === false || out.type === "abonnement") return out;
+  function pdfSheet(text, mode) {
+    mode = mode || "facture";
+    var out = analyse(text), r = readTicket(text, mode), total = pickTotal(cleanLines(text)), doutes = {};
+    if (out.lisible === false) return out;
+    r.mode = mode;
+    papers(out, r, doutes);
+    out.document = r.document_type === "avoir" ? "avoir" : mode;
+    out.enseigne = r._.known;
+    // Le client n'est jamais le vendeur, et la date de facture passe avant les autres.
+    if (mode === "facture" && (r.merchant.name || !matchBrand(withoutClient(cleanLines(text)).join("\n"), STORES.concat(SERVICES)))) out.seller = r.merchant.name || "";
+    out.seller = pretty(out.seller);
+    if (/^Achat /.test(out.name)) out.name = out.seller ? "Achat " + out.seller : "Facture";
+    if (out.type === "abonnement") return tidy(out, mode);
+    if (mode === "facture") out.purchaseDate = r.purchase_date || "";
+    if (r._.firm) doutes.seller = "C'est le nom de la société : vérifie celui du magasin.";
+    if (mode === "facture" && r.total != null && r._.strong) total = Math.abs(r.total);
     out.total = total ? String(total) : r.total != null ? String(Math.abs(r.total)) : "";
+    // Des lignes en hors taxes dont la somme tombe sur le total HT : on garde le prix payé.
+    var net = Math.abs(r.total_excl_tax || 0), T = Number(out.total);
+    if (mode === "facture" && T > net && net && (out.type === "garantie" || out.type === "justificatif") && same(Math.abs(sumOf(r.items)), net, 0.021)) {
+      var rows = r.items.filter(function (x) { return x.named && x.line_total > 0 && !NOT_ARTICLE.test(strip(x.label_clean)); }).sort(function (a, b) { return b.line_total - a.line_total; }).map(function (x) {
+        return { name: x.label_clean.slice(0, 60), brand: makerOf(x.label_clean), price: String(r.items.length === 1 ? T : cents((x.line_total - x.discount) * T / net)) };
+      });
+      if (rows.length) {
+        out.name = rows[0].name; out.brand = rows[0].brand || out.brand; out.price = rows[0].price;
+        rows = rows.filter(function (x) { return Number(x.price) >= 15; }).slice(0, 8);
+        if (rows.length > 1) out.articles = rows; else delete out.articles;
+      }
+    }
     if (!out.total) doutes.total = "Total introuvable dans le PDF : écris-le toi-même.";
     else if (r.total != null && total && !same(Math.abs(r.total), total)) doutes.total = "Deux totaux possibles : " + money2(total) + " ou " + money2(r.total) + ".";
     if (!out.purchaseDate) doutes.purchaseDate = "Date introuvable dans le PDF : écris-la toi-même.";
-    else if (r.purchase_date && r.purchase_date !== out.purchaseDate) doutes.purchaseDate = "Plusieurs dates sur la facture : vérifie que c'est celle de l'achat.";
+    else if (r.purchase_date && r.purchase_date !== out.purchaseDate || !r._.dateSure) doutes.purchaseDate = "Plusieurs dates sur la facture : vérifie que c'est celle de l'achat.";
     if (!out.seller) doutes.seller = "Nom du magasin introuvable : écris-le toi-même.";
     if (r.currency && r.currency !== "EUR") { out.total = ""; out.price = ""; doutes.total = "Facture en " + r.currency + " : écris le montant en euros."; }
-    out.document = r.document_type === "facture" ? "facture" : "ticket";
     out.doutes = doutes;
-    return out;
+    return tidy(out, mode);
   }
 
   function run(input, opts) {
@@ -1746,23 +2007,34 @@
     var prompt = typeof input === "string" ? input : "";
     var mark = prompt.indexOf(PDF_MARK);
     if (images && mark !== -1) {
-      var res = pdfSheet(prompt.slice(mark + PDF_MARK.length));
-      res.commentaire = (res.commentaire ? res.commentaire + " " : "") +
-        "Texte lu directement dans le PDF.";
-      return Promise.resolve(res);
+      var body = prompt.slice(mark + PDF_MARK.length), mode = modeOf(prompt.slice(0, mark), "facture"), res = pdfSheet(body, mode);
+      function tell(o) { o.commentaire = (o.commentaire ? o.commentaire + " " : "") + "Texte lu directement dans le PDF."; return o; }
+      res.ressemble = looksLike([body]);
+      if (res.ressemble && res.ressemble !== mode) res.autre = tell(pdfSheet(body, res.ressemble));
+      return Promise.resolve(tell(res));
     }
     if (images) {
       var list = images.length ? Array.prototype.slice.call(images) : [images];
-      return readAll(list).then(function (res) {
-        var out = toSheet(res);
-        out.sens = res.turn;
-        if (list.length > 1 && out.lisible !== false) out.commentaire = "Ticket lu en " + list.length + " photos, recollées en un seul. " + (out.commentaire || "");
+      var mode = modeOf(prompt, "ticket");
+      return readAll(list, mode).then(function (res) {
+        function sheet(r) {
+          var o = toSheet(r);
+          o.sens = res.turn;
+          if (list.length > 1 && o.lisible !== false) o.commentaire = (r.mode === "facture" ? "Facture lue en " + list.length + " pages, gardée en un seul document. " : "Ticket lu en " + list.length + " photos, recollées en un seul. ") + (o.commentaire || "");
+          return o;
+        }
+        var out = sheet(res);
+        out.ressemble = res.looks;
+        // Le papier ne ressemble pas au choix : l'autre lecture est prête, l'app pose la question.
+        if (res.looks && res.looks !== mode) out.autre = sheet(Object.assign(combine(res.texts.map(function (t) { return readTicket(t, res.looks); }), res.looks), { texts: res.texts, confidence: res.confidence, cut: res.cut, mode: res.looks, looks: res.looks }));
         return out;
       }).catch(function (err) {
         return Promise.reject({ code: "upstream_error", message: "Lecture indisponible : " + (err && err.message || "") });
       });
     }
-    return Promise.resolve(analyseEmail(typeof input === "string" ? input : ""));
+    var mail = analyseEmail(typeof input === "string" ? input : "");
+    mail.seller = pretty(mail.seller);
+    return Promise.resolve(mail);
   }
 
   var sample = function (input, opts) {
@@ -1784,10 +2056,13 @@
   window.__lapseMergeParts = mergeParts;
   window.__lapseOcr = ocr;
   window.__lapseLogoText = logoText;
+  window.__lapsePages = joinPages;
   window.__lapseRead = readTicket;
   window.__lapseCombine = combine;
   window.__lapseReadAll = readAll;
   window.__lapseSheet = toSheet;
   window.__lapsePhoto = openPhoto;
   window.__lapsePdf = pdfSheet;
+  window.__lapseLooks = looksLike;
+  window.__lapseShopKnown = function (name) { return !!name && !!matchBrand(name, STORES); };
 })();
