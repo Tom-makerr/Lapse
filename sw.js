@@ -5,8 +5,8 @@
  * répond pas. Les bibliothèques venues d'un CDN (polices, PDF.js, Tesseract)
  * ne changent jamais à une adresse donnée : pour elles, la copie d'abord.
  */
-var CACHE = "lapse-v9";
-var SHELL = ["./", "index.html", "runtime-local.js", "compte-config.js", "runtime-online.js", "scan-local.js",
+var CACHE = "lapse-v10";
+var SHELL = ["./", "index.html", "runtime-local.js", "compte-config.js", "runtime-online.js", "photo-ticket.js", "scan-local.js",
              "lib/firebase-app-compat.js", "lib/firebase-auth-compat.js", "lib/firebase-firestore-compat.js", "manifest.webmanifest",
              "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "confidentialite.html",
              "demarrage-clair-1.webp", "demarrage-sombre-1.webp"];

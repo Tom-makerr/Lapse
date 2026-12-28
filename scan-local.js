@@ -153,198 +153,8 @@
   var LETTER = 30;              // hauteur de lettre visée, en pixels
   var MAX_PIXELS = 11e6;        // au-delà, l'iPhone refuse le canevas
 
-  function newCanvas(w, h) { var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
-  function freeCanvas(c) { if (c) { c.width = 0; c.height = 0; } }
-
-  function boxBlur(a, w, h, r) {
-    var t = new Float32Array(a.length), out = new Float32Array(a.length), x, y, s, n;
-    for (y = 0; y < h; y++) {
-      s = 0; n = 0;
-      for (x = 0; x < Math.min(r, w); x++) { s += a[y * w + x]; n++; }
-      for (x = 0; x < w; x++) {
-        if (x + r < w) { s += a[y * w + x + r]; n++; }
-        if (x - r - 1 >= 0) { s -= a[y * w + x - r - 1]; n--; }
-        t[y * w + x] = s / n;
-      }
-    }
-    for (x = 0; x < w; x++) {
-      s = 0; n = 0;
-      for (y = 0; y < Math.min(r, h); y++) { s += t[y * w + x]; n++; }
-      for (y = 0; y < h; y++) {
-        if (y + r < h) { s += t[(y + r) * w + x]; n++; }
-        if (y - r - 1 >= 0) { s -= t[(y - r - 1) * w + x]; n--; }
-        out[y * w + x] = s / n;
-      }
-    }
-    return out;
-  }
-  function extreme(a, w, h, r, max) {
-    var t = new Float32Array(a.length), out = new Float32Array(a.length), x, y, k, v, q;
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-      v = a[y * w + x];
-      for (k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) { q = a[y * w + k]; if (max ? q > v : q < v) v = q; }
-      t[y * w + x] = v;
-    }
-    for (x = 0; x < w; x++) for (y = 0; y < h; y++) {
-      v = t[y * w + x];
-      for (k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) { q = t[k * w + x]; if (max ? q > v : q < v) v = q; }
-      out[y * w + x] = v;
-    }
-    return out;
-  }
-  // Le seuil qui sépare le mieux le clair du foncé.
-  function threshold(a) {
-    var H = new Float64Array(256), i, s = 0, wb = 0, sb = 0, best = -1, th = 128;
-    for (i = 0; i < a.length; i++) { H[a[i] | 0]++; s += a[i] | 0; }
-    for (i = 0; i < 256; i++) {
-      wb += H[i];
-      if (!wb) continue;
-      var wf = a.length - wb;
-      if (!wf) break;
-      sb += i * H[i];
-      var d = sb / wb - (s - sb) / wf, v = wb * wf * d * d;
-      if (v > best) { best = v; th = i; }
-    }
-    return th;
-  }
-
-  // Le papier : la plus grande zone claire et peu colorée de la photo.
-  function findPaper(img, W, H) {
-    var sc = 420 / Math.max(W, H), w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc)), i;
-    var c = newCanvas(w, h), x = c.getContext("2d", { willReadFrequently: true });
-    x.imageSmoothingQuality = "high";
-    x.drawImage(img, 0, 0, w, h);
-    var d = x.getImageData(0, 0, w, h).data, m = new Float32Array(w * h);
-    freeCanvas(c);
-    for (i = 0; i < m.length; i++) m[i] = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
-    m = extreme(extreme(m, w, h, 6, true), w, h, 6, false);
-    var th = threshold(m), lab = new Int32Array(m.length), best = 0, bestN = 0, n = 0, st = [];
-    function push(p) { if (m[p] > th && !lab[p]) { lab[p] = n; st.push(p); } }
-    for (i = 0; i < m.length; i++) if (m[i] > th && !lab[i]) {
-      n++;
-      var cnt = 0;
-      push(i);
-      while (st.length) {
-        var p = st.pop(), px = p % w;
-        cnt++;
-        if (px) push(p - 1);
-        if (px < w - 1) push(p + 1);
-        if (p >= w) push(p - w);
-        if (p + w < m.length) push(p + w);
-      }
-      if (cnt > bestN) { bestN = cnt; best = n; }
-    }
-    var share = bestN / m.length, box = { x: 0, y: 0, w: W, h: H };
-    if (share <= 0.1 || share >= 0.97) return { box: box, mask: null, cut: true };
-    var L = new Int32Array(h), R = new Int32Array(h), top = 1e9, bot = -1, lef = 1e9, rig = -1;
-    for (i = 0; i < h; i++) { L[i] = 1e9; R[i] = -1; }
-    for (i = 0; i < m.length; i++) if (lab[i] === best) {
-      var yy = i / w | 0, xx = i % w;
-      if (xx < L[yy]) L[yy] = xx;
-      if (xx > R[yy]) R[yy] = xx;
-      top = Math.min(top, yy); bot = Math.max(bot, yy); lef = Math.min(lef, xx); rig = Math.max(rig, xx);
-    }
-    return { box: { x: lef / sc, y: top / sc, w: Math.min(W - lef / sc, (rig - lef + 1) / sc), h: Math.min(H - top / sc, (bot - top + 1) / sc) }, mask: { L: L, R: R, h: h, sc: sc }, cut: bot >= h - 2 };
-  }
-
-  // Gris, éclairage aplati, et tout ce qui dépasse du papier devient blanc.
-  function flatten(img, paper, scale) {
-    var box = paper.box, w = Math.round(box.w * scale), h = Math.round(box.h * scale);
-    var c = newCanvas(w, h), ctx = c.getContext("2d", { willReadFrequently: true });
-    w = c.width; h = c.height;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, box.x, box.y, box.w, box.h, 0, 0, w, h);
-    var D = ctx.getImageData(0, 0, w, h).data, f = new Uint8ClampedArray(w * h), i, x, y;
-    for (i = 0; i < f.length; i++) f[i] = D[i * 4] * 0.3 + D[i * 4 + 1] * 0.59 + D[i * 4 + 2] * 0.11;
-    D = null;
-    freeCanvas(c);
-    var k = Math.max(1, Math.round(Math.max(w, h) / 500)), bw = Math.ceil(w / k), bh = Math.ceil(h / k), b = new Float32Array(bw * bh);
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-      var q = (y / k | 0) * bw + (x / k | 0);
-      if (f[y * w + x] > b[q]) b[q] = f[y * w + x];
-    }
-    b = boxBlur(extreme(extreme(b, bw, bh, 5, true), bw, bh, 5, false), bw, bh, 6);
-    for (y = 0; y < h; y++) {
-      var fy = Math.min(bh - 1.001, Math.max(0, y / k - 0.5)), iy = fy | 0, ay = fy - iy, dn = iy + 1 < bh ? bw : 0;
-      for (x = 0; x < w; x++) {
-        var fx = Math.min(bw - 1.001, Math.max(0, x / k - 0.5)), ix = fx | 0, ax = fx - ix, p = iy * bw + ix, r = ix + 1 < bw ? 1 : 0;
-        var B = (b[p] * (1 - ax) + b[p + r] * ax) * (1 - ay) + (b[p + dn] * (1 - ax) + b[p + dn + r] * ax) * ay;
-        f[y * w + x] = f[y * w + x] / Math.max(30, B) * 255;
-      }
-    }
-    var M = paper.mask;
-    if (M) for (y = 0; y < h; y++) {
-      var my = Math.round((box.y + y / scale) * M.sc), l = 1e9, rr = -1;
-      for (var t = -2; t <= 2; t++) {
-        var z = my + t;
-        if (z >= 0 && z < M.h && M.R[z] >= 0) { l = Math.min(l, M.L[z]); rr = Math.max(rr, M.R[z]); }
-      }
-      var from = ((l + 1) / M.sc - box.x) * scale, to = (rr / M.sc - box.x) * scale;
-      for (x = 0; x < w; x++) if (x < from || x > to) f[y * w + x] = 255;
-    }
-    return { f: f, w: w, h: h };
-  }
-
-  // La hauteur des lettres : celle des taches noires les plus courantes.
-  function letterHeight(P) {
-    var f = P.f, w = P.w, h = P.h, on = new Uint8Array(f.length), i, hs = [], st = [];
-    for (i = 0; i < f.length; i++) on[i] = f[i] < 165 ? 1 : 0;
-    for (i = 0; i < on.length; i++) if (on[i] === 1) {
-      var a = 1e9, b = -1, l = 1e9, r = -1, c = 0;
-      st.push(i); on[i] = 2;
-      while (st.length) {
-        var p = st.pop(), y = p / w | 0, x = p % w;
-        c++;
-        if (y < a) a = y; if (y > b) b = y; if (x < l) l = x; if (x > r) r = x;
-        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
-          var X = x + dx, Y = y + dy;
-          if (X >= 0 && Y >= 0 && X < w && Y < h && on[Y * w + X] === 1) { on[Y * w + X] = 2; st.push(Y * w + X); }
-        }
-      }
-      var bh = b - a + 1, bw = r - l + 1;
-      if (bh >= 6 && bh < h / 12 && bw < bh * 2.2 && bw > bh * 0.12 && c > 8) hs.push(bh);
-    }
-    hs.sort(function (p, q) { return p - q; });
-    return hs.length > 40 ? hs[hs.length * 0.6 | 0] : 0;
-  }
-
-  // La pente des lignes : l'angle où les lignes de texte se détachent le mieux.
-  function slope(P, side) {
-    var pts = [], x, y, w = side ? P.h : P.w, h = side ? P.w : P.h, k = Math.max(1, Math.round(P.w / 500));
-    for (y = 1; y < h - 1; y += k) for (x = 1; x < w - 1; x += k) if (P.f[side ? x * P.w + y : y * P.w + x] < 150) pts.push(x, y);
-    if (pts.length < 400) return 0;
-    function score(a) {
-      var t = Math.tan(a * Math.PI / 180), N = new Float32Array(Math.ceil((h + w) / k) + 2), s = 0, i;
-      for (i = 0; i < pts.length; i += 2) {
-        var r = ((pts[i + 1] - pts[i] * t + w * 0.25) / k) | 0;
-        if (r >= 0 && r < N.length) N[r]++;
-      }
-      for (i = 1; i < N.length; i++) { var d = N[i] - N[i - 1]; s += d * d; }
-      return s;
-    }
-    var best = 0, bs = -1, a, s;
-    for (a = -12; a <= 12; a += 0.5) { s = score(a); if (s > bs) { bs = s; best = a; } }
-    var mid = best;
-    for (a = mid - 0.4; a <= mid + 0.41; a += 0.1) { s = score(a); if (s > bs) { bs = s; best = a; } }
-    return best;
-  }
-
-  function loadImage(blob) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(blob), img = new Image();
-      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("image")); };
-      img.src = url;
-    });
-  }
-
-  // Tout ce qui se mesure une seule fois sur la photo.
-  function measurePhoto(img) {
-    var W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, paper = findPaper(img, W, H), b = paper.box;
-    var pre = Math.min(1, 1600 / Math.max(b.w, 1), Math.sqrt(4e6 / (b.w * b.h)));
-    var P = flatten(img, paper, pre);
-    return { img: img, paper: paper, pre: pre, letter: letterHeight(P), angle: slope(P, false), side: slope(P, true), turn: 0 };
-  }
+  // Le papier isolé, l'éclairage aplati, la pente : partagés avec le repérage du logo (photo-ticket.js).
+  var PH = window.__lapsePhotoKit || {}, newCanvas = PH.newCanvas, freeCanvas = PH.freeCanvas, boxBlur = PH.boxBlur, flatten = PH.flatten, loadImage = PH.loadImage, measurePhoto = PH.measurePhoto;
 
   // L'image prête à lire, pour un réglage donné.
   function render(ph, o) {
@@ -585,10 +395,27 @@
     return next(0).then(function (res) {
       res.texts = texts;
       res.confidence = Math.round(conf);
+      res.turn = photos.length && photos[0].measured ? photos[0].measured.turn : 0;
       res.cut = photos.length > 0 && !!photos[photos.length - 1].measured && photos[photos.length - 1].measured.paper.cut;
       if (workers.eng) { workers.eng.then(function (w) { return w.terminate(); }).catch(function () {}); delete workers.eng; }
       photos.forEach(function (ph) { freeCanvas(ph.plain); });
       return res;
+    });
+  }
+
+  /* Les lettres du logo, lues à part et en grand. « name » : une enseigne
+   * connue ; « junk » : ce n'était pas un logo, mais une ligne de texte. */
+  function logoText(view) {
+    var k = view.canvas.width < 400 ? 2 : 1, big = newCanvas(view.canvas.width * k, view.canvas.height * k), x = big.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.drawImage(view.canvas, 0, 0, big.width, big.height);
+    return getWorker("fra").then(function (w) {
+      return w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1", user_defined_dpi: "300" }).then(function () { return w.recognize(big); });
+    }).then(function (r) {
+      freeCanvas(big);
+      var t = strip((r && r.data && r.data.text) || ""), shops = STORES.filter(function (s) { return !TRADES.test(strip(s)); });
+      var name = matchBrand(t, shops) || fuzzyStore(t, shops);
+      return { name: name.trim(), junk: !name && (view.line && !/[A-Z]{2}/.test(t) || /\d{3}/.test(t) && (t.match(/[A-Z]/g) || []).length < 3 || !view.full && (/\d{4}/.test(t) || PAPERWORK.test(t) || (t.match(/[A-Z]/g) || []).length > 30 || (t.trim().split(/\n/).length >= 3 && !/[A-Z]{4}/.test(t)))), text: t };
     });
   }
 
@@ -1928,6 +1755,7 @@
       var list = images.length ? Array.prototype.slice.call(images) : [images];
       return readAll(list).then(function (res) {
         var out = toSheet(res);
+        out.sens = res.turn;
         if (list.length > 1 && out.lisible !== false) out.commentaire = "Ticket lu en " + list.length + " photos, recollées en un seul. " + (out.commentaire || "");
         return out;
       }).catch(function (err) {
@@ -1955,6 +1783,7 @@
   window.__lapseAnalyseEmail = analyseEmail;
   window.__lapseMergeParts = mergeParts;
   window.__lapseOcr = ocr;
+  window.__lapseLogoText = logoText;
   window.__lapseRead = readTicket;
   window.__lapseCombine = combine;
   window.__lapseReadAll = readAll;

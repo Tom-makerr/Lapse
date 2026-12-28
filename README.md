@@ -254,6 +254,7 @@ sauvegarde complète est là pour partir avec.
 | `index.html` | L'application. Tout est dedans : HTML, CSS, JavaScript. |
 | `runtime-local.js` | Le stockage navigateur, chargé avant l'app. |
 | `scan-local.js` | L'OCR et l'analyse des tickets, sans modèle de langage. |
+| `photo-ticket.js` | Redresse la photo, y découpe le logo du magasin et le compare à ceux des fiches déjà gardées. |
 | `sw.js` | Le service worker : l'app s'ouvre hors ligne, réseau d'abord quand il répond. |
 | `build.py` | Reconstruit `index.html` à partir de `artifact/page.html`. |
 | `confidentialite.html` | La politique de confidentialité et les mentions légales. |

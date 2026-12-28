@@ -101,6 +101,7 @@ img{max-width:100%}
 </script>
 <!-- /demarrage -->
 <!-- La lecture des tickets : OCR du navigateur, puis l'analyseur de tickets français. -->
+<script src="photo-ticket.js"></script>
 <script src="scan-local.js"></script>
 <!-- Le stockage : localStorage et IndexedDB, sous l'interface du runtime d'artifact.
      Doit être chargé avant l'application, qui appelle window.claude.use() au démarrage. -->
@@ -1829,6 +1830,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 #shScan label.f.doubt input{border-color:var(--orange)}
 .why{display:block;font-size:14px;font-weight:500;line-height:1.35;color:var(--orange)}label.f > .why{font-size:14px;font-weight:500;color:var(--orange)}
 @media (max-width:360px){#shScan .checks .two{grid-template-columns:1fr}}
+/* le logo découpé sur le ticket */
+.tk-logo{display:flex;align-items:center;gap:12px;min-height:44px}.tk-logo .note{flex:1;margin:0}
+.ink{display:block;color:var(--accent);flex:0 0 auto}.ink svg{display:block;max-width:112px;max-height:40px;width:auto;height:40px}
 
 /* connexion */
 #lapseAuth h1{font-size:34px;line-height:1.02;font-weight:600;letter-spacing:.012em}
@@ -2730,8 +2734,29 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (w[0].length > 6) return [w[0].slice(0, 4)];
     return w[1] && w[1].length <= 5 ? [w[0], w[1]] : [w[0]];
   }
+  /* Le logo découpé sur le ticket : l'encre seule, peinte à la couleur du thème.
+     Très allongé, il serait illisible en petit : on garde alors la vignette d'avant. */
+  var inkN = 0;
+  function logoSize(url){
+    if (!/^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/.test(url || "")) return null;
+    try { var b = atob(url.slice(22, 54)), n = function(i){ return b.charCodeAt(i + 2) * 256 + b.charCodeAt(i + 3); }; return n(16) && n(20) ? { w: n(16), h: n(20) } : null; } catch (e){ return null; }
+  }
+  function ticketLogo(it, most){
+    var s = it && it.logo ? logoSize(it.logo) : null;
+    return s && (!most || s.w / s.h <= most) ? it.logo : "";
+  }
+  function inkSvg(url, cls, w, h){
+    var id = "ink" + (++inkN);
+    return '<svg class="' + cls + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="' + w + '" height="' + h + '"><image href="' + url + '" width="' + w + '" height="' + h + '"/></mask><rect width="' + w + '" height="' + h + '" fill="currentColor" mask="url(#' + id + ')"/></svg>';
+  }
+  // Le vendeur d'un ticket : son logo connu, sinon celui du ticket.
+  function sellerTile(it){
+    var known = it.seller && brandLogo({ type: it.type, name: it.seller });
+    return known ? tileSvg({ type: it.type, name: it.seller }) : ticketLogo(it, 5.6) ? inkSvg(it.logo, "tile", 34, 34) : "";
+  }
   function tileSvg(it){
-    var logo = brandLogo(it);
+    var logo = brandLogo(it), cut = !logo && ticketLogo(it, 5.6);
+    if (cut) return inkSvg(cut, "tile", 34, 34);
     if (logo) return '<svg class="tile" viewBox="0 0 34 34" aria-hidden="true"><path fill="currentColor" transform="translate(3 3) scale(1.1667)" d="' + logo + '"/></svg>';
     var t = ticker(it), rec = it.type === "abonnement";
     var size = Math.min(9.4, 27 / (Math.max.apply(null, t.map(function(x){ return x.length; })) * .69));
@@ -3279,7 +3304,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   /* ================================================================= état */
   var state = {
     items: [], view: "home", q: "", type: "tous", editing: null, ready: false,
-    canWrite: null, doc: null, pendingReceipt: "", pendingPdf: "", scanPages: 0, scanConsumed: false,
+    canWrite: null, doc: null, pendingReceipt: "", pendingPdf: "", pendingLogo: "", scanPages: 0, scanConsumed: false,
     filters: { status: [], brand: [], seller: [], cat: [] }, horizon: 0,
     calMonth: null, calDay: null, hasDemo: false
   };
@@ -4064,7 +4089,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       if (out > 0 && !frise) body.appendChild(node("p", "note", (out > 1 ? out + " autres garanties ne comptent pas ici : il leur manque" : "Une autre garantie ne compte pas ici : il lui manque") + " un prix ou une date d'achat."));
       var acts = node("div", "acts");
       acts.appendChild(btn("b1", "Voir tout", function(){ closeSheet("shAcc"); goInv("garantie"); }, "stack"));
-      acts.appendChild(btn("b2", "Ajouter", function(){ closeSheet("shAcc"); formType = "garantie"; state.pendingReceipt = ""; openForm(null); }, "plus"));
+      acts.appendChild(btn("b2", "Ajouter", function(){ closeSheet("shAcc"); formType = "garantie"; state.pendingReceipt = state.pendingLogo = ""; openForm(null); }, "plus"));
       body.appendChild(acts);
       openSheet("shAcc");
     }
@@ -4285,7 +4310,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         g.innerHTML = solid(t[2], 18);
         b.appendChild(g);
         b.appendChild(node("span", null, t[1]));
-        b.addEventListener("click", function(){ formType = t[0]; state.pendingReceipt = ""; openForm(null); });
+        b.addEventListener("click", function(){ formType = t[0]; state.pendingReceipt = state.pendingLogo = ""; openForm(null); });
         sc.appendChild(b);
       });
     box.appendChild(sc);
@@ -4820,7 +4845,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         }
         var acts = node("div", "acts");
         acts.appendChild(btn("b1", "Voir tout", function(){ closeSheet("shAcc"); goInv(type); }, "stack"));
-        acts.appendChild(btn("b2", "Ajouter", function(){ closeSheet("shAcc"); formType = type; state.pendingReceipt = ""; openForm(null); }, "plus"));
+        acts.appendChild(btn("b2", "Ajouter", function(){ closeSheet("shAcc"); formType = type; state.pendingReceipt = state.pendingLogo = ""; openForm(null); }, "plus"));
         body.appendChild(acts);
         openSheet("shAcc");
       });
@@ -5039,16 +5064,17 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     host.appendChild(row);
   }
 
-  /* La vignette d'une fiche : la photo de son ticket, sinon le logo ou le sigle. */
+  /* La vignette d'une fiche avec ticket : le logo du vendeur, sinon la photo. Sans ticket : le logo ou le sigle. */
   function thumbNode(it, ouvre){
-    var th = node("div", "thumb");
+    var th = node("div", "thumb"), mark = it.receipt ? sellerTile(it) : "";
     if (it.receipt){
+      if (mark){ th.classList.add("logo-t"); th.innerHTML = mark; }
       var img = document.createElement("img");
-      img.src = blobURL(it.receipt);
+      if (!mark) img.src = blobURL(it.receipt);
       img.alt = "";
       img.loading = "lazy";
       img.addEventListener("error", function(){ img.remove(); th.classList.add("logo-t"); th.innerHTML = tileSvg(it); });
-      th.appendChild(img);
+      if (!mark) th.appendChild(img);
       if (ouvre){
         th.classList.add("open");
         th.setAttribute("role", "button");
@@ -5584,7 +5610,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   }
   function dropPending(){
     var id = state.pendingReceipt, pdf = state.pendingPdf;
-    state.pendingReceipt = "";
+    state.pendingReceipt = state.pendingLogo = "";
     state.pendingPdf = "";
     if (assets){
       if (id) assets.delete(id).catch(function(){});
@@ -5667,6 +5693,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     body.textContent = "";
     body.appendChild(node("p", "sh-sub", ((TYPES[it.type] || {}).label || "Fiche") + (it.seller ? " · " + it.seller : "")));
 
+    if (it.receipt && ticketLogo(it) && !brandLogo({ type: it.type, name: it.seller || "" })){
+      var top = node("span", "ink"), tz = logoSize(it.logo);
+      top.innerHTML = inkSvg(it.logo, "", tz.w, tz.h);
+      body.appendChild(top);
+    }
     if (it.receipt){
       var shot = node("div", "col");
       var img = document.createElement("img");
@@ -6102,6 +6133,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       sinceDate: ex ? (ex.sinceDate || "") : (data.nextDate || ""),
       receipt: ex ? (ex.receipt || "") : (state.pendingReceipt || ""),
       receiptPdf: ex ? (ex.receiptPdf || "") : (state.pendingPdf || ""),
+      logo: ex ? (ex.logo || "") : (state.pendingLogo || ""),
       archived: ex ? !!ex.archived : false,
       demo: ex ? !!ex.demo : false,
       createdAt: ex && ex.createdAt ? ex.createdAt : new Date().toISOString()
@@ -6120,7 +6152,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       pulseLogo();
       toast(state.editing ? "Fiche mise à jour" : "Fiche enregistrée");
       state.editing = null;
-      state.pendingReceipt = "";
+      state.pendingReceipt = state.pendingLogo = "";
       state.pendingPdf = "";
     }).catch(function(err){ b.disabled = false; writeError(err); });
   });
@@ -6179,9 +6211,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (nd && (!cur || nd > cur)) fields.nextDate = kept.nextDate;
     if (state.pendingReceipt) fields.receipt = state.pendingReceipt;
     if (state.pendingPdf) fields.receiptPdf = state.pendingPdf;
+    if (state.pendingLogo) fields.logo = state.pendingLogo;
     if (!Object.keys(fields).length){ if (done) done(); toast("Rien de neuf pour " + it.name); return; }
     itemRef(it.id).update(fields).then(function(){
-      state.pendingReceipt = ""; state.pendingPdf = "";
+      state.pendingReceipt = state.pendingLogo = ""; state.pendingPdf = "";
       pulseLogo();
       if (done) done();
       if (hist){
@@ -6233,12 +6266,13 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     "total est le total payé du document, en euros. Pour un ticket dans une autre monnaie, donne le montant débité en euros s'il est imprimé, sinon laisse total et price vides. " +
     "doutes signale chaque champ que tu n'as pas pu lire avec certitude, avec une phrase courte en français pour l'utilisateur : clés possibles name, seller, purchaseDate, total, amount, nextDate, articles. " +
     "Un champ illisible reste vide et figure dans doutes : ne devine jamais. Vérifie que la somme des articles moins les remises tombe sur le total ; sinon remplis doutes.articles. " +
+    "Le nom du magasin se lit aussi dans son logo dessiné : sers-t'en pour seller. logo vaut true seulement si le haut du document porte le logo ou le nom du magasin dessiné en grand, sinon false. " +
     "La date du jour est " + toISO(today()) + ".";
   var SHAPE =
     "Réponds uniquement par un objet JSON, sans texte autour, avec exactement ces clés :\n" +
     '{"type":"garantie|abonnement|peremption|entretien|justificatif|aucun","name":"","brand":"","seller":"","purchaseDate":"AAAA-MM-JJ",' +
     '"price":"","serial":"","warrantyMonths":"","amount":"","period":"mensuel|annuel|trimestriel|hebdo","nextDate":"AAAA-MM-JJ",' +
-    '"paoMonths":"","expiryDate":"AAAA-MM-JJ","articles":[{"name":"","brand":"","price":""}],"total":"","document":"ticket|facture|ticket_cb|avoir|rachat","doutes":{},"lisible":true,"commentaire":""}\n' +
+    '"paoMonths":"","expiryDate":"AAAA-MM-JJ","articles":[{"name":"","brand":"","price":""}],"total":"","document":"ticket|facture|ticket_cb|avoir|rachat","doutes":{},"logo":true,"lisible":true,"commentaire":""}\n' +
     'Exemple : {"type":"garantie","name":"Lave-linge WAN28","brand":"Bosch","seller":"Darty","purchaseDate":"2026-03-14",' +
     '"price":"549","serial":"","warrantyMonths":"","amount":"","period":"","nextDate":"","paoMonths":"","expiryDate":"","articles":[],"lisible":true,"commentaire":""}\n';
   var SCAN_PROMPT = "Tu lis la photo d'un ticket de caisse, d'une facture (une image par page) ou de l'étiquette d'un produit, pour une application française qui suit les dates de garantie, d'abonnement et de péremption.\n" + SHAPE + RULES;
@@ -6592,8 +6626,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     }
     // Un PDF qui porte du texte : on le donne tel quel, il vaut mieux que l'image.
     if (extra && extra.text && extra.text.length > 80) prompt += "\n\n" + PDF_MARK + "\n" + extra.text.slice(0, 20000);
+    var run = ++scanRun;
     sample.json(prompt, { images: images, modelTier: "default" }).then(function(data){
-      finishScan(data, null, box);
+      return withLogo(images[0], data, run).then(function(){ finishScan(data, null, box); });
     }).catch(function(err){
       box.className = "shotbox ko";
       var c = err && err.code, m;
@@ -6605,6 +6640,75 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       else m = "La lecture a échoué.";
       finishScan(null, m, box);
     });
+  }
+
+  /* Le logo du ticket. Il sert deux fois : posé sur la fiche, et comparé à ceux
+     des fiches déjà gardées pour reconnaître le magasin. Il complète la lecture,
+     il ne la remplace jamais en silence : un nom venu du logo est à vérifier. */
+  var scanRun = 0, LOGO_SAME = 0.88;
+  function sameShop(a, b){
+    a = simplify(a).replace(/ /g, ""); b = simplify(b).replace(/ /g, "");
+    return !!a && !!b && (a === b || Math.min(a.length, b.length) >= 4 && (a.indexOf(b) !== -1 || b.indexOf(a) !== -1));
+  }
+  // Le même nom, à une ou deux lettres mal lues près : « Nash Airport 5 » pour « Nash Airport S.A ».
+  function sameName(a, b){
+    a = simplify(a).replace(/ /g, ""); b = simplify(b).replace(/ /g, "");
+    var n = 0, most = Math.max(a.length, b.length);
+    while (n < a.length && a[n] === b[n]) n++;
+    return !!a && (a === b || n >= 5 && n >= most * 0.8 && Math.abs(a.length - b.length) <= 2);
+  }
+  function knownByLogo(url){
+    var L = window.__lapseLogo, seen = {}, list = [];
+    state.items.forEach(function(it){
+      if (!it.seller || !ticketLogo(it) || seen[it.logo]) return;
+      seen[it.logo] = 1; list.push(it);
+    });
+    list.sort(function(a, b){ return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+    list = list.slice(0, 80);
+    return L.print(url).then(function(p){
+      return Promise.all(list.map(function(it){ return L.print(it.logo).then(function(q){ return { seller: it.seller, s: L.like(p, q) }; }); }));
+    }).then(function(all){
+      all = all.filter(function(x){ return x.s >= LOGO_SAME; }).sort(function(a, b){ return b.s - a.s; });
+      // Le même dessin chez deux vendeurs (un pictogramme de paiement) ne désigne personne.
+      return all.length && all.every(function(x){ return sameShop(x.seller, all[0].seller); }) ? all[0].seller : "";
+    });
+  }
+  function weighLogo(data, name, mine){
+    if (!name) return;
+    var d = data.doutes = data.doutes && typeof data.doutes === "object" ? data.doutes : {}, cur = String(data.seller || "").trim();
+    if (cur && sameName(cur, name)){ if (mine) data.seller = name; delete d.seller; return; }
+    if (!cur || d.seller){
+      data.seller = name;
+      d.seller = "Reconnu à son logo : vérifie que c'est le bon magasin.";
+      if (/^(Achat|Paiement|Avoir|Rachat)$/.test(data.name || "")) data.name += " " + name;
+    } else if (mine && !sameShop(cur, name)) d.seller = "Le logo ressemble à celui de « " + name + " » : vérifie le magasin.";
+  }
+  function withLogo(file, data, run){
+    var L = window.__lapseLogo;
+    if (!L || !file || !data || typeof data !== "object") return Promise.resolve();
+    var work = L.of(file, Number(data.sens) || 0).then(function(r){
+      if (!r) return;
+      return knownByLogo(r.url).then(function(mine){
+        if (mine) return { name: mine, mine: true };
+        if (data.lisible === false) return { junk: true };
+        return window.__lapseLogoText ? window.__lapseLogoText(r.view).catch(function(){ return {}; }) : {};
+      }).then(function(got){
+        r.view.canvas.width = r.view.canvas.height = 0;
+        return got.junk ? null : { url: r.url, name: got.name || "", mine: !!got.mine };
+      });
+    });
+    // Un logo en retard ou illisible ne doit jamais retenir la lecture.
+    return Promise.race([work, new Promise(function(ok){ setTimeout(ok, 8000); })]).then(function(r){
+      if (!r || run !== scanRun || el("shScan").hidden) return;
+      state.pendingLogo = data.logo === false && !r.mine ? "" : r.url;
+      // Texte illisible, mais logo connu : le magasin est proposé, le reste est à écrire.
+      if (data.lisible === false){
+        data.lisible = true; data.type = "aucun"; data.seller = data.purchaseDate = data.total = "";
+        data.commentaire = ""; data.conseil = "Photo difficile à lire : reprends-la bien à plat, en pleine lumière.";
+        data.doutes = { purchaseDate: "Date illisible sur la photo : écris-la toi-même.", total: "Total illisible sur la photo : écris-le toi-même." };
+      }
+      weighLogo(data, r.name, r.mine);
+    }).catch(function(){});
   }
 
   function finishScan(data, errMsg, box){
@@ -6673,6 +6777,14 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     }
     if (known && !multi) box.appendChild(field("name", sub ? "Abonnement" : "Nom de la fiche", "text"));
     box.appendChild(field("seller", sub ? "Fournisseur" : "Magasin", "text"));
+    if (state.pendingLogo && logoSize(state.pendingLogo)){
+      var lg = node("div", "tk-logo"), ink = node("span", "ink"), z = logoSize(state.pendingLogo);
+      ink.innerHTML = inkSvg(state.pendingLogo, "", z.w, z.h);
+      lg.appendChild(ink);
+      lg.appendChild(node("span", "note", "Logo du ticket"));
+      lg.appendChild(btn("b-sm", "Retirer", function(){ state.pendingLogo = ""; lg.remove(); }));
+      box.appendChild(lg);
+    }
     var two = node("div", "two");
     if (sub){
       two.appendChild(field("nextDate", "Échéance", "date"));
@@ -6717,7 +6829,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (errMsg){
       txt.appendChild(node("h3", null, "Lecture impossible")).style.fontSize = "16px";
       txt.appendChild(node("p", "note", errMsg));
-    } else if (!kept.seller && !kept.purchaseDate && !kept.total){
+    } else if (!kept.purchaseDate && !kept.total && (!kept.seller || (kept.doutes || {}).seller)){
       txt.appendChild(node("h3", null, "Ticket difficile à lire")).style.fontSize = "16px";
       txt.appendChild(node("p", "note", "Reprends la photo, ou écris toi-même ce qui manque. La photo est gardée dans tous les cas."));
     } else if (!known){
@@ -6851,7 +6963,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       var body = scanBody(Object.assign({}, kept, { name: a.name, brand: a.brand || "", price: a.price }));
       return itemsCol().doc().set(body).then(function(){ n += 1; });
     })).then(function(){
-      state.pendingReceipt = "";
+      state.pendingReceipt = state.pendingLogo = "";
       state.pendingPdf = "";
       closeSheet("shScan");
       pulseLogo();
@@ -6863,7 +6975,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (!canStore()){ toast("Stockage indisponible"); return; }
     var body = scanBody(kept);
     itemsCol().doc().set(body).then(function(){
-      state.pendingReceipt = "";
+      state.pendingReceipt = state.pendingLogo = "";
       state.pendingPdf = "";
       closeSheet("shScan");
       pulseLogo();
@@ -6881,7 +6993,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       paidCount: 0, lastCharged: "", sinceDate: kept.nextDate || "",
       cancelUrl: "", category: "", openedDate: "", paoMonths: kept.paoMonths || "",
       expiryDate: kept.expiryDate || "", lastDoneDate: "", intervalMonths: "", notes: "",
-      reminders: "", receipt: state.pendingReceipt || "", receiptPdf: state.pendingPdf || "",
+      reminders: "", receipt: state.pendingReceipt || "", receiptPdf: state.pendingPdf || "", logo: state.pendingLogo || "",
       archived: false, demo: false, createdAt: new Date().toISOString()
     };
     if (body.type === "peremption" && !body.openedDate && body.paoMonths) body.openedDate = toISO(today());
@@ -6901,11 +7013,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       nextDate: "", amount: "", period: "", trial: 0, cancelUrl: "", category: "",
       openedDate: "", paoMonths: "", expiryDate: "", lastDoneDate: "", intervalMonths: "",
       notes: "", reminders: "",
-      receipt: state.pendingReceipt || "", receiptPdf: state.pendingPdf || "",
+      receipt: state.pendingReceipt || "", receiptPdf: state.pendingPdf || "", logo: state.pendingLogo || "",
       archived: false, demo: false, createdAt: new Date().toISOString()
     };
     itemsCol().doc().set(body).then(function(){
-      state.pendingReceipt = "";
+      state.pendingReceipt = state.pendingLogo = "";
       state.pendingPdf = "";
       closeSheet("shScan");
       pulseLogo();

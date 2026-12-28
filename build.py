@@ -46,6 +46,7 @@ img{max-width:100%}
 
 # Après l'écran de démarrage, avant l'application : il s'affiche ainsi sans attendre les scripts.
 SCRIPTS = """<!-- La lecture des tickets : OCR du navigateur, puis l'analyseur de tickets français. -->
+<script src="photo-ticket.js"></script>
 <script src="scan-local.js"></script>
 <!-- Le stockage : localStorage et IndexedDB, sous l'interface du runtime d'artifact.
      Doit être chargé avant l'application, qui appelle window.claude.use() au démarrage. -->
