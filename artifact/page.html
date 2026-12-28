@@ -595,6 +595,9 @@ label.f input,label.f select,label.f textarea{
   width:100%;min-width:0;min-height:44px;font-size:16px;
   transition:border-color .18s var(--ease),background .18s var(--ease);
 }
+/* Sur iPhone, un champ date garde sa propre largeur et sort de sa colonne. */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-inline-size:0}
+input[type=date]::-webkit-date-and-time-value{margin:0;text-align:left;min-height:1.4em}
 label.f input:focus,label.f select:focus,label.f textarea:focus{border-color:var(--accent);background:var(--surface);outline:none}
 label.f textarea{min-height:76px;resize:vertical}
 .note{font-size:14px;color:var(--txt-2);line-height:1.4}
@@ -1794,7 +1797,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 .scan-mini .shotbox{cursor:zoom-in}.scan-mini.big{flex-direction:column}.scan-mini.big .shotbox{width:100%;cursor:zoom-out}
 .scan-mini.big .shotbox img{max-height:none;height:auto;object-fit:contain}
 #scanPane{display:flex;flex-direction:column;gap:18px}
-#shScan .checks{display:flex;flex-direction:column;gap:14px}#shScan .checks .two{gap:14px 12px;grid-template-columns:1fr 1fr}
+#shScan .checks{display:flex;flex-direction:column;gap:14px}#shScan .checks .two{gap:14px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #shScan label.f.doubt input{border-color:var(--orange)}
 .why{display:block;font-size:14px;font-weight:500;line-height:1.35;color:var(--orange)}label.f > .why{font-size:14px;font-weight:500;color:var(--orange)}
 @media (max-width:360px){#shScan .checks .two{grid-template-columns:1fr}}
@@ -6257,7 +6260,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     "Si le document mêle des courses ordinaires et un bien durable, retiens le bien durable. " +
     "warrantyMonths : lis toutes les garanties écrites (« Garantie : 24 mois », « GTIE 2A », « garantie constructeur 1 an », « extension de garantie 3 ans », « garantie +3 ans », « 25 ans de garantie », « garantie à vie ») et garde la plus longue, en mois, telle qu'elle est écrite, même courte (« garantie 6 mois » donne 6) ; « +3 ans » ou « 3 ans supplémentaires » s'ajoute aux 24 mois légaux ; « à vie » vaut 120 ; sans aucune durée écrite sur le document, laisse warrantyMonths vide : n'applique jamais 24 mois d'office. " +
     "« Vices cachés » et « retour sous 30 jours » ne sont pas des garanties. " +
-    "seller est la marque du vendeur. Regarde d'abord le logo du magasin, en général en haut : ce logo est la marque du vendeur (logo Darty : \"Darty\"). " +
+    "seller est la marque du vendeur. Regarde d'abord le logo du magasin, en général en haut : ce logo est la marque du vendeur (logo Darty : \"Darty\"). Il peut être une marque que tu ne connais pas, écrite en simples lettres (« NORDIKALINE » en grand : \"NordikaLine\"). Un titre de colonne (« Articles », « Quantité ») n'est jamais le vendeur. " +
     "Le logo passe avant la raison sociale écrite en petit (logo Intersport et texte « SAS POLYGO » : \"Intersport\"). " +
     "Écris la marque proprement : \"Darty\", ni « DARTY » ni « Darty Bordeaux Lac ». La ville ou le nom du magasin va dans branch, jamais dans seller. " +
     "Ne prends jamais pour le vendeur : une carte bancaire ou un moyen de paiement (CB, Visa, Mastercard), la marque d'un produit acheté, un label, une récompense, un logo de recyclage, un logiciel de caisse, un transporteur, le client. " +
@@ -6291,6 +6294,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       "Lis le vendeur avec la règle du logo, le numéro de facture (invoiceNumber), la date de facture, les articles, le total HT (totalHT), la TVA (tva) et le total TTC (total). " +
       "Ne confonds pas le vendeur et le client : le bloc « Client », « Facturé à » ou « Livré à » n'est jamais le vendeur. " +
       "purchaseDate est la date de facture. Mets les dates de commande, de livraison et d'échéance de paiement dans autresDates, avec leur rôle (commande, livraison, echeance_paiement). Si seule une de ces dates est lisible, laisse purchaseDate vide et remplis doutes.purchaseDate. " +
+      "Une date écrite seule en haut du papier, même sous un numéro (« Commande #20417 » puis « 6 décembre 2026 »), est la date du document : mets-la dans purchaseDate. " +
       "Regarde si les prix des lignes sont en HT ou en TTC : price et le prix de chaque article sont toujours donnés en TTC, calculés avec le taux de TVA de la ligne si elle est en HT. total est toujours le total TTC, même si un acompte a été déduit. " +
       "Vérifie que totalHT + tva = total ; sinon remplis doutes.total. Un numéro de facture absent ou illisible reste vide et figure dans doutes.invoiceNumber. " +
       "Une facture de plusieurs pages donne un seul document. Dans les phrases pour l'utilisateur, écris « facture », jamais « ticket »."
@@ -6792,7 +6796,22 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       data.seller = name;
       if (/^(Achat|Paiement|Avoir|Rachat)( |$)/.test(data.name || "") && (!cur || data.name.indexOf(" ") === -1 || data.name.slice(data.name.indexOf(" ") + 1) === cur)) data.name = data.name.split(" ")[0] + " " + name;
     }
-    if (cur && sameName(cur, name)){ if (mine) put(); delete d.seller; return; }
+    if (cur && sameName(cur, name) && how !== "ecrit"){ if (mine || how === "relu") put(); delete d.seller; return; }
+    /* Une marque que Lapse ne connaît pas, mais écrite dans le logo : elle passe
+       devant un nom trouvé ailleurs. « relu » : le texte du papier la répète. */
+    if (how === "ecrit" || how === "relu"){
+      if (cur && (sameShop(cur, name) || sameName(cur, name))){
+        if (how === "relu") delete d.seller;
+        // Deux lectures du même logo qui diffèrent d'une lettre.
+        else if (data.enseigne === false && simplify(cur) !== simplify(name)) d.seller = d.seller || "Une lettre du nom hésite : vérifie-le.";
+        return;
+      }
+      if (cur && data.enseigne !== false){ if (how === "relu") d.seller = "Le logo dit « " + name + " » : vérifie le magasin."; return; }
+      put();
+      if (how === "relu" && !cur) delete d.seller;
+      else d.seller = cur ? "Le logo dit « " + name + " », le texte dit « " + cur + " » : vérifie le magasin." : "Nom lu dans le logo : vérifie qu'il est bien écrit.";
+      return;
+    }
     if (cur && !mine && (" " + simplify(cur) + " ").indexOf(" " + simplify(name) + " ") !== -1){
       // « Darty Bordeaux Lac » : l'enseigne reste, le magasin passe à côté.
       if (!data.branch) data.branch = cur.replace(new RegExp(name.replace(/[^A-Za-z0-9]/g, "."), "i"), "").replace(/^[\s,-]+|[\s,-]+$/g, "");
@@ -6818,7 +6837,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         if (mine && (!window.__lapseShopKnown || window.__lapseShopKnown(mine) || data.lisible === false)) return known;
         if (data.lisible === false) return { junk: true };
         return window.__lapseLogoText ? window.__lapseLogoText(r.view).catch(function(){ return {}; }).then(function(t){
-          return t.name && (t.sure || !mine) ? { name: t.name, how: t.sure ? "lettres" : "proche" } : mine ? known : t;
+          return t.name && (t.sure || !mine) ? { name: t.name, how: t.sure ? "lettres" : "proche" } : mine ? known : t.written ? { name: t.written, how: t.twice ? "relu" : "ecrit" } : t;
         }) : mine ? known : {};
       }).then(function(got){
         r.view.canvas.width = r.view.canvas.height = 0;

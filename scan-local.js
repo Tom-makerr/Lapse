@@ -415,22 +415,56 @@
       return w.setParameters({ tessedit_pageseg_mode: mode, preserve_interword_spaces: "1", user_defined_dpi: "300" }).then(function () { return w.recognize(big); });
     }).then(function (r) {
       freeCanvas(big);
-      return strip((r && r.data && r.data.text) || "");
+      var d = (r && r.data) || {};
+      return { text: strip(d.text || ""), word: logoWord(d) };
+    });
+  }
+  /* Le nom écrit dans un logo, même si l'enseigne n'est pas dans la liste : la plus
+   * grande ligne nette. Un titre (« FACTURE », « Articles ») n'en est pas un. */
+  function logoWord(d) {
+    var best = null;
+    (d.lines || []).forEach(function (l) {
+      var t = String(l.text || "").replace(/[^A-Za-zÀ-ÿ0-9'’&+. -]/g, " ").replace(/\s{2,}/g, " ").trim().replace(/^[^A-Za-zÀ-ÿ0-9]+|[^A-Za-zÀ-ÿ0-9]+$/g, ""), u = strip(t), n = (u.match(/[A-Z]/g) || []).length;
+      var h = l.bbox ? l.bbox.y1 - l.bbox.y0 : 0;
+      if (n < 3 || n / t.replace(/\s/g, "").length < 0.75 || t.length > 32 || l.confidence < 55) return;
+      if (!best || h > best.h * 1.15) best = { text: t, h: h, conf: l.confidence };
+    });
+    if (!best) return null;
+    var up = strip(best.text), w = up.match(/[A-Z]{3,}/g) || [];
+    best.heading = isHeading(up) || PAPERWORK.test(up);
+    best.ok = !best.heading && !ADDRESS.test(up) && !/\d{3}/.test(up) && !TRADES.test(up) && noBadges(up) === up && w.some(function (x) { return x.length >= 4 && /[AEIOUY]/.test(x) && /[^AEIOUY]/.test(x); });
+    return best;
+  }
+  var lastTexts = [];   // le texte du papier en cours, pour y retrouver le nom du logo
+  /* « written » : le nom lu dans le logo, « twice » : retrouvé dans le texte du papier. */
+  function unknownLogo(view, first, out) {
+    if (!first) return out;
+    if (first.heading) { out.junk = true; return out; }
+    if (!first.ok) return out;
+    var seen = onPaper(first.text, lastTexts);
+    // Lu aussi ailleurs que dans le logo : sûr. Sinon, c'est la même image relue.
+    if (seen.name && seen.reads > 1) { out.written = seen.name; out.twice = seen.places > 1; return out; }
+    if (first.conf < 80) return out;
+    // Nulle part ailleurs sur le papier : une deuxième lecture doit donner le même nom.
+    return logoRead(view.canvas, "11").then(function (b) {
+      if (b.word && b.word.ok && shopKey(b.word.text) === shopKey(first.text)) out.written = pretty(first.text);
+      return out;
     });
   }
   function logoText(view) {
     var shops = STORES.filter(function (s) { return !TRADES.test(strip(s)); });
-    return logoRead(view.canvas, "6").then(function (all) {
-      var t = noBadges(all), name = matchBrand(t, shops) || fuzzyStore(t, shops), badge = t !== all && (t.match(/[A-Z]{3,}/g) || []).length < 2;
+    return logoRead(view.canvas, "6").then(function (read) {
+      var all = read.text, t = noBadges(all), name = matchBrand(t, shops) || fuzzyStore(t, shops), badge = t !== all && (t.match(/[A-Z]{3,}/g) || []).length < 2;
       var out = { name: pretty(name), sure: !!matchBrand(t, shops), badge: !name && badge, junk: !name && (badge || view.line && !/[A-Z]{2}/.test(t) || /\d{3}/.test(t) && (t.match(/[A-Z]/g) || []).length < 3 || !view.full && (/\d{4}/.test(t) || PAPERWORK.test(t) || (t.match(/[A-Z]/g) || []).length > 30 || (t.trim().split(/\n/).length >= 3 && !/[A-Z]{4}/.test(t)))), text: t };
-      if (out.sure || !view.inside) return out;
+      if (out.sure) return out;
+      if (!view.inside) return out.name || out.junk ? out : unknownLogo(view, read.word, out);
       // Un nom en blanc dans une forme pleine.
-      return logoRead(view.inside, "7").then(function (inside) {
-        var u = noBadges(inside), sure = matchBrand(u, shops), near = sure || !name && fuzzyStore(u, shops);
+      return logoRead(view.inside, "7").then(function (white) {
+        var inside = white.text, u = noBadges(inside), sure = matchBrand(u, shops), near = sure || !name && fuzzyStore(u, shops);
         if (near) out = { name: pretty(near), sure: !!sure, junk: false, text: u };
         // Une carte bancaire ou un label, écrit en blanc.
         else if (!name && u !== inside && !/[A-Z]{3}/.test(u)) out.junk = out.badge = true;
-        return out;
+        return out.name || out.junk ? out : unknownLogo({ canvas: view.inside }, white.word && white.word.ok ? white.word : read.word, out);
       });
     });
   }
@@ -713,6 +747,13 @@
 
   var STORES = DURABLE.concat(GROCERY, KEEPSAKE, PHARMA, CONSUMABLE, OTHER_STORES);
 
+  /* Un titre de document ou de colonne (« Articles Quantité ») n'est jamais un nom. */
+  var HEADS = {};
+  ("ARTICLE ARTICLES QUANTITE QUANTITES QTE DESIGNATION DESIGNATIONS DESCRIPTION LIBELLE PRODUIT PRODUITS REF REFERENCE REFERENCES PRIX UNITAIRE UNITE MONTANT TOTAL TVA TAUX REMISE HT TTC PU EUR EUROS " +
+    "FACTURE FACTURES FACTURER FACTURATION TICKET CAISSE RECU DEVIS COMMANDE COMMANDES BON AVOIR LIVRAISON LIVRER EXPEDIER EXPEDITION ENVOI ENVOYER ADRESSE CLIENT DATE NUMERO PAGE DUPLICATA ORIGINAL COPIE CONFIRMATION RECAPITULATIF PAIEMENT ACHAT ACHATS VENTE DETAIL DETAILS INFORMATIONS " +
+    "INVOICE RECEIPT ORDER PACKING SLIP ITEM ITEMS QUANTITY QTY PRICE AMOUNT BILL SHIP SHIPPING BILLING SUMMARY THANK YOU BIENVENUE WELCOME MERCI BONJOUR OF TO DE DU DES LA LE LES VOTRE VOS NOTRE ET EN PAR POUR").split(" ").forEach(function (w) { HEADS[w] = 1; });
+  function isHeading(u) { var w = strip(u).match(/[A-Z]+/g) || []; return !!w.length && w.every(function (x) { return x.length < 2 || HEADS[x] === 1; }); }
+
   /* Des logos qui figurent sur le papier sans être le magasin : moyens de
    * paiement, logiciels de caisse, transporteurs, recyclage, labels. */
   var BADGES = /\b(?:CB|VISA(?: ELECTRON)?|V ?PAY|MASTER ?CARD|MAESTRO|AMEX|AMERICAN EXPRESS|PAYPAL|(?:APPLE|GOOGLE|SAMSUNG) ?PAY|CARTE (?:BLEUE|BANCAIRE)|SANS CONTACT|CONTACTLESS|SUM ?UP|I?ZETTLE|LIGHTSPEED|INGENICO|VERIFONE|WORLDLINE|PAYPLUG|STRIPE|COLISSIMO|CHRONOPOST|MONDIAL RELAY|RELAIS COLIS|COLIS PRIVE|DHL|DPD|GLS|FEDEX|TRIMAN|ECO-?SYSTEMS?|ECOLOGIC|COREPILE|CITEO|POINT VERT|NF ?525|ORIGINE FRANCE GARANTIE|ELU (?:PRODUIT|SERVICE CLIENT)[A-Z' ]*|TRUSTPILOT|AVIS VERIFIES|TRUSTED SHOPS)\b/g;
@@ -741,6 +782,41 @@
     }).join("");
   }
 
+  /* Un nom lu, retrouvé dans le texte du papier : l'orthographe imprimée ailleurs
+   * (« NordikaLine » en bas de page) et le nombre d'endroits où il figure. */
+  function onPaper(name, texts) {
+    var key = shopKey(name || ""), forms = {}, places = 0, reads = 0, best = "";
+    if (key.length < 4) return { name: "", places: 0, reads: 0 };
+    (texts || []).forEach(function (t) {
+      var here = 0, any = false;
+      String(t || "").split(/\r?\n/).forEach(function (l) {
+        var w = l.trim().split(/\s+/), hit = "", i, n, alone = false;
+        for (i = 0; i < w.length && !hit; i++) for (n = 1; n <= 5 && i + n <= w.length; n++) {
+          var part = w.slice(i, i + n).join(" ").replace(/^[^A-Za-zÀ-ÿ0-9]+|[^A-Za-zÀ-ÿ0-9]+$/g, ""), k = shopKey(part);
+          if (k === key) {
+            hit = part;
+            // Le nom seul, avec sa société, ou séparé du reste : pas un mot au milieu d'une phrase.
+            var rest = l.slice(l.lastIndexOf(w[i + n - 1]) + w[i + n - 1].length);
+            alone = !i && /^\W*$|^\s{2,}|^\s*[-–,|:(]|^\s+(?:SAS|SASU|SARL|EURL|SA|SNC)(?![A-Za-z])/.test(rest);
+            break;
+          }
+          if (k.length > key.length + 2) break;
+        }
+        // La ligne entière, à une lettre mal lue près.
+        if (!hit && key.length >= 7 && sameLine(normLine(l), key) && !isHeading(l)) { hit = l.trim(); alone = true; }
+        if (hit) { any = true; if (alone && key.length >= 6) here++; forms[hit] = (forms[hit] || 0) + 1; }
+        else if (key.length >= 6 && /@|WWW|\.(?:FR|COM|NET|EU|SHOP|ORG|IT|BE|CH|DE|ES)\b/.test(strip(l)) && shopKey(l).indexOf(key) !== -1) here++;
+      });
+      if (any) reads++;
+      places = Math.max(places, here);
+    });
+    Object.keys(forms).forEach(function (f) {
+      function rank(x) { return forms[x] + (/^[A-ZÀ-Þ][^A-ZÀ-Þ]*[a-zà-ÿ]/.test(x) ? 100 : 0) + (shopKey(x) === key ? 10 : 0) - (x.match(/\s/g) || []).length * 0.5; }
+      if (!best || rank(f) > rank(best)) best = f;
+    });
+    return { name: best ? pretty(best) : "", places: places, reads: reads };
+  }
+
   /* Facture ou ticket : c'est le bouton choisi dans l'app qui décide. */
   var MODE_MARK = "Type choisi par l'utilisateur :";
   function modeOf(prompt, usual) { var m = /Type choisi par l'utilisateur : (facture|ticket)/.exec(prompt || ""); return m ? m[1] : usual; }
@@ -751,7 +827,7 @@
 
   /* Le client d'une facture n'est jamais le vendeur : son bloc est retiré avant
    * de chercher l'enseigne. Sur une ligne à deux colonnes, la gauche est gardée. */
-  var CLIENT = /(?:^|[^A-Z])((?:VOS? |LE |L'|NOM DU |ADRESSE (?:DU )?)?CLIENTE?\b(?! ?(?:N\b|N[^A-Z0-9]|NO\b|\d))|FACTUREE? A\b|FACTURER A\b|LIVREE? A\b|LIVRER A\b|EXPEDIEE? A\b|VENDU A\b|ADRESSE DE (?:LIVRAISON|FACTURATION)|DESTINATAIRE|ACHETEUR|(?:A L.ATTENTION|ATTN)\b)/;
+  var CLIENT = /(?:^|[^A-Z])((?:VOS? |LE |L'|NOM DU |ADRESSE (?:DU )?)?CLIENTE?\b(?! ?(?:N\b|N[^A-Z0-9]|NO\b|\d))|FACTUREE? A\b|FACTURER A\b|LIVREE? A\b|LIVRER A\b|EXPEDIEE? A\b|EXPEDIER A\b|ENVOYEE? A\b|ENVOYER A\b|BILL(?:ED)? TO\b|SHIP(?:PED)? TO\b|VENDU A\b|ADRESSE DE (?:LIVRAISON|FACTURATION)|DESTINATAIRE|ACHETEUR|(?:A L.ATTENTION|ATTN)\b)/;
   var NOT_CLIENT = /(?:SERVICE|TICKET|CODE|REF[A-Z.]*|COMPTE|RELATION|ESPACE|NUMERO|N[^A-Z0-9]{0,2}|AVIS|ACCUEIL|CARTE|SATISFACTION|EXEMPLAIRE|COPIE|TOTAL)\s*(?:DE )?$/;
   function withoutClient(lines) {
     var skip = 0;
@@ -816,13 +892,13 @@
     known = matchBrand(text, SERVICES);
     if (known) return known;
     var up = strip(text), towns = {};
-    up.replace(/\b\d{5}\s+([A-Z][A-Z' -]{2,30})/g, function (all, t) { towns[t.trim()] = 1; return all; });
+    up.replace(/(?:^|[^#\d])\d{5}[ \t]+([A-Z][A-Z' -]{2,30})/g, function (all, t) { towns[t.trim()] = 1; return all; });
     for (var i = 0; i < Math.min(lines.length, 6); i++) {
       var l = lines[i].replace(/[^A-Za-zÀ-ÿ0-9'’&. -]/g, "").trim()
         .replace(/^(?:[A-Za-z0-9]{1,2}\s+)+(?=[A-Za-zÀ-ÿ]{3})/, "");
       if (l.length < 3 || l.length > 40) continue;
       var u = strip(l);
-      if (PAPERWORK.test(u)) continue;
+      if (PAPERWORK.test(u) || isHeading(u)) continue;
       if (towns[u] || /\b\d{5}\b|^FRANCE$|\b(SARL|SAS|SASU|EURL|SA|SNC)\b|\b(RUE|AVENUE|AV|BD|BOULEVARD|CHEMIN|ROUTE|PLACE|ALLEE|IMPASSE|ZI|ZA|ZAC|ZAE|CENTRE COMMERCIAL|CC)\b|^(M|MR|MME|MLLE|MONSIEUR|MADAME)\s|\d{2}\s?\d{2}\s?\d{2}\s?\d{2}/.test(u)) continue;
       var letters = (l.match(/[A-Za-zÀ-ÿ]/g) || []).length;
       if (letters / l.length > 0.6) return l;
@@ -1107,16 +1183,20 @@
     // « DATE DE FACTURE » est une seule rubrique.
     return out.filter(function (x, i) { var n = out[i + 1]; return !(x.role === "" && n && n.at - x.end <= 9); });
   }
+  /* « Commande #20417 » porte déjà sa valeur : la date écrite à la suite, sans
+   * « du » ni « date de », est celle du papier, pas celle d'une rubrique. */
+  var NUMBERED = /\b(?:(?:BON DE )?(?:COMMANDE|CDE|LIVRAISON|EXPEDITION))\s*(?:N\b|N[^A-Z0-9]|NO\b|NUMERO|REF)?[^A-Z0-9]*[A-Z]{0,4}[-_]?\d{3,}[A-Z0-9\/_-]*\W*$/;
+  function unnumbered(u) { return u.replace(NUMBERED, " "); }
   function invoiceDates(lines) {
     var by = {}, list = [];
     lines.forEach(function (l, i) {
       var u = strip(l), seen = datesOf([l], true).map(function (d) { d.at = l.indexOf(d.raw); return d; }).sort(function (a, b) { return a.at - b.at; }), from = 0;
       seen.forEach(function (d, k) {
-        var mine = rolesIn(u.slice(from, Math.max(from, d.at + 1))), role = mine.length ? mine[mine.length - 1].role : null;
+        var mine = rolesIn(unnumbered(u.slice(from, Math.max(from, d.at)))), role = mine.length ? mine[mine.length - 1].role : null;
         from = d.at + d.raw.length;
         for (var up = i - 1; role === null && up >= Math.max(0, i - 2); up--) {
           if (datesOf([lines[up]], true).length) break;
-          var heads = rolesIn(strip(lines[up])).filter(function (h) { return h.role !== "periode"; });
+          var heads = rolesIn(unnumbered(strip(lines[up]))).filter(function (h) { return h.role !== "periode"; });
           if (heads.length) role = heads.length === seen.length ? heads[k].role : heads.length === 1 ? heads[0].role : "";
         }
         var b = by[d.date] || (by[d.date] = { date: d.date, raw: d.raw, score: 0, n: 0, time: false, two: d.two, cut: true, role: "" });
@@ -1149,6 +1229,11 @@
       var tag = /^\s*(?:N\b|N[^A-Z0-9]|NO\b|NUMERO|REF|#|:)/.test(m[1]) || /(?:N[^A-Z0-9]{0,2}|NUMERO|REF[A-Z]*) ?(?:DE )?(?:LA )?FACTURE/.test(u);
       var v = numberIn(m[1]);
       if (v && (tag || pass)) return v;
+      // Le titre « FACTURE », puis « N° F-88120 » à la ligne.
+      if (!v && pass && /^\W*FACTURE\b/.test(u)) for (var k = i + 1; k <= i + 3 && lines[k]; k++) {
+        var below = /(?:^|\s{2,})(?:N[^A-Z0-9]{1,3}|NO\.? |NUMERO\W+)([A-Z0-9].*)$/.exec(strip(lines[k]));
+        if (below && !/COMMANDE|CLIENT|SIRET|TVA|DEVIS/.test(strip(lines[k])) && (v = numberIn(below[1]))) return v;
+      }
       if (!v && tag && lines[i + 1]) { v = numberIn(strip(lines[i + 1])); if (v) return v; }
     }
     return "";
@@ -1371,7 +1456,7 @@
     var known = matchBrand(head, shops) || splitBrand(head, shops) || signature(joined) || fuzzyStore(head, shops);
     if (known) return { name: known.trim(), known: true };
     var i, l, u, towns = {};
-    strip(joined).replace(/\b\d{4,5}\s+([A-Z]{3,})/g, function (all, t) { towns[t] = 1; return all; });
+    strip(joined).replace(/(?:^|[^#\d])\d{4,5}[ \t]+([A-Z]{3,})/g, function (all, t) { towns[t] = 1; return all; });
     // Reçu de carte français : le commerçant est imprimé juste sous la date.
     if (/CARTE BANCAIRE|COMPTANT|SANS CONTACT/.test(strip(joined))) for (i = 0; i < lines.length - 1; i++) {
       if (/^\W*LE\W/.test(strip(lines[i])) && datesOf([lines[i]]).length) {
@@ -1392,7 +1477,7 @@
     var firm = null, until = Math.min(lines.length, 9);
     for (i = 0; i < until; i++) {
       l = lines[i].replace(/[^A-Za-zÀ-ÿ0-9'’&. -]/g, " ").replace(/\s{2,}/g, " ").trim(); u = strip(l);
-      if (l.length < 4 || l.length > 42 || ADDRESS.test(u) || PAPERWORK.test(u) || nums(lines[i]).length || (noBadges(u).match(/[A-Z]/g) || []).length < 4) continue;
+      if (l.length < 4 || l.length > 42 || /@|\bWWW\.|HTTPS?:/i.test(lines[i]) || ADDRESS.test(u) || PAPERWORK.test(u) || isHeading(u) || nums(lines[i]).length || (noBadges(u).match(/[A-Z]/g) || []).length < 4) continue;
       if (/CARTE BANC|SANS CONTACT|SERVICE ACHAT|^A0000|\bPAGE\b|ESPACE DE|VENDEUR|^(?:M|MR|MME)\s/.test(u)) continue;
       if (towns[(u.match(/[A-Z]{3,}/) || [])[0]]) continue;
       var words = u.match(/[A-Z]{3,}/g) || [], letters = (u.match(/[A-Z]/g) || []).length;
@@ -1844,6 +1929,12 @@
     }
     var T = res.total == null ? null : Math.abs(res.total), oldTotal = pickTotal(cleanLines(main));
     out.seller = res.merchant.name || "";
+    if (out.seller && !res.known) {
+      var seen = onPaper(out.seller, texts);
+      if (seen.name && shopKey(seen.name) === shopKey(out.seller)) out.seller = seen.name;
+      // Le même nom à deux endroits du papier : plus rien à vérifier.
+      if (seen.places > 1 && seen.reads > 1 && /^(?:Nom lu|Une lettre|Nom du magasin difficile)/.test(d.seller || "") && !TRADES.test(strip(out.seller))) delete d.seller;
+    }
     out.purchaseDate = res.purchase_date || "";
     if (d.seller) doutes.seller = d.seller;
     if (d.date) doutes.purchaseDate = d.date;
@@ -2016,7 +2107,9 @@
     if (images) {
       var list = images.length ? Array.prototype.slice.call(images) : [images];
       var mode = modeOf(prompt, "ticket");
+      lastTexts = [];
       return readAll(list, mode).then(function (res) {
+        lastTexts = res.texts;
         function sheet(r) {
           var o = toSheet(r);
           o.sens = res.turn;
