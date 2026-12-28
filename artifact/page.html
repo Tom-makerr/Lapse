@@ -529,23 +529,30 @@ a{color:var(--accent-txt)}
 /* ------------------------------------------------------- bottom sheet */
 .sheet{
   position:fixed;inset:0;height:100%;z-index:50;display:flex;align-items:flex-end;justify-content:center;
-  background:rgba(0,0,0,.34);overflow-y:auto;padding-top:env(safe-area-inset-top,0px);
-  animation:scrim .22s var(--ease) both;
+  padding-top:env(safe-area-inset-top,0px);
 }
+/* Le fond gris, à part : lui seul s'éclaircit, jamais le panneau. */
+.sh-veil{position:absolute;inset:0 0 -120px;background:rgba(0,0,0,.32);will-change:opacity;touch-action:none}
+/* Le mouvement vient du moteur seul : jamais de transition entre le doigt et le panneau. */
+.sheet .sh,.sh-veil{transition:none!important}
+/* En train de partir : la page derrière répond déjà. */
+.sheet.leaving,.sheet.leaving .sh-veil,.sheet.free,.sheet.free .sh{pointer-events:none}
+.sheet.leaving:not(.free) .sh{pointer-events:auto}
+html.held{overscroll-behavior:none}
 /* Sur iPhone, inset:0 mesure la fenêtre barres d'outils comprises : la feuille
    dépasse alors sous l'écran. dvh mesure ce qu'on voit vraiment. */
 @supports (height:100dvh){ .sheet{height:100dvh} }
 .sheet[hidden]{display:none!important}
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
-@keyframes scrim{from{opacity:0}to{opacity:1}}
 @media (min-width:700px){.sheet{align-items:center;padding:24px 16px}}
 .sh{
   width:100%;max-width:580px;background:var(--surface);border:1px solid var(--hair);
   border-radius:var(--r-xl) var(--r-xl) 0 0;display:flex;flex-direction:column;max-height:100%;
-  min-width:0;box-shadow:var(--shadow-2);animation:shUp .42s var(--spring) both;
+  min-width:0;box-shadow:var(--shadow-2);position:relative;will-change:transform;
 }
-@media (min-width:700px){.sh{border-radius:var(--r-xl)}}
-@keyframes shUp{from{transform:translateY(34px);opacity:.6}to{transform:none;opacity:1}}
+/* Le blanc continue sous le bord bas : tiré vers le haut, aucun vide. */
+.sh::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:50vh;z-index:-1;background:inherit;pointer-events:none}
+@media (min-width:700px){.sh{border-radius:var(--r-xl)}.sh::after{display:none}}
 
 .sh-grab{width:36px;height:4px;border-radius:999px;background:var(--hair-2);margin:8px auto 0;flex:0 0 auto}
 .sh-head{display:flex;align-items:center;gap:10px;padding:12px 16px;flex:0 0 auto}
@@ -556,7 +563,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   min-height:0;
   /* Sans cela, arriver en bout de course transmet le geste à la page du
      dessous : sur iPhone, la feuille semble se bloquer. */
-  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:none;-webkit-overflow-scrolling:touch;
 }
 /* Dans une colonne qui défile, un enfant ne doit jamais se laisser écraser.
    Sans cette ligne, un contenu plus haut que la feuille est comprimé — un
@@ -1668,7 +1675,6 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:.012em}
 .choice button[aria-pressed="true"]{color:var(--txt)}
 
 /* feuilles */
-.sheet{background:rgba(0,0,0,.32)}
 .sh{border:0;border-radius:var(--r-xl) var(--r-xl) 0 0}
 .sh-grab{width:38px;height:5px;margin-top:12px;background:var(--hair-2)}
 .sh-head{padding:18px 24px 6px;align-items:flex-start}
@@ -3502,8 +3508,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var a = e.target.closest ? e.target.closest("[data-add]") : null;
     if (a){ openSheet("shAdd"); return; }
     var c = e.target.closest ? e.target.closest("[data-close]") : null;
-    if (c){ closeSheet(c.dataset.close); return; }
-    if (e.target.classList && e.target.classList.contains("sheet")) closeSheet(e.target.id);
+    if (c){ closeSheet(c.dataset.close, {}); return; }
+    if (e.target.classList && e.target.classList.contains("sh-veil")) closeSheet(e.target.parentNode.id, {});
   });
 
   // Le clavier du téléphone laisse la page décalée : sans ce blur, la feuille
@@ -3525,85 +3531,355 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     pageY = window.scrollY || window.pageYOffset || 0;
     document.body.style.top = (-pageY) + "px";
     document.body.classList.add("locked");
+    document.documentElement.classList.add("held");
   }
   function unlockPage(){
     if (!document.body.classList.contains("locked")) return;
     document.body.classList.remove("locked");
+    document.documentElement.classList.remove("held");
     document.body.style.top = "";
     window.scrollTo(0, pageY);
   }
-  function openSheet(id){
+  /* ===================================================== le panneau du bas
+   *
+   * UN moteur pour tous les panneaux : ouverture, doigt, élan, fermeture.
+   * Doigt posé, le panneau EST le doigt : la position s'écrit telle quelle, sans
+   * transition. Doigt levé, un ressort sans rebond part de l'endroit exact et de
+   * la vitesse exacte. Position et vitesse étant connues à tout instant, un
+   * panneau en mouvement se rattrape sans saut.
+   * Seuls transform et opacity bougent. Le panneau ne quitte l'écran (hidden)
+   * qu'une fois l'animation finie.
+   */
+  var sheets = {}, SHEET_CURVE = iosCurve(0.32, 0.72, 0, 1);
+  var SHEET_IN = 400, SHEET_FADE = 160;   // ms
+  var SHEET_SLOP = 6, SHEET_FAR = 0.3, SHEET_FAST = 0.5;                // px, part de la hauteur, px/ms
+  function iosCurve(x1, y1, x2, y2){
+    function at(a, b, s){ var r = 1 - s; return 3 * r * r * s * a + 3 * r * s * s * b + s * s * s; }
+    return function(t){
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      var lo = 0, hi = 1, s = t, i;
+      for (i = 0; i < 24; i++){ if (at(x1, x2, s) < t) lo = s; else hi = s; s = (lo + hi) / 2; }
+      return at(y1, y2, s);
+    };
+  }
+  // Tirer vers le haut : de moins en moins, jamais plus de 80 px.
+  function rubber(y){ return y >= 0 ? y : -80 * (1 - 1 / (-y * 0.5 / 80 + 1)); }
+
+  function Sheet(root){
+    var me = this;
+    me.root = root; me.sh = root.querySelector(".sh"); me.body = root.querySelector(".sh-body");
+    me.veil = node("div", "sh-veil");
+    root.insertBefore(me.veil, me.sh);
+    me.open = false; me.y = 0; me.run = null; me.after = null; me.grab = null;
+    me.listen();
+  }
+  // Ce qu'il faut descendre pour sortir de l'écran.
+  Sheet.prototype.travel = function(){ return Math.max(1, this.root.clientHeight - this.sh.offsetTop); };
+  Sheet.prototype.shade = function(y, all){ return Math.max(0, Math.min(1, 1 - y / all)); };
+  Sheet.prototype.put = function(y){
+    this.y = y;
+    this.sh.style.transform = y ? "translateY(" + y + "px)" : "";
+    this.veil.style.opacity = this.shade(y, this.all);
+  };
+  /* Arrête net là où le panneau se trouve, et rend sa vitesse (px/ms). */
+  Sheet.prototype.hold = function(){
+    var r = this.run, v = 0, t;
+    if (!r) return 0;
+    this.run = null;
+    clearTimeout(r.timer);
+    if (r.at){
+      t = Math.min(r.ms, r.anims[0].currentTime || 0);
+      v = t >= r.ms ? 0 : (r.at(t + 1) - r.at(Math.max(0, t - 1))) / (t < 1 ? t + 1 : 2);
+      this.put(r.at(t));
+    }
+    r.anims.forEach(function(a){ a.onfinish = null; a.cancel(); });
+    return v;
+  };
+  Sheet.prototype.play = function(run, done){
+    var me = this, i, n, y, move = [], dim = [];
+    if (run.at){
+      n = Math.max(1, Math.ceil(run.ms / 12));
+      for (i = 0; i <= n; i++){
+        y = run.at(run.ms * i / n);
+        move.push({ transform: "translateY(" + y.toFixed(2) + "px)" });
+        dim.push({ opacity: me.shade(y, me.all) });
+      }
+    } else { move = [{ opacity: run.from }, { opacity: run.to }]; dim = [{ opacity: run.from * me.shade(me.y, me.all) }, { opacity: run.to }]; }
+    var how = { duration: run.ms, easing: "linear", fill: "both" };
+    run.anims = [me.sh.animate(move, how), me.veil.animate(dim, how)];
+    me.run = run;
+    function end(){
+      if (me.run !== run) return;
+      me.run = null;
+      clearTimeout(run.timer);
+      done();
+      run.anims.forEach(function(a){ a.onfinish = null; a.cancel(); });
+    }
+    run.anims[0].onfinish = end;
+    run.timer = setTimeout(end, run.ms + 250);   // si le téléphone oublie de prévenir
+  };
+  /* De l'endroit y, à la vitesse v, jusqu'en haut (0) ou hors de l'écran.
+     Première ouverture : la courbe d'iOS, 400 ms. Tout le reste : un ressort.
+     Sortir vise un peu plus bas que l'écran, pour partir en 300 ms sans traîner. */
+  Sheet.prototype.path = function(v, out, fresh){
+    var from = this.y, all = this.all, goal = out ? all * 1.035 : 0, w = out ? 0.018 : 0.022, a = from - goal, ms = 0, at;
+    if (fresh) return { ms: SHEET_IN, at: function(t){ return from * (1 - SHEET_CURVE(t / SHEET_IN)); } };
+    if (!out) v = from > 0 ? Math.max(v, -w * from) : Math.min(v, -w * from);   // jamais de rebond
+    at = function(t){
+      var y = goal + (a + (v + w * a) * t) * Math.exp(-w * t);
+      return out ? Math.max(Math.min(0, from), Math.min(all, y)) : y;
+    };
+    while (ms < 800 && (out ? at(ms) < all : Math.abs(at(ms)) > 0.4 || ms < 60)) ms += 4;
+    var last = at(ms);
+    // Les dernières fractions de pixel se posent exactement sur l'arrivée.
+    return { ms: ms, at: function(t){ return at(t) + ((out ? all : 0) - last) * Math.min(1, t / ms); } };
+  };
+  Sheet.prototype.go = function(out, v, fresh){
+    var me = this, run;
+    me.root.classList.toggle("leaving", out);
+    if (calm()){
+      run = { ms: SHEET_FADE, from: fresh && !out ? 0 : 1, to: out ? 0 : 1 };
+      if (!out) me.put(0);
+    } else run = me.path(v || 0, out, fresh);
+    me.play(run, function(){ if (out) me.gone(); else me.rest(); });
+  };
+  Sheet.prototype.rest = function(){
+    var f = this.then;
+    this.put(0);
+    this.then = null;
+    if (f) f();
+  };
+  Sheet.prototype.show = function(then){
+    var me = this, was = !me.root.hidden, v;
+    me.then = then || null;
+    if (me.open && was){ if (!me.run && !me.grab) me.rest(); return; }
+    me.after = null;
+    if (!was){
+      // Le dernier ouvert passe devant, même devant un panneau encore en train de partir.
+      var top = 49;
+      Object.keys(sheets).forEach(function(k){ if (!sheets[k].root.hidden) top = Math.max(top, +sheets[k].root.style.zIndex || 50); });
+      me.root.style.zIndex = Math.min(68, top + 1);
+      me.root.hidden = false;
+    }
+    me.open = true;
+    me.root.classList.remove("free");
+    v = me.hold();
+    me.all = me.travel();
+    if (!was) me.put(calm() ? 0 : me.all);
+    me.go(false, v, !was);
+    paintBack();
+  };
+  /* by : fermé par la personne (croix, fond, Échap, retour, doigt). Elle peut
+     alors le rattraper en vol. Fermé par un bouton qui mène ailleurs, il part. */
+  Sheet.prototype.hide = function(by, v){
+    var me = this, speed;
+    if (!me.open) return;
+    me.open = false; me.then = null; me.drop();
+    me.root.classList.toggle("free", !by);
+    speed = me.hold();
+    me.all = me.travel();
+    me.go(true, v === undefined ? speed : v);
+    paintBack();
+  };
+  Sheet.prototype.gone = function(){
+    var f = this.after;
+    this.root.hidden = true;
+    this.root.classList.remove("leaving", "free");
+    this.after = null;
+    this.sh.style.transform = this.veil.style.opacity = this.root.style.zIndex = "";
+    this.y = 0;
+    if (f) f();
+  };
+
+  /* ---- le doigt */
+  // Lâche le geste en cours ; la liste qu'il retenait défile de nouveau.
+  Sheet.prototype.drop = function(){
+    var g = this.grab;
+    this.grab = null;
+    if (g && g.held) g.held.forEach(function(n){ n.style.overflowY = ""; });
+    return g;
+  };
+  Sheet.prototype.listen = function(){
+    var me = this, root = me.root, sh = me.sh, head = [root.querySelector(".sh-grab"), root.querySelector(".sh-head")];
+    head.forEach(function(n){ if (n) n.style.touchAction = "none"; });
+    function onHead(t){ return head.some(function(n){ return n && n.contains(t); }); }
+    // Ce qui défile entre le doigt et le panneau (le guide vit dans un arbre à part).
+    function scrollers(e){
+      var path = e.composedPath ? e.composedPath() : [], out = [], i, n;
+      for (i = 0; i < path.length && path[i] !== sh; i++){
+        n = path[i];
+        if (n.nodeType === 1 && n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) out.push(n);
+      }
+      return out;
+    }
+    function start(x, y, e, id){
+      var g = { id: id, x: x, y: y, last: y, base: 0, seen: [], on: false, moved: false, head: onHead(e.target) };
+      if (!sh.contains(e.target)){ g.off = g.veil = true; me.grab = g; return; }
+      var a = document.activeElement;
+      if (!g.head && a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.contains(e.target)) g.off = true;   // on y déplace le curseur
+      g.scroll = g.head ? [] : scrollers(e);
+      if (me.run && me.run.at){   // rattrapé en plein mouvement
+        me.hold();
+        g.on = true; g.off = false; g.from = y; g.base = me.y;
+        me.root.classList.remove("leaving");
+      }
+      me.grab = g;
+    }
+    function engage(g, from){
+      if (me.run) me.hold();
+      if (!me.y) me.all = me.travel();
+      g.on = true; g.from = from; g.base = me.y;
+    }
+    /* Vrai si le geste est à nous : le navigateur ne doit rien faire de plus. */
+    function move(x, y, t){
+      var g = me.grab, dx = x - g.x, dy = y - g.y, top;
+      if (g.veil) return true;
+      if (g.off) return false;
+      if (!g.on){
+        top = g.scroll.every(function(n){ return n.scrollTop <= 0; });
+        if (g.native){
+          // La liste est remontée tout en haut et le doigt descend encore : au panneau.
+          if (!top || y <= g.last){ g.last = y; return false; }
+          g.held = g.scroll.slice();
+          g.held.forEach(function(n){ n.style.overflowY = "hidden"; });
+          engage(g, g.last);
+        } else {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < SHEET_SLOP) return false;
+          if (Math.abs(dx) >= Math.abs(dy)){ if (!g.head) g.off = true; return g.head; }
+          if (dy > 0 ? !top : g.scroll.length){ g.native = true; g.last = y; return false; }
+          engage(g, g.y + (dy > 0 ? SHEET_SLOP : -SHEET_SLOP));
+        }
+      }
+      if (Math.abs(dy) >= 3 || Math.abs(dx) >= 3) g.moved = true;
+      if (g.moved && !me.open) back();
+      g.last = y;
+      g.seen.push([t, y]);
+      while (g.seen.length > 2 && t - g.seen[0][0] > 90) g.seen.shift();
+      me.put(rubber(g.base + y - g.from));
+      return true;
+    }
+    // Il partait, la main le retient : la page se fige de nouveau derrière.
+    function back(){
+      me.open = true;
+      me.after = null;
+      lockPage();
+      paintBack();
+    }
+    function speed(g, now){
+      var s = g.seen.filter(function(p){ return now - p[0] <= 90; });
+      if (s.length < 2) return 0;
+      return (s[s.length - 1][1] - s[0][1]) / Math.max(1, s[s.length - 1][0] - s[0][0]);
+    }
+    /* Vrai si c'était un glissement, pas un appui. */
+    function end(now){
+      var g = me.drop(), v, was;
+      if (!g || !g.on) return false;
+      v = speed(g, now); was = me.open;
+      // Un coup vers le haut le garde, même tiré bas.
+      if (!(v < -SHEET_FAST) && (v > SHEET_FAST && me.y > 0 || me.y > sh.offsetHeight * SHEET_FAR)){
+        if (was) closeSheet(root.id, { v: v });
+        else me.go(true, v);
+      } else {
+        if (!was) back();
+        me.go(false, v);
+      }
+      return g.moved;
+    }
+    function finger(e){ for (var i = 0; i < e.changedTouches.length; i++) if (me.grab && e.changedTouches[i].identifier === me.grab.id) return e.changedTouches[i]; return null; }
+    var hard = { capture: true, passive: false };
+    root.addEventListener("touchstart", function(e){
+      if (me.grab){ if (!me.grab.on) me.grab.off = true; return; }   // un deuxième doigt : un zoom, pas un glissement
+      if (e.touches.length > 1) return;
+      var f = e.changedTouches[0];
+      start(f.clientX, f.clientY, e, f.identifier);
+    }, { capture: true, passive: true });
+    root.addEventListener("touchmove", function(e){
+      var f = finger(e);
+      if (!f){ if (me.grab && me.grab.on && e.cancelable) e.preventDefault(); return; }
+      if (move(f.clientX, f.clientY, e.timeStamp) && e.cancelable) e.preventDefault();
+    }, hard);
+    ["touchend", "touchcancel"].forEach(function(k){
+      root.addEventListener(k, function(e){
+        if (!finger(e)) return;
+        if (end(e.timeStamp)){ e.stopPropagation(); if (e.cancelable) e.preventDefault(); }
+      }, hard);
+    });
+    // Un panneau qui part n'obéit plus à ses boutons : pas de double enregistrement.
+    root.addEventListener("click", function(e){ if (e.isTrusted && !me.open){ e.stopPropagation(); e.preventDefault(); } }, true);
+    // À la souris, seuls la poignée et l'en-tête se tirent.
+    head.forEach(function(n){
+      if (!n) return;
+      n.addEventListener("pointerdown", function(e){
+        if (e.pointerType === "touch" || e.button !== 0 || me.grab || e.target.closest("button, a")) return;
+        start(e.clientX, e.clientY, e, "souris");
+        try { n.setPointerCapture(e.pointerId); } catch (err){ /* ignore */ }
+      });
+      n.addEventListener("pointermove", function(e){ if (e.pointerType !== "touch" && me.grab && me.grab.id === "souris") move(e.clientX, e.clientY, e.timeStamp); });
+      ["pointerup", "pointercancel"].forEach(function(k){
+        n.addEventListener(k, function(e){ if (e.pointerType !== "touch" && me.grab && me.grab.id === "souris") end(e.timeStamp); });
+      });
+    });
+  };
+  document.querySelectorAll(".sheet").forEach(function(n){ sheets[n.id] = new Sheet(n); });
+
+  function sheetOpen(id){ return !!sheets[id] && sheets[id].open; }
+  function topSheet(){
+    var top = null;
+    Object.keys(sheets).forEach(function(k){ var s = sheets[k]; if (s.open && (!top || +s.root.style.zIndex > +top.root.style.zIndex)) top = s; });
+    return top;
+  }
+  /* then : à faire une fois le panneau posé (ouvrir le clavier, par exemple). */
+  function openSheet(id, then){
     dropFocus();
     lockPage();
-    var sh = el(id);
-    sh.hidden = false;
-    sh.scrollTop = 0;
-    var body = sh.querySelector(".sh-body");
-    if (body) body.scrollTop = 0;
+    var s = sheets[id];
+    s.show(then);
+    if (s.body) s.body.scrollTop = 0;
   }
-  function closeSheet(id){
+  function closeSheet(id, by){
+    var s = sheets[id], drop = id === "shScan" && !state.scanConsumed;
     dropFocus();
-    var sh0 = el(id).querySelector(".sh");
-    if (sh0){ sh0.style.transition = ""; sh0.style.transform = ""; }
-    el(id).hidden = true;
-    if (id === "shScan" && !state.scanConsumed) dropPending();
-    if (!document.querySelector(".sheet:not([hidden])")) unlockPage();
+    if (s.open){
+      s.hide(!!by, by ? by.v : undefined);
+      // Rattrapé en vol, le ticket en cours de lecture n'est pas perdu.
+      if (drop) s.after = dropPending;
+    }
+    if (!topSheet()) unlockPage();
   }
-  /* Tirer la feuille vers le bas pour la fermer.
-   *
-   * La barre grise en haut de chaque feuille a tout l'air d'une poignée : sur
-   * un téléphone c'est le premier geste qu'on tente, et il ne faisait rien.
-   * Le geste n'est pris que s'il descend franchement, pour ne pas confisquer
-   * un simple appui sur le titre ou sur la croix.
-   */
-  function attachSheetDrag(sheet){
-    var sh = sheet.querySelector(".sh");
-    var zones = [sheet.querySelector(".sh-grab"), sheet.querySelector(".sh-head")].filter(Boolean);
-    if (!sh || !zones.length) return;
-    var y0 = 0, dy = 0, t0 = 0, active = false, engaged = false;
 
-    function down(e){
-      if (e.isPrimary === false) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      if (e.target.closest && e.target.closest("button, a, input, select, textarea")) return;
-      active = true; engaged = false; y0 = e.clientY; dy = 0; t0 = Date.now();
-    }
-    function move(e){
-      if (!active) return;
-      dy = e.clientY - y0;
-      if (!engaged){
-        if (dy < 12) return;
-        engaged = true;
-        sh.style.transition = "none";
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err){ /* ignore */ }
-      }
-      sh.style.transform = "translateY(" + Math.max(0, dy) + "px)";
-    }
-    function up(){
-      if (!active) return;
-      active = false;
-      if (!engaged) return;
-      engaged = false;
-      sh.style.transition = "";
-      // Loin, ou bien vif : dans les deux cas on ferme.
-      if (dy > 110 || (dy > 60 && Date.now() - t0 < 300)) closeSheet(sheet.id);
-      else sh.style.transform = "";
-    }
-
-    zones.forEach(function(n){
-      n.style.touchAction = "none";
-      n.addEventListener("pointerdown", down);
-      n.addEventListener("pointermove", move);
-      n.addEventListener("pointerup", up);
-      n.addEventListener("pointercancel", up);
+  /* ---- le bouton retour ferme le panneau du dessus. Sur claude.ai, l'historique
+     est celui de claude.ai : on n'y touche pas. */
+  var backOn = false, backSkip = false, backTimer = null, backOK = false;
+  try { backOK = window.top === window && !!history.pushState; } catch (e){ /* dans un cadre */ }
+  if (backOK){
+    try { history.scrollRestoration = "manual"; } catch (e){ /* ignore */ }
+    backOn = !!(history.state && history.state.panneau);
+    window.addEventListener("popstate", function(e){
+      var mine = backSkip, s = topSheet();
+      backSkip = false;
+      backOn = !!(e.state && e.state.panneau);
+      if (!mine && !backOn && s) closeSheet(s.root.id, {});
+      paintBack();
     });
   }
-  document.querySelectorAll(".sheet").forEach(attachSheetDrag);
+  function paintBack(){
+    if (!backOK) return;
+    clearTimeout(backTimer);
+    if (backSkip) return;
+    if (topSheet()){
+      if (!backOn){ try { history.pushState({ panneau: 1 }, ""); backOn = true; } catch (e){ backOK = false; } }
+    } else if (backOn) backTimer = setTimeout(function(){
+      if (topSheet() || !backOn) return;
+      backSkip = true;
+      history.back();
+    }, 450);
+  }
 
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape"){
-      var open = document.querySelector(".sheet:not([hidden])");
-      if (open){ closeSheet(open.id); return; }
+      var open = topSheet();
+      if (open){ closeSheet(open.root.id, {}); return; }
     }
     if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")){
       e.preventDefault();
@@ -5516,7 +5792,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     itemRef(id).update(fields).then(function(){
       pulseLogo();
       if (msg) toast(msg, undo ? "Annuler" : null, undo);
-      if (!el("shItem").hidden) openItem(id);
+      if (sheetOpen("shItem")) openItem(id);
     }).catch(writeError);
   }
   function stepPeriod(d, period){
@@ -5932,6 +6208,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     c.appendChild(b); w.appendChild(c);
     if (!calm()){
       w.addEventListener("pointermove", function(e){
+        if (sheets.shItem.y) return;
         var r = w.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
         c.style.setProperty("--ry", (x * 16).toFixed(1) + "deg"); c.style.setProperty("--rx", (-y * 12).toFixed(1) + "deg"); c.style.setProperty("--sh", (x * 90).toFixed(0) + "%");
       });
@@ -6095,8 +6372,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     el("formNote").textContent = says.join(" ");
     applyKind(); prefill();
     closeSheet("shAdd");
-    openSheet("shForm");
-    setTimeout(function(){ el("f_name").focus(); }, 70);
+    openSheet("shForm", function(){ el("f_name").focus(); });
   }
   el("form").addEventListener("submit", function(e){
     e.preventDefault();
@@ -6343,8 +6619,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       if (what === "long"){ openLongScan(); return; }
       if (what === "mail"){
         el("mailStatus").hidden = true;
-        openSheet("shMail");
-        setTimeout(function(){ el("mailText").focus(); }, 70);
+        openSheet("shMail", function(){ el("mailText").focus(); });
         return;
       }
       dropPending();
@@ -6389,7 +6664,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var pdf = files.filter(isPdfFile)[0];
     // Un PDF porte déjà toutes ses pages : il se lit seul.
     if (pdf){ clearLong(); runScanFile(pdf); return; }
-    if (longMode !== "facture" || el("shScan").hidden || !el("scanPane").querySelector("[data-bill]")) openBill();
+    if (longMode !== "facture" || !sheetOpen("shScan") || !el("scanPane").querySelector("[data-bill]")) openBill();
     addLongParts(files);
   }
   function takeBill(){ pickInput(true, false, addBillFiles); }
@@ -6543,8 +6818,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   el("miMail").addEventListener("click", function(){
     closeSheet("shAdd");
     el("mailStatus").hidden = true;
-    openSheet("shMail");
-    setTimeout(function(){ el("mailText").focus(); }, 70);
+    openSheet("shMail", function(){ el("mailText").focus(); });
   });
 
   /* Un PDF ne peut pas être envoyé tel quel à la lecture : on en rend les
@@ -6894,7 +7168,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (box) box.className = "shotbox " + (errMsg ? "ko" : "ok");
     showScanStep3(kept, known, errMsg, data && data.commentaire ? String(data.commentaire) : "");
     // Trois notes qui montent : tout est lu. Deux notes posées : regarde les champs entourés.
-    if (!el("shScan").hidden) sound(errMsg ? "non" : Object.keys(kept.doutes || {}).length ? "verifie" : "lu");
+    if (sheetOpen("shScan")) sound(errMsg ? "non" : Object.keys(kept.doutes || {}).length ? "verifie" : "lu");
   }
 
   // Ce que porte le papier : gardé avec chaque fiche tirée de ce document.
@@ -7310,7 +7584,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
   function closeIntro(){
     el("intro").hidden = true;
-    if (!document.querySelector(".sheet:not([hidden])")) unlockPage();
+    if (!topSheet()) unlockPage();
     prefs.seenIntro = true;
     savePrefs(true);
   }
