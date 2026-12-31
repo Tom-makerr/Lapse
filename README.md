@@ -17,13 +17,18 @@ avant de partir en ligne.
 Tu enregistres ce qui est écrit sur le ticket ; l'app en déduit la date qui compte
 et te prévient pendant qu'il est encore temps d'agir.
 
-| Famille | Ce que tu enregistres | Date calculée | Préavis par défaut |
+| Type | Ce que tu enregistres | Date calculée | Préavis par défaut |
 | --- | --- | --- | --- |
 | Garantie | Date d'achat, durée, prix, vendeur, n° de série | Achat + durée écrite sur le ticket ; sans durée écrite, « À préciser » | 30, 14, 7 et 1 jour, puis le jour même |
 | Abonnement | Prochaine échéance, montant, périodicité, prélèvement récurrent ou non, lien de résiliation | L'échéance. Un prélèvement récurrent se reporte tout seul à chaque période, et les prélèvements sont comptés ; sinon la date est la dernière | 7 jours |
 | Péremption | Date d'ouverture + PAO, ou date limite imprimée | La plus proche des deux | 30 jours |
 | Entretien | Dernier remplacement, intervalle | Dernier + intervalle | 14 jours |
 | À garder | Date d'achat, prix, vendeur | Aucune — le ticket est gardé comme preuve | — |
+
+Chaque produit a aussi une **catégorie** (Électroménager, Informatique, Jardin…) et,
+si on veut, une sous-catégorie. Elle est proposée toute seule et se change d'un appui ;
+elle sert à filtrer l'inventaire, à chercher et à l'export. Elle ne change jamais le
+type, la durée de garantie, une date ou un rappel.
 
 L'accueil ne montre pas des chiffres à interpréter : il met en tête la seule chose
 à faire maintenant, avec le bouton qui la fait. Résilier un essai, noter un
@@ -186,7 +191,7 @@ faire semblant.
 `scan-local.js` lit les tickets sans modèle de langage, en deux temps : **Tesseract**
 (WebAssembly, chargé à la demande) sur une image redressée en noir et blanc
 contrasté, puis un analyseur écrit pour les tickets français — date, total,
-enseigne, article le plus cher, et déduction de la catégorie. Il reconnaît une
+enseigne, article le plus cher, et déduction du type de fiche. Il reconnaît une
 centaine d'enseignes, le vocabulaire de l'abonnement, le symbole de période après
 ouverture et les durées de garantie annoncées.
 
@@ -194,6 +199,27 @@ Le ticket est lu deux à cinq fois, avec des nettoyages différents, et les lect
 sont comparées entre elles puis au ticket lui-même (somme des articles, TVA, dates
 plausibles, devise). Ce qui ne concorde pas est entouré, avec la raison ; ce qui est
 illisible reste vide. Rien n'est envoyé : tout se fait sur l'appareil.
+
+### Les catégories de produits
+
+Trois mots à ne pas confondre :
+
+- le **type** (Garantie, Abonnement, Péremption, Entretien, À garder) dit quelle date suivre ;
+- la **famille** (champ `category`) règle la durée après ouverture d'un produit entamé ;
+- la **catégorie** (champs `productCat` et `productSub`) dit ce qu'est le produit.
+
+Une seule liste dans `artifact/page.html`, `PRODUCTS` : clé, nom, mots, marques,
+vendeurs et sous-catégories. Ajouter une catégorie, c'est ajouter une entrée ; ne change
+pas une clé déjà utilisée, elle est écrite dans les fiches.
+
+`classify(nom, marque, vendeur)` classe sans réseau : l'expression la plus longue trouvée
+dans le nom, puis la marque et le vendeur, seulement s'ils ne font qu'un genre de produit
+(Bose, Norauto ; jamais Samsung, Darty ou Amazon). Sinon « Autre » : un mot à double sens
+seul (robot, casque, batterie, table…) ne désigne rien.
+
+Un abonnement n'a pas de catégorie. Celle d'un produit entamé vient de sa famille. Une
+fiche sans catégorie enregistrée est classée à l'affichage, sans être réécrite ; la
+catégorie s'enregistre quand on modifie la fiche, et un choix fait à la main ne bouge plus.
 
 ### Les abonnements qui augmentent
 
@@ -237,7 +263,7 @@ les dates de commande, de livraison et de paiement. L'inventaire a un onglet
 
 Une facture qui porte plusieurs articles (une télé et une barre de son, par
 exemple) les liste tous : on coche ceux à suivre, une fiche est créée pour
-chacun, avec le même justificatif. Un PDF est lu sur ses quatre premières
+chacun, avec sa catégorie et le même justificatif. Un PDF est lu sur ses quatre premières
 pages, et quand il porte du texte (une facture reçue par mail, pas un scan),
 ce texte est lu directement, sans passer par l'OCR.
 
@@ -271,7 +297,7 @@ sauvegarde complète est là pour partir avec.
 | `sw.js` | Le service worker : l'app s'ouvre hors ligne, réseau d'abord quand il répond. |
 | `build.py` | Reconstruit `index.html` à partir de `artifact/page.html`. |
 | `confidentialite.html` | La politique de confidentialité et les mentions légales. |
-| `tests/` | Les tests de l'analyseur de tickets, sur des tickets fictifs. |
+| `tests/` | Les tests de l'analyseur de tickets et des catégories, sur des tickets fictifs. |
 | `serve.py` | Un serveur statique, si `file://` coince. |
 | `icon.svg` | Le favicon : le ticket de caisse qui retombe en L, noir ou blanc selon le thème. |
 | `logo/` | Le logo : le L seul (symbole) et le nom complet, une seule couleur, fond transparent. Le « APSE » est en Playfair Display (licence OFL). |
@@ -284,7 +310,7 @@ sauvegarde complète est là pour partir avec.
 Après une modification de `artifact/page.html`, `python3 build.py` régénère
 `index.html`.
 
-Les tests de l'analyseur de tickets tournent sans navigateur :
+Les tests de l'analyseur de tickets et des catégories tournent sans navigateur :
 
 ```bash
 sh tests/run.sh

@@ -9,7 +9,7 @@
  *      champ hésite : ce qui change d'une lecture à l'autre est signalé.
  *   2. Analyse — des règles écrites pour les tickets français : repérage de la
  *      date, du total, de l'enseigne, de l'article le plus cher, et déduction
- *      de la catégorie à partir de l'enseigne et du vocabulaire.
+ *      du type de fiche à partir de l'enseigne et du vocabulaire.
  *
  * Le tout est exposé sous la forme d'une capacité `sample`, pour que
  * l'application ne voie aucune différence avec la version claude.ai.
@@ -2034,7 +2034,14 @@
     // Un conseil utile, seulement quand la photo est en cause.
     if (T == null && res.cut) out.conseil = "Le bas du ticket semble coupé : reprends la photo en entier.";
     else if ((T == null || !res.purchase_date) && res.confidence < 60) out.conseil = "Photo pâle ou floue : reprends-la bien à plat, en pleine lumière, pour une meilleure lecture.";
+    out.objet = objectOf(out, res.items);
     return tidy(out, res.mode);
+  }
+  // Un ticket sans rien à suivre n'a pas de nom : ce qu'il contient sert seulement à le classer.
+  function objectOf(out, items) {
+    if (out.name) return "";
+    var top = (items || []).filter(function (x) { return x.named && x.line_total > 0; }).sort(function (a, b) { return b.line_total - a.line_total; })[0];
+    return top ? top.label_clean.slice(0, 60) : "";
   }
   // Ce qui n'appartient qu'au papier : magasin précis, numéro, hors taxes, TVA, autres dates.
   function papers(out, res, doutes) {
@@ -2090,6 +2097,7 @@
     if (!out.seller) doutes.seller = "Nom du magasin introuvable : écris-le toi-même.";
     if (r.currency && r.currency !== "EUR") { out.total = ""; out.price = ""; doutes.total = "Facture en " + r.currency + " : écris le montant en euros."; }
     out.doutes = doutes;
+    out.objet = objectOf(out, r.items);
     return tidy(out, mode);
   }
 

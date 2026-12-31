@@ -1842,6 +1842,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 .scan-mini.big .shotbox img{max-height:none;height:auto;object-fit:contain}
 #scanPane{display:flex;flex-direction:column;gap:18px}
 #shScan .checks{display:flex;flex-direction:column;gap:14px}#shScan .checks .two{gap:14px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cats{display:flex;flex-direction:column;gap:14px}.picklist .cats{gap:10px;padding:2px 16px 14px 48px}
 #shScan label.f.doubt input{border-color:var(--orange)}
 .why{display:block;font-size:14px;font-weight:500;line-height:1.35;color:var(--orange)}label.f > .why{font-size:14px;font-weight:500;color:var(--orange)}
 @media (max-width:360px){#shScan .checks .two{grid-template-columns:1fr}}
@@ -2394,6 +2395,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           <label class="f"><span>Nom</span><input id="f_name" required placeholder="Lave-linge WAN28"></label>
           <label class="f" data-for="garantie,peremption,entretien,justificatif"><span>Marque</span><input id="f_brand" placeholder="Bosch"></label>
         </div>
+        <div class="two" data-for="garantie,entretien,justificatif" id="formCat"></div>
         <div class="two" data-for="garantie,justificatif">
           <label class="f"><span>Date d'achat</span><input id="f_purchaseDate" type="date"></label>
           <label class="f" data-for="garantie"><span>Durée de garantie</span>
@@ -3204,6 +3206,223 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     return { sev: sev, text: "Échéance le " + fmtSlash(d) + "." };
   }
 
+  /* =========================================================== catégories
+   *
+   * Ce qu'est le produit. Rien à voir avec le type de la fiche, qui choisit la
+   * date suivie, ni avec la famille d'un produit entamé, qui règle la PAO : une
+   * catégorie ne change ni type, ni durée, ni date, ni rappel.
+   *
+   * La seule liste. Ajouter une catégorie = ajouter une ligne : clé fixe, nom,
+   * mots, marques, vendeurs, puis ses sous-catégories écrites pareil.
+   *   |     sépare les expressions, comparées par mots entiers, sans accents
+   *   a/b   l'un ou l'autre
+   *   a+b   les deux, n'importe où dans le nom : c'est ce qui tranche les mots
+   *         à double sens (robot, casque, tondeuse, batterie, montre, table…),
+   *         qui seuls ne désignent rien.
+   * Une marque ou un vendeur n'est là que s'il ne fait qu'un genre de produit.
+   */
+  /* <categories> */
+  var DEVICES = "iphone/ipad/telephone/smartphone/tablette/galaxy/samsung/xiaomi/redmi/huawei/oppo/honor/pixel";
+  var LAPTOPS = "ordinateur portable/ordinateur/pc portable/pc/macbook air/macbook pro/macbook/chromebook/laptop";
+  var PETS = "chien/chat/chiot/chaton/animaux/animal/lapin/rongeur/hamster";
+  var TOOLS = "perceuse/visseuse/outil/makita/dewalt/milwaukee/ryobi/parkside/bosch professional/meuleuse/ponceuse";
+  var PRODUCTS = [
+    ["electromenager", "Électroménager", "electromenager", "miele|whirlpool|indesit|brandt|candy|de dietrich|kitchenaid|electrolux", "", [
+      ["gros", "Gros électroménager", "lave linge|lave linge sechant|lavante sechante|machine laver|seche linge|lave vaisselle|refrigerateur|refrig|frigo|frigidaire|refrigerateur congelateur|congelateur|four|four encastrable|four micro onde encastrable|cuisiniere|piano cuisson|hotte|hotte aspirante|plaque cuisson|plaque induction|plaque vitroceramique|plaque gaz|table cuisson|table induction|table vitroceramique|filtre+hotte/frigo/refrigerateur/seche linge/lave linge", "liebherr", ""],
+      ["petit", "Petit électroménager", "aspirateur|aspi|aspi balai|aspirateur balai|aspirateur traineau|aspirateur robot|robot aspirateur|robot laveur|robot lave vitre|robot+aspirateur/laveur|sac/filtre/brosse/batterie+aspirateur|robot cuisine|robot patissier|robot multifonction|robot cuiseur|robot+cuisine/patissier/multifonction/cuiseur/menager/culinaire/petrin/mixeur/moulinex/kenwood/kitchenaid/magimix|micro onde|four micro onde|mini four|four pizza|cafetiere|cafetiere filtre|filtre/cartouche+cafetiere/machine cafe/expresso|machine cafe|machine expresso|expresso|nespresso|senseo|tassimo|bouilloire|grille pain|toaster|mixeur|mixeur plongeant|mixer|blender|batteur electrique|friteuse|friteuse sans huile|airfryer|air fryer|gaufrier|crepiere|appareil raclette|raclette|appareil fondue|appareil croque monsieur|cuiseur riz|cuiseur vapeur|hachoir|extracteur jus|centrifugeuse|presse agrume|multicuiseur|cookeo|companion|thermomix|balance cuisine|yaourtiere|trancheuse|mousseur lait|moulin cafe|fer repasser|centrale vapeur|defroisseur|thermometre cuisson", "moulinex|krups|magimix|thermomix|vorwerk|irobot|roomba|senseo|jura", ""],
+      ["specialise", "Appareils spécialisés", "cave vin|machine coudre|surjeteuse|brodeuse|machine glacon|machine glace|sorbetiere|turbine glace|machine pain|deshydrateur|tireuse biere|machine sous vide|machine boisson gazeuse|sodastream|fontaine eau", "sodastream", ""]
+    ]],
+    ["informatique", "Informatique", "informatique", "hp|dell|acer|msi|corsair|razer|logitech", "", [
+      ["ordinateur", "Ordinateurs", "ordinateur|ordi|ordinateur portable|ordi portable|pc portable|pc gamer|pc fixe|pc bureau|pc+asus/hp/dell/lenovo/acer/msi/intel/ryzen/i5/i7|macbook|macbook air|macbook pro|imac|mac mini|chromebook|laptop|ultrabook|unite centrale|galaxy book|ideapad|thinkpad|vivobook|zenbook", "", ""],
+      ["peripherique", "Périphériques", "souris|souris/clavier/ecran/imprimante/webcam/scanner+ordinateur portable/ordinateur/pc/macbook/bluetooth/logitech|clavier|ecran|ecran pc|moniteur|imprimante|imprimante laser|imprimante jet encre|webcam|scanner|tablette graphique|station accueil|hub usb|pave numerique", "lexmark", ""],
+      ["stockage", "Stockage", "disque dur|disque dur externe|disque externe|ssd|ssd externe|nvme|cle usb|carte memoire|carte sd|micro sd|carte micro sd|serveur nas|nas", "sandisk|kingston|crucial|seagate|western digital", ""],
+      ["reseau", "Réseau", "routeur|routeur wifi|repeteur|repeteur wifi|amplificateur wifi|wifi mesh|modem|point acces|adaptateur cpl|cpl|switch reseau|switch ethernet|switch gigabit|cle wifi", "netgear|devolo", ""],
+      ["accessoire", "Accessoires et câbles", "cable|cable hdmi|cable usb|cable ethernet|cable reseau|adaptateur|adaptateur hdmi|adaptateur usb|tapis souris|cartouche encre|cartouche+imprimante/encre/hp/epson/canon/brother/lexmark/jet encre|toner|carte graphique|processeur|memoire ram|carte mere|alimentation pc|boitier pc|ventilateur pc|refroidisseur pc|support/housse/sacoche/chargeur/batterie/sac/sac dos/adaptateur+" + LAPTOPS, "", ""]
+    ]],
+    ["telephonie", "Téléphonie", "telephonie", "", "", [
+      ["telephone", "Téléphones", "telephone|telephone portable|telephone fixe|telephone sans fil|smartphone|iphone|google pixel|redmi|galaxy|samsung galaxy|fairphone", "fairphone", ""],
+      ["tablette", "Tablettes", "tablette|tablette tactile|ipad|ipad air|ipad pro|ipad mini|galaxy tab|samsung galaxy tab|redmi pad|liseuse|liseuse kindle|kindle", "kobo", ""],
+      ["montre", "Montres connectées", "montre connectee|montre gps|montre cardio|montre+connectee/apple/samsung/huawei/xiaomi/amazfit/fitbit/garmin/withings/polar/suunto/bluetooth/gps/cardio|smartwatch|apple watch|galaxy watch|samsung galaxy watch|pixel watch|redmi watch|bracelet connecte", "fitbit|amazfit", ""],
+      ["accessoire", "Accessoires", "coque|coque/housse/etui/film/film protection/verre trempe/chargeur/cable/support/batterie/protection/stylet/protection ecran/station charge+" + DEVICES + "|verre trempe|batterie externe|powerbank|power bank|chargeur induction|chargeur sans fil|chargeur usb|chargeur usb c|chargeur secteur|chargeur rapide|chargeur magsafe|magsafe|airtag|support telephone|perche selfie", "otterbox|spigen", ""]
+    ]],
+    ["image_son", "Image, son et jeux vidéo", "", "", "", [
+      ["tv", "TV et vidéo", "tv|tv led|tv oled|tv qled|smart tv|televiseur|televiseur led|television|tele|support/telecommande/pied/antenne/box/cable+tv/television/tele/televiseur|telecommande|videoprojecteur|retroprojecteur|ecran projection|lecteur dvd|lecteur blu ray|decodeur|decodeur tnt|chromecast|apple tv|fire tv|home cinema", "", ""],
+      ["audio", "Audio", "casque audio|casque bluetooth|casque+audio/bluetooth/sans fil/hifi/gamer/gaming/micro/reduction bruit/anti bruit actif/arceau/filaire/usb/jack/tv/sony/bose/jbl/beats/logitech/ps5/xbox|ecouteur|ecouteur sans fil|enceinte|enceinte bluetooth|enceinte connectee|barre son|airpod|galaxy bud|samsung galaxy bud|radio|radio reveil|ampli|amplificateur|platine vinyle|chaine hifi|microphone|micro cravate|caisson basse|dictaphone|table mixage|lecteur mp3|home studio", "bose|sennheiser|jbl|sonos|beats|marshall|harman kardon|bang olufsen|focal|denon|skullcandy|jabra", ""],
+      ["photo", "Photo et drones", "appareil photo|appareil photo numerique|appareil photo instantane|objectif photo|objectif+canon/nikon/sony/sigma/tamron/mm|filtre/batterie/sac/sacoche/trepied/chargeur+appareil photo/objectif/canon/nikon/gopro/drone|reflex|camescope|camera sport|camera embarquee sport|gopro|drone|drone camera|trepied|flash photo|polaroid|instax|imprimante photo", "nikon|gopro|dji|leica|tamron|fujifilm|polaroid", ""],
+      ["console", "Consoles et jeux vidéo", "console|console jeu|console portable|ps5|ps4|ps3|playstation|playstation 5|xbox|xbox serie|nintendo|nintendo switch|console nintendo switch|switch oled|switch lite|jeu video|jeu+ps5/ps4/xbox/switch/nintendo/playstation|manette|manette+ps5/ps4/xbox/switch/pc/sans fil|steam deck|casque vr|casque realite virtuelle|meta quest|volant+ps5/ps4/xbox/pc/simulation/logitech/thrustmaster|carte psn|carte xbox|jeu pc|gta|zelda|mario kart|call duty|fifa|ea sport fc|pokemon+switch/nintendo/ds", "nintendo|playstation|xbox", "micromania"]
+    ]],
+    ["maison", "Maison et décoration", "table repasser|planche repasser|housse+table repasser|etendoir|poubelle|serviette bain|serviette toilette|drap bain|linge maison", "ikea", "ikea|maisons du monde|alinea", [
+      ["meuble", "Meubles", "meuble|meuble tv|meuble+tv/television/salle bain/cuisine|canape|canape angle|canape convertible|housse+canape/fauteuil/chaise|fauteuil|fauteuil bureau|fauteuil gamer|pouf|armoire|commode|buffet|etagere|bibliotheque|chaise|chaise bureau|chaise gamer|tabouret|bureau|bureau angle|bureau+assis debout/enfant/ordinateur|dressing|vaisselier|table basse|table manger|table chevet|chevet|table+salon/salle manger/cuisine/chevet/basse/haute/bois/chene/extensible/gigogne/console/bureau/appoint|console+entree/extensible/bois/meuble|meuble chaussure|cuisine equipee|cuisine amenagee", "", ""],
+      ["literie", "Literie", "matelas|surmatelas|sommier|lit|lit coffre|lit superpose|cadre lit|tete lit|parure lit|housse couette|protege matelas|oreiller|traversin|couette|drap|drap housse|taie oreiller|couverture", "simmons|bultex|epeda|tempur|merinos|dunlopillo|treca", "maison de la literie|grand litier|la compagnie du lit"],
+      ["deco", "Décoration", "rideau|voilage|store|store enrouleur|coussin|tapis|tapis salon|tapis bain|miroir|cadre photo|album photo|vase|bougie|bougie parfumee|horloge|reveil|sticker|plaid|decoration|sapin noel|papier peint", "", ""],
+      ["luminaire", "Luminaires", "lampe|lampe chevet|lampe bureau|lampe+bureau/chevet/salon/table|lampadaire|suspension|applique|plafonnier|lustre|spot|ampoule|ampoule led|guirlande lumineuse|ruban led|veilleuse", "", ""],
+      ["cuisine", "Cuisine et vaisselle", "vaisselle|service vaisselle|casserole|poele|poele induction|sauteuse|wok|cocotte|cocotte minute|autocuiseur|marmite|faitout|batterie cuisine|couteau|couteau cuisine|couvert|assiette|verre|verre vin|verre eau|flute champagne|tasse|mug|bol|saladier|carafe|carafe filtrante|cartouche/filtre+brita/carafe|plat four|moule gateau|planche decouper|theiere|cafetiere italienne|thermos|boite hermetique|spatule|ustensile cuisine|sac congelation reutilisable", "le creuset|staub|pyrex|luminarc|duralex|guy degrenne|brita|cristel", "guy degrenne"]
+    ]],
+    ["confort", "Chauffage, sécurité et domotique", "", "netatmo|somfy|delta dore", "", [
+      ["chauffage", "Chauffage et climatisation", "chauffage|chauffage appoint|radiateur|radiateur electrique|radiateur bain huile|convecteur|chauffe eau|ballon eau chaude|cumulus|chaudiere|pompe chaleur|poele bois|poele granule|poele pellet|insert cheminee|seche serviette|thermostat|climatiseur|climatiseur mobile|climatisation|ventilateur|ventilateur colonne|ventilateur plafond|rafraichisseur air|couverture chauffante", "atlantic|thermor|daikin", ""],
+      ["air", "Traitement de l'air", "purificateur air|filtre+purificateur/purificateur air/vmc/humidificateur/air|humidificateur|deshumidificateur|absorbeur humidite|vmc|extracteur air|aerateur|diffuseur huile essentielle", "", ""],
+      ["alarme", "Alarmes et caméras", "alarme|alarme maison|camera surveillance|camera+surveillance/ip/exterieure/interieure/wifi/securite/tapo/ezviz/arlo/eufy/reolink/ring/nest|detecteur fumee|detecteur+fumee/monoxyde/mouvement/ouverture|sirene|interphone|visiophone|sonnette|sonnette video|coffre fort|judas numerique", "verisure|arlo", "verisure"],
+      ["domotique", "Domotique", "domotique|prise connectee|ampoule connectee|ampoule+hue|philips hue|serrure connectee|thermostat connecte|volet roulant connecte|interrupteur connecte|assistant vocal|google home|google nest|echo dot|amazon echo|homepod|box domotique", "", ""],
+      ["nettoyage", "Matériel de nettoyage", "nettoyeur haute pression|nettoyeur vapeur|balai|balai vapeur|serpilliere|seau|shampouineuse|nettoyeur vitre|lave vitre|raclette vitre|aspirateur eau poussiere|pelle balayette", "karcher", ""]
+    ]],
+    ["bricolage", "Bricolage", "bricolage|scie", "makita|dewalt|milwaukee|metabo|festool|hilti|dremel", "", [
+      ["electrique", "Outils électriques", "batterie/chargeur+" + TOOLS + "|perceuse|perceuse visseuse|perceuse colonne|visseuse|visseuse devisseuse|devisseuse|perforateur|marteau perforateur|marteau piqueur|meuleuse|ponceuse|scie circulaire|scie sauteuse|scie sabre|scie onglet|scie table|defonceuse|rabot electrique|boulonneuse|cle choc|compresseur|poste souder|fer souder|decapeur thermique|pistolet peinture|agrafeuse electrique|outil multifonction|outil electrique|betonniere|groupe electrogene", "", ""],
+      ["main", "Outils à main", "marteau|tournevis|jeu tournevis|pince|pince multiprise|pince coupante|cle allen|cle molette|cle plate|jeu cle|douille cliquet|coffret douille|scie main|scie egoine|scie metaux|niveau bulle|niveau laser|metre ruban|boite outil|caisse outil|mallette outil|cutter|couteau+isolant/platrier/enduire/lame fixe/peintre|rabot|serre joint|pied biche|truelle", "facom|knipex|wera", ""],
+      ["echelle", "Échelles et établis", "echelle|echelle telescopique|escabeau|marchepied|echafaudage|etabli|treteau|servante atelier", "", ""],
+      ["materiau", "Quincaillerie et matériaux", "vis|cheville|fenetre|volet roulant|ruban adhesif|boulon|ecrou|clou|charniere|quincaillerie|peinture|peinture murale|enduit|mastic|joint silicone|silicone sanitaire|mastic silicone|colle bois|colle carrelage|carrelage|parquet|sol stratifie|parquet stratifie|lambris|placo|plaque platre|ciment|mortier|panneau isolant|mousse expansive|lame trapeze|vasque|plan vasque|laine verre|planche|tasseau|robinet|mitigeur|lavabo|pommeau douche|colonne douche|cabine douche|abattant wc|pack wc|serrure|cadena|multiprise|rallonge|rallonge electrique|interrupteur|prise electrique|foret|coffret foret|embout|disque meuleuse|papier verre|collier serrage|lunette wc|porte interieure|verriere", "", ""],
+      ["protection", "Protection", "gant travail|gant nitrile|gant protection|gant+chantier/bricolage/manutention|lunette protection|casque chantier|casque+chantier/antibruit/anti bruit/soudure|masque ffp2|masque poussiere|chaussure securite|chaussure+chantier|genouillere travail|combinaison peinture|gilet securite", "", ""]
+    ]],
+    ["jardin", "Jardin et extérieur", "jardin|jardinage|plante|terreau|engrais|graine|gazon|gazon synthetique|jardiniere|composteur|recuperateur eau", "wolf garten", "", [
+      ["machine", "Machines", "tondeuse gazon|tondeuse+gazon/thermique/autoportee/pelouse/herbe/mulching/tractee/autotractee/poussee/jardin/husqvarna/stihl/robot/honda/rotak/greenworks/worx/einhell/ryobi/mac allister|robot tondeuse|robot+tondeuse/gazon/pelouse/tonte|tracteur tondeuse|autoportee|taille haie|tronconneuse|debroussailleuse|coupe bordure|souffleur|souffleur feuille|scarificateur|motoculteur|motobineuse|broyeur vegetaux|fendeuse buche|elagueuse", "stihl|husqvarna", ""],
+      ["main", "Outils à main", "secateur|beche|rateau|binette|pelle|brouette|transplantoir|cisaille haie|fourche|balai feuille|hache|serfouette|gant jardin|gant jardinage", "", ""],
+      ["arrosage", "Arrosage", "arrosage|tuyau arrosage|arroseur|arrosoir|programmateur arrosage|goutte goutte|pistolet arrosage|devidoir|pompe immergee|pompe vide cave|pompe relevage|pulverisateur", "gardena", ""],
+      ["barbecue", "Barbecues et planchas", "barbecue|barbecue gaz|barbecue charbon|plancha|plancha gaz|plancha electrique|brasero|fumoir|charbon bois|four pizza exterieur", "weber", ""],
+      ["mobilier", "Mobilier de jardin", "salon jardin|table jardin|table exterieur|table+jardin/exterieur/exterieure/terrasse/pique nique/balcon|chaise+jardin/exterieur/terrasse|fauteuil+jardin/exterieur|banc jardin|meuble jardin|chaise longue|bain soleil|transat|parasol|hamac|balancelle|tonnelle|pergola|voile ombrage|coffre jardin", "", ""],
+      ["piscine", "Piscine et abris", "piscine|piscine tubulaire|piscine gonflable|spa gonflable|jacuzzi|robot piscine|robot+piscine|filtre/cartouche/pompe/bache/echelle/filtration/alarme+piscine/spa|chlore|abri jardin|cabanon|serre|serre jardin|carport", "", "desjoyaux"]
+    ]],
+    ["auto_velo", "Auto, moto et vélo", "", "", "norauto|feu vert|midas|speedy|euromaster|point s|oscaro|dafy|motoblouz|cyclable", [
+      ["piece", "Pièces, pneus et batteries", "pneu|pneu+hiver/ete/voiture/moto/velo|batterie voiture|batterie auto|batterie moto|batterie+voiture/auto/moto/scooter/varta/camping car/12v|plaquette frein|disque frein|amortisseur|essuie glace|balai essuie glace|bougie allumage|filtre habitacle|filtre+habitacle/huile/moteur/gasoil/carburant/voiture/auto/moto|courroie|courroie distribution|kit distribution|huile moteur|jante|embrayage|kit embrayage|liquide refroidissement|liquide frein|antigel|alternateur|demarreur|retroviseur|chambre air|ampoule phare|echappement", "michelin|bridgestone|goodyear|hankook|pirelli", ""],
+      ["accessoire", "Accessoires", "autoradio|gps|dashcam|camera recul|coffre toit|barre toit|porte velo|attelage|chaine neige|chaussette neige|cric|cable demarrage|booster batterie|chargeur batterie voiture|chargeur batterie|housse siege|tapis voiture|kit crevaison|compteur velo|ordinateur velo|ordinateur+velo|fourche/roue/guidon/cadre/chaine/frein/pedale/garde boue/lumiere/casier+velo/vtt/trottinette|pompe velo|selle velo|porte bebe velo|panier/sacoche/eclairage/pompe/selle/compteur/housse/support/siege/sonnette/porte bebe+velo/trottinette|chargeur/tapis/housse/support/support telephone/aspirateur+voiture/auto", "tomtom", ""],
+      ["velo", "Vélos et trottinettes", "velo|velo electrique|velo route|velo ville|velo enfant|velo+batterie/electrique|vtt|vtc|vae|velo cargo|trottinette|trottinette electrique|draisienne|gyroroue", "btwin|rockrider|triban|ninebot", ""],
+      ["moto", "Équipement moto", "blouson/veste/gant/botte/pantalon/combinaison/chaussure/basket/dorsale/sac/housse/top case/bagagerie+moto/scooter|top case|dorsale moto|intercom moto", "alpinestars|dainese|ixon", ""],
+      ["casque", "Casques et antivols", "casque velo|casque moto|casque+moto/scooter/velo+bluetooth/audio/integral/jet/modulable|casque+velo/moto/scooter/trottinette/integral/modulable/jet/cross/vtt/cycliste|antivol|antivol velo|antivol u|antivol+velo/moto/trottinette/scooter|bloque disque", "kryptonite|shoei|agv", ""]
+    ]],
+    ["mode", "Mode et bagagerie", "", "", "zara|kiabi|celio|jules|etam|h m|promod|camaieu|bonobo|jennyfer|naf naf|pimkie", [
+      ["vetement", "Vêtements", "vetement|t shirt|tee shirt|chemise|chemisier|blouse|pantalon|jean|robe|jupe|pull|sweat|sweat capuche|veste|manteau|blouson|doudoune|parka|gilet|cardigan|chaussette|short|bermuda|legging|jogging|survetement|pyjama|costume|cravate|echarpe|foulard|bonnet|casquette|ceinture|collant|culotte|soutien gorge|boxer|calecon|maillot|maillot bain|maillot+football/foot/rugby/basket/cycliste|combinaison ski|debardeur|body|kway|impermeable|gant laine|gant cuir", "levi|petit bateau", ""],
+      ["chaussure", "Chaussures", "chaussure|chaussure+running/randonnee/football/foot/tennis/trail/ville/sport/enfant|basket|sneaker|botte|bottine|sandale|escarpin|mocassin|tong|chausson|derbies|espadrille|ballerine|claquette", "converse|vans|birkenstock|crocs|dr martens|doc martens|kickers|veja", "foot locker|courir|eram|san marina|minelli|chaussea|besson chaussures|andre"],
+      ["sac", "Sacs et bagages", "valise|valise cabine|valise+roulette/cabine|bagage|bagage cabine|sac main|sac dos|sac voyage|sac sport|sac bandouliere|sac cabas|sac+cuir/bandouliere/ordinateur|sacoche|cartable|portefeuille|porte monnaie|porte carte|pochette|trousse toilette", "samsonite|delsey|american tourister|eastpak|kipling|lancaster", "bagages du monde"],
+      ["bijou", "Bijoux et montres", "bijou|bague|collier|pendentif|bracelet|boucle oreille|alliance|gourmette|chevaliere|montre+homme/femme/enfant/automatique/quartz/chronographe/mecanique/cuir/acier/or/festina/fossil/casio/swatch/seiko/tissot/lotus/citizen/rolex/omega|bracelet montre", "festina|swatch|tissot|rolex|seiko|pandora|swarovski|cartier", "histoire d or|julien d orcel|pandora|swarovski|marc orian|mauboussin|swatch"],
+      ["lunette", "Lunettes", "lunette|lunette soleil|lunette vue|monture|monture optique|verre correcteur|verre progressif|verre+progressif/correcteur/unifocaux/antireflet|lentille contact|lentille+journaliere/mensuelle/acuvue/dailies/correction", "ray ban|essilor|afflelou", "krys|optic 2000|alain afflelou|afflelou|grand optical|grandoptical|generale d optique|atol|optical center|ecouter voir|lissac|opticien"]
+    ]],
+    ["sport", "Sport et loisirs", "", "", "", [
+      ["fitness", "Fitness", "fitness|musculation|tapis course|tapis roulant|velo appartement|velo elliptique|velo spinning|velo biking|rameur|haltere|banc musculation|barre traction|kettlebell|elastique musculation|tapis yoga|tapis gym|corde sauter|stepper|station musculation|gant musculation", "domyos", "fitness boutique"],
+      ["sport", "Sports", "ballon|ballon football|ballon basket|ballon rugby|raquette|raquette tennis|raquette badminton|raquette padel|padel|balle tennis|balle golf|club golf|golf|petanque|boule petanque|table ping pong|raquette ping pong|ping pong|table tennis|badminton|gant boxe|gant gardien|sac frappe|panier basket|trampoline|skateboard|roller|patin glace|escalade|baudrier|equitation|casque+equitation/escalade|bombe equitation|billard|baby foot|flechette|lunette natation|lunette+piscine/natation|bonnet bain|protege tibia", "babolat|artengo|kipsta", "golf plus|ekosport"],
+      ["camping", "Camping et randonnée", "camping|tente|tente camping|sac couchage|matelas gonflable|matelas camping|matelas autogonflant|table/chaise/lit/rechaud/lampe/fauteuil+camping|rechaud|glaciere|glaciere electrique|gourde|lampe frontale|baton randonnee|randonnee|sac dos randonnee|sac dos+randonnee/trekking|couteau suisse|jumelle|boussole", "petzl|campingaz", "au vieux campeur"],
+      ["peche", "Pêche", "canne peche|moulinet|moulinet peche|leurre|hamecon|epuisette|fil peche|ligne peche|gilet peche|boite peche|materiel peche", "caperlan", ""],
+      ["glisse", "Ski et sports nautiques", "ski|chaussure ski|baton ski|masque ski|casque ski|casque+ski/snowboard|gant ski|fixation ski|snowboard|raquette neige|luge|surf|planche surf|paddle|stand up paddle|kayak|canoe|palme|tuba|masque plongee|masque tuba|masque snorkeling|plongee|combinaison neoprene|combinaison plongee|combinaison surf|gilet sauvetage|wakeboard|planche voile", "rossignol|wedze|salomon ski", ""]
+    ]],
+    ["enfant", "Bébé et enfant", "", "chicco|bebe confort|maxi cosi|cybex", "aubert|autour de bebe|bebe 9|vertbaudet|orchestra|allobebe", [
+      ["puericulture", "Puériculture", "poussette|poussette canne|landau|nacelle|lit bebe|lit parapluie|berceau|matelas bebe|chaise haute|transat bebe|porte bebe|echarpe portage|parc bebe|barriere securite|babyphone|ecoute bebe|biberon|chauffe biberon|sterilisateur|sterilisateur biberon|tire lait|table langer|matelas langer|baignoire bebe|sucette|tetine|gigoteuse|turbulette|veilleuse bebe|sac langer|thermometre bebe", "babyzen|beaba|babybjorn|avent|tigex|dodie", ""],
+      ["siege", "Sièges auto", "siege auto|siege auto bebe|siege auto isofix|base isofix|rehausseur|rehausseur auto|cosy", "britax", ""],
+      ["jouet", "Jeux et jouets", "jouet|jeu societe|jeu construction|jeu carte|jeu enfant|jeu plein air|puzzle|poupee|maison poupee|peluche|doudou|figurine|circuit voiture|voiture telecommandee|train electrique|toboggan|balancoire|portique|cabane enfant|tricycle|deguisement|pate modeler|carte pokemon|pokemon|tapis eveil|jouet eveil|velo+playmobil/lego/barbie|trivial pursuit|monopoly", "lego|playmobil|mattel|hasbro|vtech|fisher price|barbie|nerf|ravensburger|duplo", "king jouet|joueclub|joue club|la grande recre|toys r us|picwictoys"]
+    ]],
+    ["culture", "Culture et papeterie", "", "", "cultura", [
+      ["livre", "Livres", "livre|livre poche|livre enfant|livre cuisine|roman|manga|bande dessinee|bd|dictionnaire|encyclopedie|guide voyage|magazine|abonnement presse|atlas", "", "gibert joseph|gibert jeune|gibert|furet du nord|decitre|librairie|mollat|france loisirs"],
+      ["film", "Films et musique", "dvd|blu ray|coffret dvd|cd|cd audio|album cd|vinyle|disque vinyle", "", ""],
+      ["instrument", "Instruments", "guitare|guitare electrique|guitare acoustique|basse electrique|ukulele|piano|piano numerique|synthetiseur|clavier arrangeur|clavier+yamaha/casio/roland/touche lourde|clavier maitre|violon|violoncelle|flute|flute traversiere|clarinette|saxophone|trompette|accordeon|harmonica|djembe|batterie electronique|batterie acoustique|batterie+musique/tama/roland/yamaha|ampli guitare|pedale effet|corde guitare", "fender|gibson|ibanez|epiphone|gretsch", "woodbrass|thomann|michenaud|star s music"],
+      ["papeterie", "Papeterie et bureau", "papeterie|cahier|carnet|stylo|crayon|crayon couleur|feutre|surligneur|gomme|classeur|agenda|calendrier|ramette papier|papier a4|ramette|enveloppe|trousse|calculatrice|agrafeuse|post it|tableau blanc|destructeur papier|plastifieuse|colle baton|fourniture scolaire|fourniture bureau", "moleskine|stabilo|clairefontaine|oxford|maped", "bureau vallee|top office"]
+    ]],
+    ["beaute", "Beauté et santé", "", "beurer", "pharmacie|parapharmacie", [
+      ["soin", "Appareils de soin", "seche cheveu|lisseur|fer lisser|fer boucler|boucleur|brosse soufflante|brosse lissante|tondeuse barbe|tondeuse cheveu|tondeuse nez|tondeuse+barbe/cheveu/nez/oreille/corps/visage/multifonction/homme/finition/babyliss/philips/braun/wahl/remington/panasonic|rasoir electrique|rasoir+braun/philips/electrique/panasonic|epilateur|epilateur lumiere pulsee|brosse dent electrique|brossette|jet dentaire|hydropulseur|brosse nettoyante visage|appareil manucure|lampe uv|lampe+ongle|pince epiler|pince cheveu|table massage|appareil massage|pistolet massage|coussin massage", "babyliss|ghd|oral b|steampod", ""],
+      ["sante", "Appareils de santé", "tensiometre|thermometre|thermometre medical|oxymetre|pese personne|balance connectee|balance+connectee/impedancemetre/salle bain/pese personne|impedancemetre|nebuliseur|inhalateur|glucometre|lecteur glycemie|appareil auditif|aide auditive|prothese auditive|electrostimulateur|electrostimulation|fauteuil roulant|deambulateur|bequille|attelle|orthese|semelle orthopedique|bas contention|coussin chauffant|bouillotte", "omron|compex", "audika|amplifon"],
+      ["cosmetique", "Cosmétiques", "cosmetique|maquillage|creme visage|creme jour|creme nuit|creme main|creme hydratante|creme anti age|creme solaire|creme corps|ecran solaire|lait solaire|huile solaire|spray solaire|apres soleil|spf 50|spf|solaire spf|serum|serum visage|lait corps|huile corps|masque visage|masque cheveu|demaquillant|eau micellaire|mascara|fond teint|rouge levre|baume levre|gloss|fard paupiere|palette maquillage|blush|crayon yeux|eyeliner|poudre+teint/visage/bronzante|vernis|vernis ongle|parfum|eau parfum|eau toilette|autobronzant|coloration cheveu|trousse maquillage", "l oreal|loreal|nivea|garnier|maybelline|la roche posay|avene|bioderma|caudalie|nuxe|clarins|lancome|vichy|yves rocher|sephora|clinique|estee lauder", "sephora|nocibe|marionnaud|yves rocher|kiko|rituals|l occitane"],
+      ["medicament", "Médicaments", "medicament|doliprane|efferalgan|dafalgan|paracetamol|ibuprofene|advil|nurofen|aspirine|spasfon|smecta|gaviscon|imodium|strepsil|sirop toux|antibiotique|amoxicilline|collyre|spray nasal|serum physiologique|pansement|trousse secours|vitamine|vitamine c|vitamine d|complement alimentaire|gelule|homeopathie|antiseptique|biafine", "boiron|arkopharma", ""]
+    ]],
+    ["animaux", "Animaux", PETS.replace(/\//g, "|") + "|croquette|croquette+" + PETS + "|patee|patee+" + PETS + "|antiparasitaire|foin", "royal canin|purina|whiskas|pedigree|frontline|trixie", "maxi zoo|animalis|zooplus|tom co|medor et compagnie|clinique veterinaire|veterinaire", [
+      ["accessoire", "Accessoires", "litiere|bac litiere|laisse|harnais chien|gamelle|griffoir|arbre chat|collier/laisse/harnais/manteau/brosse/jouet/gamelle/tondeuse/shampoing/souris/balle/tapis/coussin/shampooing/peigne/medaille/antipuce+" + PETS, "", ""],
+      ["habitat", "Habitat", "aquarium|filtre/pompe/chauffage/lampe/meuble+aquarium|terrarium|vivarium|cage|clapier|niche|voliere|poulailler|panier/lit/cabane/maison/niche/parc/cage/enclos+" + PETS, "tetra|juwel|fluval", ""],
+      ["appareil", "Appareils et fontaines", "fontaine chat|fontaine eau chat|fontaine/fontaine eau/distributeur/distributeur croquette/collier gps/camera/chatiere electronique+" + PETS + "|distributeur croquette|litiere automatique|litiere autonettoyante|chatiere", "", ""],
+      ["transport", "Transport", "caisse transport|cage transport|sac transport+" + PETS + "|caisse transport+" + PETS + "|panier transport|siege auto/siege/poussette/rampe+" + PETS, "", ""]
+    ]],
+    ["courses", "Courses du quotidien", "", "", "", [
+      ["alimentation", "Alimentation", "boisson|boisson energisante|soda|coca|coca cola|orangina|jus fruit|jus orange|jus pomme|eau minerale|eau source|lait|pain|pain mie|baguette|baguette tradition|croissant|pain chocolat|viennoiserie|sandwich|pizza|salade|fromage|yaourt|beurre|oeuf|creme fraiche|viande|poulet|jambon|saucisson|steak hache|poisson|saumon|fruit|legume|pomme|pomme terre|banane|tomate|riz|farine|sucre|spaghetti|coquillette|pate fraiche|cereale|biscuit|gateau|chocolat|tablette chocolat|bonbon|barre chocolatee|barre cereale|lentille verte|lentille corail|sirop menthe|sirop grenadine|chips|confiture|miel|huile olive|cafe|cafe moulu|cafe grain|capsule cafe|capsule nespresso|capsule+cafe/nespresso/dolce gusto|dosette|dosette cafe|the vert|the noir|infusion|biere|vin|vin rouge|vin blanc|champagne|bouteille vin|whisky|rhum|surgele|plat cuisine|epicerie|alimentation|menu|repas", "", "picard|nicolas|boulangerie|patisserie|boucherie|fromagerie|primeur|poissonnerie"],
+      ["menager", "Entretien ménager", "lessive|lessive liquide|capsule lessive|adoucissant|liquide vaisselle|tablette lave vaisselle|pastille lave vaisselle|sel lave vaisselle|liquide rincage|pastille/tablette/sel/capsule/nettoyant/produit+lave vaisselle|javel|eau javel|nettoyant|nettoyant multi usage|nettoyant sol|produit entretien|produit menager|degraissant|desinfectant|detartrant|anticalcaire|eponge|sac poubelle|filtre cafe|detartrant+cafetiere/machine cafe/bouilloire|essuie tout|papier aluminium|film alimentaire|papier cuisson|sac congelation|desodorisant|insecticide", "", ""],
+      ["hygiene", "Hygiène", "hygiene|papier toilette|mouchoir|shampoing|shampooing|apres shampoing|gel douche|savon|savon main|dentifrice|brosse dent|bain bouche|deodorant|couche|couche bebe|lingette|lingette bebe|coton demaquiller|disque coton|coton tige|serviette hygienique|protection hygienique|tampon|rasoir jetable|lame rasoir|mousse raser|gel hydroalcoolique|preservatif", "", ""]
+    ]],
+    ["services", "Services", "", "", "", [
+      ["reparation", "Réparation", "reparation|remise etat|depannage|remplacement ecran|diagnostic|main oeuvre|reparation/depannage/remplacement ecran/diagnostic/changement ecran/changement batterie/remplacement batterie+" + LAPTOPS + "/" + DEVICES + "/televiseur/tv/lave linge/machine laver/lave vaisselle/seche linge/refrigerateur/aspirateur/four/chaudiere/chauffe eau/velo electrique/velo/trottinette electrique/trottinette/voiture/moto/montre/chaussure/console|retouche", "", ""],
+      ["installation", "Installation", "installation|mise service|montage|installation/mise service+climatisation/climatiseur/chauffe eau/chaudiere/cuisine/lave linge/lave vaisselle/four/plaque cuisson/hotte/poele bois/poele granule/pompe chaleur/tv/televiseur/alarme/antenne|pose/montage+climatisation/climatiseur/chaudiere/cuisine/carrelage/parquet/pneu/meuble/pompe chaleur/fenetre/porte/volet roulant/attelage/douche", "", ""],
+      ["entretien", "Entretien", "entretien chaudiere|entretien climatisation|entretien pompe chaleur|entretien+chaudiere/climatisation/climatiseur/voiture/moto/velo/chauffe eau/pompe chaleur/piscine/jardin/poele|ramonage|vidange|vidange+huile moteur/moteur/voiture/filtre huile|revision|revision+voiture/moto/velo|controle technique", "", ""],
+      ["autre", "Autre prestation", "prestation|livraison|livraison domicile|extension garantie|coiffure|coupe cheveu|coupe homme|coupe femme|pressing|nettoyage sec|location|formation|consultation|massage|demenagement", "", "pressing"]
+    ]],
+    ["autre", "Autre", "", "", "", []]
+  ];
+
+  /* Les mots à comparer : ni accents, ni majuscules, ni petits mots, ni pluriel. */
+  var LINK_WORDS = " de du des la le les l d a au aux en et pour un une ";
+  function catWords(t){
+    return String(t || "").toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/)
+      .filter(function(w){ return w && LINK_WORDS.indexOf(" " + w + " ") === -1; })
+      .map(function(w){ return w.length > 3 ? w.replace(/s$/, "").replace(/([aeo]u)x$/, "$1") : w; }).join(" ");
+  }
+  // Le tableau, une fois pour toutes : mots, marques et vendeurs prêts à comparer.
+  var catIndex = null;
+  function catTables(){
+    if (catIndex) return catIndex;
+    var t = [[], [], []];
+    function add(k, text, cat, sub){
+      String(text || "").split("|").forEach(function(x){
+        if (x) t[k].push({ cat: cat, sub: sub, parts: x.split("+").map(function(p){ return p.split("/").map(catWords); }) });
+      });
+    }
+    PRODUCTS.forEach(function(p){
+      for (var k = 0; k < 3; k++) add(k, p[2 + k], p[0], "");
+      p[5].forEach(function(s){ for (var k = 0; k < 3; k++) add(k, s[2 + k], p[0], s[0]); });
+    });
+    return catIndex = t;
+  }
+  /* L'expression la plus longue gagne ; à égalité, la première du nom, qui dit
+     en français ce qu'est l'objet. « LAVELINGE » vaut « lave linge ». */
+  function bestCat(text, table){
+    var hay = " " + catWords(text) + " ", best = null;
+    if (hay === "  ") return null;
+    table.forEach(function(r){
+      var len = 0, at = hay.length, ok = r.parts.every(function(alts){
+        var got = 0, pos = 0;
+        alts.forEach(function(w){
+          var n = w.replace(/ /g, "").length;
+          if (n <= got) return;
+          var i = hay.indexOf(" " + w + " ");
+          if (i === -1 && n > 6 && n < w.length) i = hay.indexOf(" " + w.replace(/ /g, "") + " ");
+          if (i !== -1){ got = n; pos = i; }
+        });
+        len += got; at = Math.min(at, pos);
+        return got > 0;
+      });
+      if (ok && (!best || len > best.len || len === best.len && at < best.at)) best = { cat: r.cat, sub: r.sub, len: len, at: at };
+    });
+    return best;
+  }
+  /* Le nom d'abord, puis la marque, puis le vendeur. Rien de sûr : « Autre ». */
+  function classify(name, brand, seller){
+    var t = catTables();
+    var hit = bestCat(name, t[0]) || bestCat(brand, t[1]) || bestCat(name, t[1]) || bestCat(seller, t[2]);
+    return hit ? { cat: hit.cat, sub: hit.sub } : { cat: "autre", sub: "" };
+  }
+  function catRow(k){ return PRODUCTS.filter(function(p){ return p[0] === k; })[0] || null; }
+  function subRow(k, s){ var p = catRow(k); return p && p[5].filter(function(x){ return x[0] === s; })[0] || null; }
+  // Une réponse lue (Claude, sauvegarde) : gardée si elle est dans la liste, sinon calculée.
+  function readCat(cat, sub, name, brand, seller){
+    var c = String(cat || "").trim(), s = String(sub || "").trim();
+    return catRow(c) ? { cat: c, sub: subRow(c, s) ? s : "" } : classify(name, brand, seller);
+  }
+  // Un abonnement n'a pas de catégorie ; un produit entamé la tire de sa famille.
+  var HAS_CAT = { garantie: 1, entretien: 1, justificatif: 1 };
+  var CAT_OF_FAMILY = { cosmetique: "cosmetique", solaire: "cosmetique", maquillage: "cosmetique", medicament: "medicament" };
+  var catSeen = {};
+  /* La catégorie d'une fiche, calculée à l'affichage quand elle n'est pas
+     enregistrée. Ne modifie jamais la fiche. */
+  function catOf(it){
+    if (it.type === "abonnement") return { cat: "", sub: "" };
+    if (it.type === "peremption" && it.category) return it.category === "menager" ? { cat: "courses", sub: "menager" } : { cat: "beaute", sub: CAT_OF_FAMILY[it.category] || "" };
+    if (it.type !== "peremption" && catRow(it.productCat)) return { cat: it.productCat, sub: subRow(it.productCat, it.productSub) ? it.productSub : "" };
+    var key = [it.name, it.brand, it.seller].join("\n");
+    var got = catSeen[key] || (catSeen[key] = classify(it.name, it.brand, it.seller));
+    if (it.type === "peremption" && got.cat !== "courses" && got.cat !== "beaute") return { cat: "beaute", sub: "" };
+    return got;
+  }
+  function catLabel(c){
+    var p = c && catRow(c.cat), s = p && subRow(c.cat, c.sub);
+    return p ? p[1] + (s ? " · " + s[1] : "") : "";
+  }
+  /* Ce qui s'écrit sur la fiche. Un « Autre » que personne n'a choisi reste
+     vide : la fiche sera classée le jour où la liste connaîtra le produit. */
+  function catFields(it, cat, sub, picked){
+    var on = !!HAS_CAT[it.type] && !!catRow(cat) && (cat !== "autre" || !!picked || classify(it.name, it.brand, it.seller).cat !== "autre");
+    return { productCat: on ? cat : "", productSub: on && subRow(cat, sub) ? sub : "" };
+  }
+  /* </categories> */
+
   /* ==================================================== documents générés */
   function savLetter(it){
     var d = dueDate(it), p = parseDate(it.purchaseDate), L = [];
@@ -3322,11 +3541,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   var state = {
     items: [], view: "home", q: "", type: "tous", editing: null, ready: false,
     canWrite: null, doc: null, pendingReceipt: "", pendingPdf: "", pendingLogo: "", pendingPaper: null, scanMode: "ticket", scanPages: 0, scanConsumed: false,
-    filters: { status: [], brand: [], seller: [], cat: [] }, horizon: 0,
+    filters: { status: [], brand: [], seller: [], cat: [], pcat: [] }, horizon: 0,
     calMonth: null, calDay: null, hasDemo: false
   };
   function resetFilters(){
-    state.filters = {status: [], brand: [], seller: [], cat: []};
+    state.filters = {status: [], brand: [], seller: [], cat: [], pcat: []};
     state.horizon = 0;
   }
   var db = null, assets = null, downloads = null, sample = null, imageOK = false, maxImages = 1, maxLongImages = 1;
@@ -3933,7 +4152,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (!state.q) return true;
     var hay = [it.name, it.brand, it.seller, it.branch, it.invoiceNumber, it.notes, it.serial, (TYPES[it.type] || {}).label, CATS[it.category]]
       .filter(Boolean).join(" ").toLowerCase();
-    return hay.indexOf(state.q) !== -1;
+    if (hay.indexOf(state.q) !== -1) return true;
+    // La catégorie se cherche avec ou sans accents, depuis le début d'un mot : « son » ne ramène pas « Maison ».
+    var q = plain(state.q);
+    return q.trim().length > 2 && plain(catLabel(catOf(it))).indexOf(q.slice(0, -1)) !== -1;
   }
   function matchesFilters(it){
     var f = state.filters;
@@ -3947,6 +4169,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (f.brand.length && f.brand.indexOf(it.brand || "") === -1) return false;
     if (f.seller.length && f.seller.indexOf(it.seller || "") === -1) return false;
     if (f.cat.length && f.cat.indexOf(it.category || "") === -1) return false;
+    if (f.pcat.length && f.pcat.indexOf(catOf(it).cat) === -1) return false;
     return true;
   }
   /* Le papier d'une fiche : facture ou ticket, selon le bouton utilisé. Les
@@ -3955,17 +4178,20 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   function isBill(it){ return paperKind(it) === "facture"; }
   var DATE_ROLES = { commande: "Commandé le", livraison: "Livré le", echeance_paiement: "À payer avant le" };
   var PAPERS = { facture: "Factures", ticket: "Tickets" };
+  // Les fiches de l'onglet ouvert, avant la recherche et les filtres.
+  function inTab(it){
+    if (state.type === "archive") return !!it.archived;
+    if (it.archived && !prefs.showArchived) return false;
+    return PAPERS[state.type] ? paperKind(it) === state.type : state.type === "tous" || it.type === state.type;
+  }
   function inventory(){
     return sorted(state.items.filter(function(it){
-      if (state.type === "archive") return !!it.archived && matchesSearch(it);
-      if (it.archived && !prefs.showArchived) return false;
-      if (PAPERS[state.type] ? paperKind(it) !== state.type : state.type !== "tous" && it.type !== state.type) return false;
-      return matchesSearch(it) && matchesFilters(it);
+      return inTab(it) && matchesSearch(it) && (state.type === "archive" || matchesFilters(it));
     }));
   }
   function filterCount(){
     var f = state.filters;
-    return f.status.length + f.brand.length + f.seller.length + f.cat.length + (state.horizon ? 1 : 0);
+    return f.status.length + f.brand.length + f.seller.length + f.cat.length + f.pcat.length + (state.horizon ? 1 : 0);
   }
   var HORIZONS = [
     { key: 7,   label: "Cette semaine", test: function(n){ return n <= 7; } },
@@ -5866,16 +6092,24 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     g.appendChild(row);
     return g;
   }
+  // Les catégories utilisées dans l'onglet ouvert, dans l'ordre de la liste, avec leur nombre de fiches.
+  function catCounts(){
+    var n = {};
+    state.items.forEach(function(it){ var c = inTab(it) && catOf(it).cat; if (c) n[c] = (n[c] || 0) + 1; });
+    state.filters.pcat.forEach(function(k){ n[k] = n[k] || 0; });
+    return n;
+  }
   el("btnFilters").addEventListener("click", function(){
-    var body = el("filtBody");
+    var body = el("filtBody"), nCat = catCounts();
     body.textContent = "";
     var groups = [
       filterGroup("Statut", "status", ["passe","urgent","proche","ok","inconnu"], function(v){ return STATUS[v]; }),
+      filterGroup("Catégorie", "pcat", PRODUCTS.map(function(p){ return p[0]; }).filter(function(k){ return k in nCat; }), function(k){ return catRow(k)[1] + " · " + nCat[k]; }),
       filterGroup("Marque", "brand", uniq("brand")),
       filterGroup("Vendeur", "seller", uniq("seller")),
       filterGroup("Famille", "cat", uniq("category"), function(v){ return CATS[v] || v; })
     ].filter(Boolean);
-    if (!groups.length) body.appendChild(node("p", "note", "Les filtres apparaissent quand tes fiches portent des marques, des vendeurs ou des familles."));
+    if (!groups.length) body.appendChild(node("p", "note", "Les filtres apparaissent quand tes fiches portent des marques, des vendeurs ou des catégories."));
     groups.forEach(function(g){ body.appendChild(g); });
     var acts = node("div", "acts");
     acts.appendChild(btn("b1", "Voir les résultats", function(){ closeSheet("shFilters"); go("inv"); }));
@@ -6011,6 +6245,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       kvAdd(dl, "Montant", it.price ? euro(Number(it.price), true) : "");
       kvAdd(dl, "Vendeur", it.seller);
     }
+    kvAdd(dl, "Catégorie", catLabel(catOf(it)));
     kvAdd(dl, "Point de vente", it.branch);
     if (isBill(it)){
       kvAdd(dl, "N° de facture", it.invoiceNumber);
@@ -6294,6 +6529,51 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (n.tagName === "SELECT" && !Array.prototype.some.call(n.options, function(o){ return o.value === String(v); })) return;
     n.value = String(v);
   }
+  /* Catégorie et sous-catégorie : les deux mêmes listes dans le formulaire et
+     après un scan. `c` porte { cat, sub, picked } ; picked, c'est un choix fait
+     à la main, que rien n'écrase. */
+  function catPickers(host, c, id, onPick){
+    host.textContent = "";
+    function select(label, name){
+      var lab = node("label", "f"), sel = document.createElement("select");
+      lab.appendChild(node("span", null, label));
+      sel.id = id + name;
+      lab.appendChild(sel);
+      host.appendChild(lab);
+      return sel;
+    }
+    function option(sel, v, t){ var o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
+    var main = select("Catégorie", "productCat"), sub = select("Sous-catégorie", "productSub");
+    PRODUCTS.forEach(function(p){ option(main, p[0], p[1]); });
+    function paint(){
+      var subs = (catRow(c.cat) || PRODUCTS[PRODUCTS.length - 1])[5];
+      main.value = c.cat;
+      sub.textContent = "";
+      option(sub, "", "Non précisée");
+      subs.forEach(function(s){ option(sub, s[0], s[1]); });
+      sub.value = c.sub;
+      sub.parentNode.hidden = !subs.length;
+    }
+    function picked(){ c.picked = true; paint(); if (onPick) onPick(); }
+    main.addEventListener("change", function(){ c.cat = main.value; c.sub = ""; picked(); });
+    sub.addEventListener("change", function(){ c.sub = sub.value; picked(); });
+    paint();
+    return { suggest: function(name, brand, seller){
+      if (c.picked) return;
+      var g = classify(name, brand, seller);
+      if (g.cat === c.cat && g.sub === c.sub) return;
+      c.cat = g.cat; c.sub = g.sub;
+      paint();
+      if (onPick) onPick();
+    } };
+  }
+  // La proposition du formulaire suit le nom, la marque et le vendeur tapés.
+  var formCat = { cat: "autre", sub: "", picked: false }, formCatPick = null;
+  ["f_name", "f_brand", "f_seller"].forEach(function(id){
+    el(id).addEventListener("input", function(){
+      if (formCatPick) formCatPick.suggest(el("f_name").value, el("f_brand").value, el("f_seller").value);
+    });
+  });
   function openForm(id, seed, ticket){
     state.editing = id || null;
     // Avec un ticket, une facture ou un e-mail, la durée de garantie est celle
@@ -6315,12 +6595,16 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (!it){
       if (seed) Object.keys(seed).forEach(function(k){ if (k !== "type") setField(k, seed[k]); });
     }
+    // Une catégorie déjà enregistrée ne bouge plus toute seule ; sinon elle est proposée.
+    var g = it ? catOf(HAS_CAT[it.type] ? it : { name: it.name, brand: it.brand, seller: it.seller }) : seed ? readCat(seed.productCat, seed.productSub, seed.name, seed.brand, seed.seller) : { cat: "autre", sub: "" };
+    formCat = { cat: g.cat, sub: g.sub, picked: it ? !!(HAS_CAT[it.type] && catRow(it.productCat)) : !!(seed && seed.productPicked) };
+    formCatPick = catPickers(el("formCat"), formCat, "f_");
     // Ce que porte le papier et que le formulaire ne montre pas suit la fiche.
     state.pendingPaper = it ? null : seed && seed.doc ? paperOf(seed) : ticket && state.scanMode === "facture" ? { doc: "facture" } : null;
     var isPaper = it ? isBill(it) : !!state.pendingPaper && state.pendingPaper.doc === "facture";
     el("rowInvoice").hidden = !isPaper;
     var says = [];
-    if (!it && seed && !TYPES[seed.type]) says.push((isPaper ? "La facture" : "Le ticket") + " n'entre dans aucune des quatre catégories : choisis le type toi-même.");
+    if (!it && seed && !TYPES[seed.type]) says.push((isPaper ? "La facture" : "Le ticket") + " n'entre dans aucun des quatre types : choisis le type toi-même.");
     if (!it && state.pendingPdf) says.push("Facture PDF jointe, avec sa première page en image : elle servira de preuve d'achat au SAV et à la revente.");
     else if (!it && state.pendingReceipt) says.push((isPaper ? "Photo de la facture jointe" : "Photo du ticket jointe") + " : elle servira de preuve d'achat au SAV et à la revente.");
     el("formNote").hidden = !says.length;
@@ -6365,6 +6649,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       demo: ex ? !!ex.demo : false,
       createdAt: ex && ex.createdAt ? ex.createdAt : new Date().toISOString()
     };
+    Object.assign(body, catFields(body, formCat.cat, formCat.sub, formCat.picked));
     if (ex) Object.keys(ex).forEach(function(k){
       if (k !== "id" && !(k in body)) body[k] = ex[k];
     });
@@ -6506,15 +6791,18 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     "total est le total payé du document, en euros. Pour un ticket dans une autre monnaie, donne le montant débité en euros s'il est imprimé, sinon laisse total et price vides. " +
     "doutes signale chaque champ que tu n'as pas pu lire avec certitude, avec une phrase courte en français pour l'utilisateur : clés possibles name, seller, purchaseDate, total, amount, nextDate, articles, invoiceNumber. " +
     "Un champ illisible reste vide et figure dans doutes : ne devine jamais. Vérifie que la somme des articles moins les remises tombe sur le total ; sinon remplis doutes.articles. " +
+    "categorie dit ce qu'est le produit, sans rien changer au type, à la garantie ni aux dates. Prends une clé de cette liste, et pour sousCategorie une des clés entre parenthèses, ou une chaîne vide : " +
+    PRODUCTS.map(function(p){ return p[0] + (p[5].length ? " (" + p[5].map(function(s){ return s[0] + " = " + s[1]; }).join(", ") + ")" : ""); }).join(" ; ") + ". " +
+    "Chaque article a sa propre categorie et sa propre sousCategorie ; au niveau du document, ce sont celles de l'article principal. Le nom du produit décide, jamais un magasin généraliste. Dans le doute, categorie vaut \"autre\" : ne devine jamais. " +
     "logo vaut true seulement si le haut du document porte le logo ou le nom du magasin dessiné en grand, sinon false. " +
     "La date du jour est " + toISO(today()) + ".";
   var SHAPE =
     "Réponds uniquement par un objet JSON, sans texte autour, avec exactement ces clés :\n" +
     '{"type":"garantie|abonnement|peremption|entretien|justificatif|aucun","name":"","brand":"","seller":"","purchaseDate":"AAAA-MM-JJ",' +
     '"price":"","serial":"","warrantyMonths":"","amount":"","period":"mensuel|annuel|trimestriel|hebdo","nextDate":"AAAA-MM-JJ",' +
-    '"paoMonths":"","expiryDate":"AAAA-MM-JJ","articles":[{"name":"","brand":"","price":""}],"total":"","document":"ticket|facture|ticket_cb|avoir|rachat","branch":"","invoiceNumber":"","totalHT":"","tva":"","autresDates":[{"date":"AAAA-MM-JJ","role":""}],"ressemble":"ticket|facture|","doutes":{},"logo":true,"lisible":true,"commentaire":""}\n' +
+    '"paoMonths":"","expiryDate":"AAAA-MM-JJ","categorie":"","sousCategorie":"","articles":[{"name":"","brand":"","price":"","categorie":"","sousCategorie":""}],"total":"","document":"ticket|facture|ticket_cb|avoir|rachat","branch":"","invoiceNumber":"","totalHT":"","tva":"","autresDates":[{"date":"AAAA-MM-JJ","role":""}],"ressemble":"ticket|facture|","doutes":{},"logo":true,"lisible":true,"commentaire":""}\n' +
     'Exemple : {"type":"garantie","name":"Lave-linge WAN28","brand":"Bosch","seller":"Darty","purchaseDate":"2026-03-14",' +
-    '"price":"549","serial":"","warrantyMonths":"","amount":"","period":"","nextDate":"","paoMonths":"","expiryDate":"","articles":[],"lisible":true,"commentaire":""}\n';
+    '"price":"549","serial":"","warrantyMonths":"","amount":"","period":"","nextDate":"","paoMonths":"","expiryDate":"","categorie":"electromenager","sousCategorie":"gros","articles":[],"lisible":true,"commentaire":""}\n';
   var SCAN_PROMPT = "Tu lis la photo d'un ticket de caisse, d'une facture (une image par page) ou de l'étiquette d'un produit, pour une application française qui suit les dates de garantie, d'abonnement et de péremption.\n" + SHAPE + RULES;
   /* Le bouton utilisé décide du type de papier. Le lecteur gratuit du site lit
      la même première ligne que Claude dans l'artefact. */
@@ -7104,7 +7392,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         if (v) kept[k] = v;
       });
       if (data.lisible !== false){
-        kept.articles = cleanArticles(data.articles);
+        kept.articles = cleanArticles(data.articles, kept.seller);
+        // « objet » : ce que nomme un ticket sans rien à suivre, lu par le lecteur du site.
+        setCat(kept, readCat(data.categorie, data.sousCategorie, kept.name || data.objet, kept.brand, kept.seller));
         kept.total = String(data.total == null ? "" : data.total).replace(",", ".").replace(/[^\d.]/g, "");
         kept.doutes = data.doutes && typeof data.doutes === "object" ? data.doutes : {};
         kept.doc = state.scanMode;
@@ -7124,6 +7414,13 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     showScanStep3(kept, known, errMsg, data && data.commentaire ? String(data.commentaire) : "");
     // Trois notes qui montent : tout est lu. Deux notes posées : regarde les champs entourés.
     if (sheetOpen("shScan")) sound(errMsg ? "non" : Object.keys(kept.doutes || {}).length ? "verifie" : "lu");
+  }
+
+  function setCat(o, c){ o.productCat = c.cat; o.productSub = c.sub; return o; }
+  // Les listes de catégorie d'un document lu ou d'un de ses articles : `o` est mis à jour à chaque choix.
+  function scanCat(host, o, id){
+    var c = { cat: o.productCat, sub: o.productSub, picked: !!o.productPicked };
+    return catPickers(host, c, id, function(){ setCat(o, c); o.productPicked = c.picked; });
   }
 
   // Ce que porte le papier : gardé avec chaque fiche tirée de ce document.
@@ -7171,8 +7468,15 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       });
       return lab;
     }
-    if (known && !multi) box.appendChild(field("name", sub ? "Abonnement" : "Nom de la fiche", "text"));
-    box.appendChild(field("seller", sub ? "Fournisseur" : bill ? "Vendeur" : "Magasin", "text", function(){ forget(["branch"]); }));
+    var pick = null;
+    function follow(){ if (pick) pick.suggest(kept.name, kept.brand, kept.seller); }
+    if (known && !multi) box.appendChild(field("name", sub ? "Abonnement" : "Nom de la fiche", "text", follow));
+    if (!multi && (!known || HAS_CAT[kept.type])){
+      var cats = node("div", "cats");
+      pick = scanCat(cats, kept, "scan_");
+      box.appendChild(cats);
+    }
+    box.appendChild(field("seller", sub ? "Fournisseur" : bill ? "Vendeur" : "Magasin", "text", function(){ forget(["branch"]); follow(); }));
     if (state.pendingLogo && logoSize(state.pendingLogo)){
       var lg = node("div", "tk-logo"), ink = node("span", "ink"), z = logoSize(state.pendingLogo);
       ink.innerHTML = inkSvg(state.pendingLogo, "", z.w, z.h);
@@ -7262,12 +7566,14 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       var box2 = node("fieldset", "picklist");
       box2.appendChild(node("legend", null, plural(arts.length, "article") + " sur ce document — coche ceux à suivre"));
       arts.forEach(function(a, i){
-        var row = node("label", "pickrow");
+        var row = node("label", "pickrow"), cats = node("div", "cats");
         var cb = document.createElement("input");
         cb.type = "checkbox";
         cb.checked = picks[i];
+        cats.hidden = !picks[i];
         cb.addEventListener("change", function(){
           picks[i] = cb.checked;
+          cats.hidden = !cb.checked;
           var n = picks.filter(Boolean).length;
           saveBtn.disabled = n === 0;
           saveBtn.lastChild.textContent = n > 1 ? "Confirmer " + n + " fiches" : "Confirmer";
@@ -7277,6 +7583,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         row.appendChild(tx);
         row.appendChild(node("span", "pk-price num", a.price ? euro(Number(a.price), true) : ""));
         box2.appendChild(row);
+        scanCat(cats, a, "scan_" + i + "_");
+        cats.querySelectorAll("select").forEach(function(s){ s.setAttribute("aria-label", s.previousSibling.textContent + " de " + a.name); });
+        box2.appendChild(cats);
       });
       p.appendChild(box2);
     }
@@ -7290,7 +7599,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         if (multi && (k === "name" || k === "brand" || k === "price")) return;
         if (!kept[k]) return;
         var val;
-        if (k === "type") val = known ? TYPES[kept.type].label : "aucune catégorie à suivre";
+        if (k === "type") val = known ? TYPES[kept.type].label : "aucun type à suivre";
         else if (k === "purchaseDate" || k === "nextDate" || k === "expiryDate"){
           var d = parseDate(kept[k]);
           val = d ? fmtFull(d) : kept[k];
@@ -7319,7 +7628,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       acts.appendChild(btn("b2", "Tous les champs", function(){
         state.scanConsumed = true;
         closeSheet("shScan");
-        openForm(null, kept);
+        // La catégorie choisie sur la ligne de l'article principal suit dans le formulaire.
+        var own = multi && arts.filter(function(a){ return a.name === kept.name; })[0];
+        openForm(null, own ? articleOf(kept, own, kept.brand) : kept);
       }));
     } else {
       acts.appendChild(btn("b1", bill ? "Garder la facture" : "Garder le ticket", function(){
@@ -7336,30 +7647,33 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     p.appendChild(acts);
   }
 
-  function cleanArticles(list){
+  function cleanArticles(list, seller){
     if (!Array.isArray(list)) return [];
     return list.map(function(a){
       if (!a || typeof a !== "object") return null;
       var name = String(a.name || "").trim();
       if (!name) return null;
       var price = String(a.price || "").replace(",", ".").replace(/[^\d.]/g, "");
-      return { name: name.slice(0, 80), brand: String(a.brand || "").trim().slice(0, 40), price: price };
+      var brand = String(a.brand || "").trim().slice(0, 40);
+      return setCat({ name: name.slice(0, 80), brand: brand, price: price }, readCat(a.categorie, a.sousCategorie, name, brand, seller));
     }).filter(Boolean).slice(0, 8);
   }
 
-  /* Une fiche par article coché. Le ticket et la facture sont partagés : le
-     même justificatif vaut pour chacun. */
+  /* Une fiche par article coché, chacune avec sa catégorie. Le ticket et la
+     facture sont partagés : le même justificatif vaut pour chacun. */
+  function articleOf(kept, a, brand){
+    return Object.assign({}, kept, { name: a.name, brand: a.brand || brand || "", price: a.price, productCat: a.productCat, productSub: a.productSub, productPicked: a.productPicked });
+  }
   function quickSaveMany(kept, chosen){
     if (!chosen.length) return;
     if (chosen.length === 1){
-      var one = Object.assign({}, kept, { name: chosen[0].name, brand: chosen[0].brand || kept.brand || "", price: chosen[0].price });
-      quickSave(one);
+      quickSave(articleOf(kept, chosen[0], kept.brand));
       return;
     }
     if (!canStore()){ toast("Stockage indisponible"); return; }
     var n = 0;
     Promise.all(chosen.map(function(a){
-      var body = scanBody(Object.assign({}, kept, { name: a.name, brand: a.brand || "", price: a.price }));
+      var body = scanBody(articleOf(kept, a));
       return itemsCol().doc().set(body).then(function(){ n += 1; });
     })).then(function(){
       state.pendingReceipt = state.pendingLogo = "";
@@ -7397,7 +7711,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     };
     if (body.type === "peremption" && !body.openedDate && body.paoMonths) body.openedDate = toISO(today());
     if (body.type === "entretien" && !body.lastDoneDate) body.lastDoneDate = toISO(today());
-    return Object.assign(body, paperOf(kept));
+    return Object.assign(body, catFields(body, kept.productCat, kept.productSub, kept.productPicked), paperOf(kept));
   }
 
   // Garder un ticket pour lui-même : aucune échéance, juste la preuve d'achat.
@@ -7416,7 +7730,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       receipt: state.pendingReceipt || "", receiptPdf: state.pendingPdf || "", logo: state.pendingLogo || "",
       archived: false, demo: false, createdAt: new Date().toISOString()
     };
-    Object.assign(body, paperOf(k));
+    Object.assign(body, catFields(body, k.productCat, k.productSub, k.productPicked), paperOf(k));
     itemsCol().doc().set(body).then(function(){
       state.pendingReceipt = state.pendingLogo = "";
       state.pendingPdf = "";
@@ -7449,6 +7763,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         el("mailStatus").textContent = "Rien d'exploitable dans ce texte.";
         return;
       }
+      setCat(kept, readCat(data.categorie, data.sousCategorie, kept.name, kept.brand, kept.seller));
       var offer = subscriptionOffer(kept, function(){ closeSheet("shMail"); el("mailText").value = ""; });
       if (offer){
         var host = el("mailStatus");
@@ -7848,16 +8163,17 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
   /* ================================================================ export */
   el("btnExport").addEventListener("click", function(){
-    var rows = [["type","nom","marque","echeance","jours_restants","statut","montant","periodicite","prix","vendeur","n_serie","date_achat","date_ouverture","pao_mois","date_limite","dernier_entretien","intervalle_mois","rappels","notes","archivee","document","point_de_vente","n_facture","total_ht","tva","total_ttc"]];
+    var rows = [["type","nom","marque","echeance","jours_restants","statut","montant","periodicite","prix","vendeur","n_serie","date_achat","date_ouverture","pao_mois","date_limite","dernier_entretien","intervalle_mois","rappels","notes","archivee","document","point_de_vente","n_facture","total_ht","tva","total_ttc","categorie","sous_categorie"]];
     sorted(state.items).forEach(function(it){
-      var d = dueDate(it);
+      var d = dueDate(it), c = catOf(it), cs = subRow(c.cat, c.sub);
       rows.push([
         (TYPES[it.type] || {}).label || it.type, it.name, it.brand,
         d ? toISO(d) : "", d ? String(daysUntil(d)) : "", STATUS[severity(it)] || "",
         it.amount, it.period, it.price, it.seller, it.serial,
         it.purchaseDate, it.openedDate, it.paoMonths, it.expiryDate,
         it.lastDoneDate, it.intervalMonths, it.reminders, it.notes, it.archived ? "oui" : "non",
-        paperKind(it), it.branch, it.invoiceNumber, it.totalHT, it.tva, it.totalTTC
+        paperKind(it), it.branch, it.invoiceNumber, it.totalHT, it.tva, it.totalTTC,
+        (catRow(c.cat) || [])[1], cs ? cs[1] : ""
       ]);
     });
     var csv = "﻿" + rows.map(function(r){
@@ -8560,7 +8876,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   var GUIDE = [
     { t: "Lapse en deux mots", intro: "Lapse retient les dates qui coûtent de l'argent quand on les oublie, et te prévient pendant qu'il est encore temps d'agir. Tu enregistres ce qui est écrit sur le ticket ; l'app calcule la date qui compte.",
       items: [
-        { h: "Les cinq familles de fiches", list: [
+        { h: "Les cinq types de fiches", list: [
           "Garantie : la fin de la garantie, calculée depuis la date d'achat et la durée écrite sur le ticket. Si aucune durée n'est écrite, elle reste « À préciser »",
           "Abonnement : la prochaine échéance ou la fin d'un essai gratuit",
           "Péremption : la date limite d'un produit entamé, d'après sa durée après ouverture ou la date imprimée",
@@ -8570,15 +8886,17 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       ] },
     { t: "Ajouter une fiche", intro: "« Scanner », sur l'accueil, ouvre l'appareil photo. « Ajouter », ou le bouton + de la barre du bas, propose toutes les façons : ticket, long ticket, e-mail, facture ou saisie à la main.",
       items: [
-        { h: "Scanner un ticket", p: "Prends le ticket en photo, bien à plat et bien éclairé. Lapse le lit plusieurs fois et compare : le magasin, la date et le total s'affichent à côté de la photo, et ce qui n'est pas sûr est entouré, avec la raison. Corrige si besoin, puis touche « Confirmer ». « Tous les champs » ouvre le formulaire complet.",
+        { h: "Scanner un ticket", p: "Prends le ticket en photo, bien à plat et bien éclairé. Lapse le lit plusieurs fois et compare : le magasin, la date et le total s'affichent à côté de la photo, et ce qui n'est pas sûr est entouré, avec la raison. La catégorie du produit est proposée. Corrige si besoin, puis touche « Confirmer ». « Tous les champs » ouvre le formulaire complet.",
           ex: "Ticket Darty « Lave-linge Bosch WAN28 549,00 », « Garantie 2 ans » : Lapse propose une garantie de 24 mois, prix 549 €, vendeur Darty. Sans « Garantie 2 ans » sur le ticket, la durée reste à préciser." },
         { h: "Importer une facture", p: "Prends toute la facture en photo, page après page, ou choisis un fichier. Lapse lit le vendeur, le numéro, la date, le HT, la TVA et le total TTC, puis range la fiche dans « Factures », dans l'inventaire. Si le papier ressemble plutôt à un ticket, il te pose la question. D'un PDF, les quatre premières pages sont lues : une facture reçue par e-mail porte du texte, lu directement, sans erreur de lecture. Le PDF reste joint à la fiche, comme preuve d'achat.",
           ex: "Facture Fnac d'une PS5 : l'article retenu est la console, pas la ligne d'éco-participation." },
-        { h: "Plusieurs articles sur une facture", p: "Quand une facture porte plusieurs produits qui comptent, Lapse les liste avec leur prix : coche ceux à suivre, une fiche est créée pour chacun, avec la même facture jointe.",
+        { h: "Plusieurs articles sur une facture", p: "Quand une facture porte plusieurs produits qui comptent, Lapse les liste avec leur prix : coche ceux à suivre, une fiche est créée pour chacun, avec sa catégorie et la même facture jointe.",
           ex: "Facture Boulanger : TV TCL 499 €, barre de son Samsung 179 €, câble HDMI 19,99 €. Tu coches la TV et la barre de son : « Confirmer 2 fiches »." },
         { h: "Coller un e-mail", p: "Copie le texte d'un e-mail de commande ou d'abonnement et colle-le. Le montant retenu est toujours le TTC, ce que tu paies vraiment. Si l'abonnement est déjà suivi, Lapse propose de mettre à jour sa fiche plutôt que d'en créer une deuxième.",
           ex: "E-mail Apple « iCloud+ 2,99 € TTC, prochain renouvellement le 3 décembre » : une fiche Abonnement de 2,99 € par mois, prochaine échéance le 3 décembre." },
-        { h: "Saisie manuelle", p: "Choisis la famille, puis remplis le formulaire. Seul le nom est obligatoire ; les champs changent selon la famille." }
+        { h: "Saisie manuelle", p: "Choisis le type de fiche, puis remplis le formulaire. Seul le nom est obligatoire ; les champs changent selon le type." },
+        { h: "La catégorie du produit", p: "Électroménager, Informatique, Jardin… Lapse la propose d'après le nom, puis la marque ou le magasin quand ils ne vendent qu'un genre de produit. S'il n'est pas sûr, il met « Autre ». Change-la dans la liste, avec une sous-catégorie si tu veux : ton choix ne bouge plus. Elle range tes fiches, sans rien changer aux garanties, aux dates ni aux rappels.",
+          ex: "« Tondeuse à gazon » : Jardin et extérieur, Machines. « Tondeuse à barbe » : Beauté et santé, Appareils de soin." }
       ] },
     { t: "L'accueil", intro: "L'accueil te dit ce qu'il y a à faire, dans l'ordre.",
       items: [
@@ -8588,7 +8906,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           ex: "« Netflix, prélèvement de 13,49 € le 17/11 » : un appui sur l'anneau note le paiement et reporte l'échéance au 17/12." },
         { h: "« Ensuite »", p: "Les cinq tâches suivantes, avec le même anneau à cocher et un bouton rapide." },
         { h: "Les rappels discrets", p: "Au-dessus du bandeau peuvent apparaître : un produit peut-être rappelé par le fabricant, une sauvegarde qui date, une question secrète à choisir." },
-        { h: "Vue d'ensemble", p: "Un bloc par famille, avec son schéma. Touche-le pour ouvrir son détail, ou touche une ligne pour ouvrir sa fiche :", list: [
+        { h: "Vue d'ensemble", p: "Un bloc par type de fiche, avec son schéma. Touche-le pour ouvrir son détail, ou touche une ligne pour ouvrir sa fiche :", list: [
           "Garanties : un anneau, un segment par produit, à la mesure de son prix. Touche un segment ou son nom pour voir le produit, son prix et le temps qui reste",
           "Abonnements : ce que tu paies par mois, et la part de chacun",
           "Péremption : le temps qui reste pour chaque produit entamé",
@@ -8600,7 +8918,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     { t: "L'inventaire", intro: "Toutes tes fiches, rangées par statut : À traiter, Bientôt, À jour, À compléter, Conservés (et Archivées si tu les affiches).",
       items: [
         { h: "Lire une ligne", p: "À droite, le chiffre clé dans la couleur du statut : « J-24 » quand l'échéance est proche, une durée de loin (« 18 mois »), le prix pour un ticket conservé. Rouge : à traiter ou dépassé. Orange : bientôt. Vert : à jour." },
-        { h: "Familles, filtres et recherche", p: "Les pastilles en haut gardent une seule famille. « Filtres » trie par statut, marque, vendeur ou famille de produit. La recherche en haut de l'écran trouve une fiche par son nom, sa marque ou son vendeur.",
+        { h: "Types, filtres et recherche", p: "Les pastilles en haut gardent un seul type. « Filtres » trie par statut, catégorie, marque, vendeur ou famille de produit entamé ; à côté de chaque catégorie, le nombre de fiches. La recherche en haut de l'écran trouve une fiche par son nom, sa marque, son vendeur ou sa catégorie.",
           ex: "Filtres → Marque : Apple. Tu ne vois plus que tes fiches Apple." },
         { h: "Glisser vers la gauche", p: "Sans ouvrir la fiche : « Modifier », « Renouvelé » (abonnement ou entretien) et « Archiver ». Un archivage s'annule depuis le message qui s'affiche." },
         { h: "Photo du ticket", p: "Touche la vignette ronde d'une ligne pour voir le ticket en grand." }
@@ -8614,7 +8932,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     { t: "La fiche", intro: "Touche une fiche pour tout voir et tout faire.",
       items: [
         { h: "Le verdict", p: "En tête, le statut, le compte à rebours et ce qu'il faut savoir maintenant." },
-        { h: "Les rappels", p: "Une garantie te prévient 30, 14, 7 et 1 jour avant la fin, puis le jour même : touche un jour pour le couper. Pour les autres fiches, choisis J-30, J-7 ou J-1. Sans choix, c'est le délai par défaut de la famille.",
+        { h: "Les rappels", p: "Une garantie te prévient 30, 14, 7 et 1 jour avant la fin, puis le jour même : touche un jour pour le couper. Pour les autres fiches, choisis J-30, J-7 ou J-1. Sans choix, c'est le délai par défaut du type.",
           ex: "Garantie d'un ordinateur : coupe J-14 et J-1 pour être prévenu seulement un mois et une semaine avant, puis le jour même." },
         { h: "Ajouter à mon agenda", p: "Crée un événement à la date de l'échéance, avec ses alarmes, pour Calendrier d'Apple, Google Agenda ou Outlook." },
         { h: "Garantie : lettre SAV et annonce de revente", p: "« Lettre SAV » prépare une lettre de mise en œuvre de la garantie légale de conformité, à compléter avec ta panne. « Revendre » rédige une annonce qui met en avant la garantie restante." },
@@ -8640,7 +8958,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           "Clair ou sombre : Lapse suit le réglage de ton téléphone, tout seul",
           "Réduire les animations : tout devient immédiat",
           "Sons : un toucher feutré à chaque appui, un souffle quand la photo part à la lecture, trois notes quand le ticket est lu, deux notes s'il reste un point à vérifier. L'iPhone en mode silencieux les coupe"] },
-        { h: "Rappels par défaut", p: "Le nombre de jours avant l'échéance où une fiche passe en priorité, pour chaque famille.",
+        { h: "Rappels par défaut", p: "Le nombre de jours avant l'échéance où une fiche passe en priorité, pour chaque type.",
           ex: "Abonnements à 7 jours : un prélèvement remonte dans l'accueil une semaine avant." },
         { h: "Notifications", local: true, p: "Les notifications sont activées d'office : à ta première action dans l'app, le téléphone te demande une seule fois l'autorisation. Ensuite, il te prévient aux jours de rappel. Tu peux les couper dans Réglages → Notifications sur cet appareil. Les rappels arrivent le matin, même quand l'app est fermée. Sur iPhone, il faut iOS 16.4 ou plus récent et Lapse sur l'écran d'accueil. Le réglage vaut pour chaque appareil." },
         { h: "Inventaire", p: "La durée de garantie posée d'avance quand tu écris une fiche à la main (aucune, 12, 24 ou 36 mois), et l'affichage des fiches archivées." },
