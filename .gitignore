@@ -1,0 +1,12 @@
+.DS_Store
+*.zip
+__pycache__/
+*.pyc
+node_modules/
+.env
+.env.*
+.dev.vars
+*.pem
+*.p8
+*service-account*.json
+*serviceAccount*.json

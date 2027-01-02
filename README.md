@@ -152,6 +152,17 @@ fiches ; sans réponse, la demande expire après trente jours.
 - **Notification.** `PUT /partage` dans `serveur/worker.js` : texte fixe, vingt par
   jour et par expéditeur.
 
+### Secrets et limites
+
+- **Aucune clé privée dans l'app ni dans le dépôt.** La clé web de Firebase et la clé
+  publique des notifications sont publiques par nature. La clé privée des notifications,
+  `CLE_RAPPELS`, est un secret de Cloudflare (`wrangler secret put CLE_RAPPELS`).
+- **Partages** : vingt par jour et par compte, tenus par `firestore.rules` (`quotas/{uid}`).
+- **Programme d'envoi** : trente demandes par minute et cinq cents par jour et par compte.
+- **Connexion** : Firebase Authentication ralentit lui-même les essais répétés.
+- **Pas limité** : le nombre de lectures et d'écritures dans son propre dossier.
+  Firestore ne sait pas le compter.
+
 Pour publier une mise à jour, dans cet ordre : `serveur/base.sql`,
 `serveur/worker.js`, `firestore.rules`, puis le site.
 

@@ -1,0 +1,27 @@
+{
+  "name": "lapse-rappels",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": {
+    "crons": [
+      "* 7-8 * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "PROJET": "lapse-8daad",
+    "SITE": "https://tom-makerr.github.io/Lapse/",
+    "CLE_PUBLIQUE": "BI1ZjZLo0pfL6HHamc5GMXMjgrxrflxGCpfjCUNxa5Of9TgH2ZeaCN9oGoxfMleFZVKSyiq8YOmgkksbEOucV1w"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lapse-rappels",
+      "database_id": "5d84e437-78f4-4c63-bdef-bfcc735c9bda"
+    }
+  ]
+}
