@@ -918,7 +918,7 @@
 
   // Le libellé, débarrassé des codes-barres, de la quantité et du fabricant
   // répété derrière une barre oblique.
-  function cleanLabel(raw, ceiling) {
+  function cleanLabel(raw, ceiling, whole) {
     var label = raw
       // Un montant ôté, mais pas le bout de référence qui lui était collé.
       .replace(AMOUNT, function (all, g1, g2, at, str) {
@@ -939,10 +939,10 @@
       .replace(/\b\d{1,3}\s*\|\s*(?=[A-Za-zÀ-ÿ])/g, " ")
       .replace(/^\s*\d{1,3}\s*[xX*]\s*/, "")
       .replace(/\(\d\)/g, " ")
-      .replace(/[^\wÀ-ÿ'’&.\/ -]/g, " ")
+      .replace(/[^\wÀ-ÿ'’&.\/+ -]/g, " ")
       .replace(/\s{2,}/g, " ")
       .replace(/^(?:\d{1,3}\s+)?[-–.\s]+/, "")
-      .replace(/^\d{1,3}\s+(?=[A-Za-zÀ-ÿ])/, "")
+      .replace(/^\d{1,3}\s+(?=[A-Za-zÀ-ÿ])/, function (n) { return whole ? n : ""; })
       .replace(/\s+[A-E]$/, "")
       .replace(/[\s-]+$/, "")
       .trim();
@@ -1047,25 +1047,39 @@
    * Sur un même ticket, on garde la plus longue : c'est jusque-là qu'on est
    * couvert (une extension s'ajoute à la garantie légale). « Vices cachés »
    * et « retour sous 30 jours » ne sont pas des durées de garantie. */
-  var NUMBERS = { UN: 1, UNE: 1, DEUX: 2, TROIS: 3, QUATRE: 4, CINQ: 5, SIX: 6, SEPT: 7, DIX: 10, DOUZE: 12, QUINZE: 15, VINGT: 20, TRENTE: 30 };
-  var G = "(?:^|[^A-Z])(?:GARANTIES|GARANTIE|GARANTI|GARANT1E|GARANTLE|GTIE|GAR\\.|GAR(?= ))(?![A-Z])";
-  var N = "(\\d{1,3}|UN|UNE|DEUX|TROIS|QUATRE|CINQ|SIX|SEPT|DIX|DOUZE|QUINZE|VINGT|TRENTE)";
-  var U = "(ANS?|ANNEES?|MOIS|A|M)(?![A-Z])";
-  var W_AFTER = new RegExp(G + "([^\\n\\d]{0,40}?)(\\+\\s*)?" + N + "\\s*" + U, "g");
-  var W_BEFORE = new RegExp("(\\+\\s*)?" + N + "\\s*" + U + "\\s*(SUPPLEMENTAIRES?\\s*)?(?:DE\\s+)?" + G, "g");
+  var NUMBERS = { UN: 1, UNE: 1, DEUX: 2, TROIS: 3, QUATRE: 4, CINQ: 5, SIX: 6, SEPT: 7, HUIT: 8, NEUF: 9, DIX: 10, DOUZE: 12, QUINZE: 15, VINGT: 20, TRENTE: 30,
+    "DIX HUIT": 18, "VINGT QUATRE": 24, "TRENTE SIX": 36, "QUARANTE HUIT": 48, SOIXANTE: 60 };
+  var W = "(?:GARANTIES|GARANTIE|GARANTI|GARANT1E|GARANTLE|GTIE|GAR\\.|GAR(?= ))(?![A-Z])", G = "(?:^|[^A-Z])" + W;
+  var N = "(\\d{1,3}|DIX[- ]HUIT|VINGT[- ]QUATRE|TRENTE[- ]SIX|QUARANTE[- ]HUIT|SOIXANTE|UNE|UN|DEUX|TROIS|QUATRE|CINQ|SIX|SEPT|HUIT|NEUF|DIX|DOUZE|QUINZE|VINGT|TRENTE)";
+  var U = "(?:\\s*\\([A-Z0-9 -]{1,16}\\))?\\s*(ANS?|ANNEES?|MOIS|A|M)(?![A-Z])";
+  var W_AFTER = new RegExp(G + "((?:[^\\n\\d]{0,39}?[^\\n\\dA-Z])??)(\\+\\s*)?" + N + U, "g");
+  var W_BEFORE = new RegExp("(^|[^A-Z0-9])(\\+\\s*)?" + N + U + "\\s*(SUPPLEMENTAIRES?\\s*)?(?:DE\\s+)?(?:LA\\s+)?" + W, "g");
+  // La même phrase, coupée par le bord du ticket : l'unité doit être écrite en entier.
+  var W_WRAP = new RegExp(G + "([^\\d.;!?€%]{0,110}?[^\\dA-Z.;!?€%])(\\+\\s*)?" + N + "(?:\\s*\\([A-Z0-9 -]{1,16}\\))?\\s*(ANS?|ANNEES?|MOIS)(?![A-Z])", "g");
   var W_LIFE = new RegExp(G + "\\s*(?:A\\s*VIE|LIFETIME)");
 
   function toMonths(n, unit) {
-    var v = /^\d+$/.test(n) ? +n : (NUMBERS[n] || 0);
+    var v = /^\d+$/.test(n) ? +n : (NUMBERS[n.replace(/\W+/g, " ")] || 0);
     if (!v) return 0;
     var months = /^A|^ANN/.test(unit) ? v * 12 : v;
     return months >= 1 && months <= 360 ? months : 0;
   }
   function warrantyInfo(text) {
     var up = strip(text), best = 0, kinds = [], m;
+    // La phrase qui porte la durée, sans déborder sur la ligne d'à côté : un
+    // « retour sous 30 jours » écrit dessous ne dit rien de la garantie.
+    function around(at, len) {
+      var a = up.slice(Math.max(0, at - 30), at + 1), b = up.slice(at + len, at + len + 30);
+      return a.slice(Math.max(a.lastIndexOf("\n"), a.lastIndexOf(". ")) + 1) + up.slice(at + 1, at + len) + b.split(/\n|\. /)[0];
+    }
+    // « … des vices cachés, » peut finir la ligne du dessus.
+    function hidden(at, len) {
+      var a = up.slice(Math.max(0, at - 60), at + len);
+      return /\bVICES?\b|\bCACHES?\b/.test(a.slice(a.slice(0, -len).search(/[.;:!?][^.;:!?]*$/) + 1));
+    }
     function take(months, ctx, plus) {
       if (!months) return;
-      if (/VICE|CACHE|RETOUR|ECHANGE SOUS|SATISFAIT|REMBOURSE|PRESOMPTION/.test(ctx)) return;
+      if (/VICE|CACHE|RETOUR|ECHANGE|ECHANGER|SATISFAIT|REMBOURS|PRESOMPTION|RETRACT|REPARATION/.test(ctx)) return;
       if (plus || /SUPPLEMENTAIRE/.test(ctx)) months += 24;
       if (/EXTENSION|CONTRAT|\+|SERENITE|PREMIUM|PROTECT|DARTY MAX|ASSURANCE/.test(ctx) && kinds.indexOf("extension") === -1) kinds.push("extension");
       else if (/CONSTRUCTEUR|FABRICANT|MARQUE/.test(ctx) && kinds.indexOf("constructeur") === -1) kinds.push("constructeur");
@@ -1073,12 +1087,15 @@
       if (months > best) best = months;
     }
     W_AFTER.lastIndex = 0;
-    while ((m = W_AFTER.exec(up))) {
-      take(toMonths(m[3], m[4]), up.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30), !!m[2] || /SUPPLEMENTAIRE/.test(m[1]));
-    }
+    while ((m = W_AFTER.exec(up))) if (!hidden(m.index, m[0].length))
+      take(toMonths(m[3], m[4]), around(m.index, m[0].length), !!m[2] || /SUPPLEMENTAIRE/.test(m[1]));
     W_BEFORE.lastIndex = 0;
-    while ((m = W_BEFORE.exec(up))) {
-      take(toMonths(m[2], m[3]), up.slice(Math.max(0, m.index - 30), m.index + m[0].length + 20), !!m[1] || !!m[4]);
+    while ((m = W_BEFORE.exec(up))) if (!hidden(m.index, m[0].length))
+      take(toMonths(m[3], m[4]), around(m.index, m[0].length), !!m[2] || !!m[5]);
+    W_WRAP.lastIndex = 0;
+    while ((m = W_WRAP.exec(up))) {
+      if (m[0].trim().indexOf("\n") === -1 || m[0].split("\n").length > 5 || hidden(m.index, m[0].length) || /ABONNE|PAIEMENT|CREDIT|MENSUAL|VALABLE|AVOIR|ENGAGE|(?:SANS|HORS) GARANT/.test(up.slice(Math.max(0, m.index - 5), m.index + m[0].length))) continue;
+      take(toMonths(m[3], m[4]), around(m.index, m[0].length), !!m[2]);
     }
     if (W_LIFE.test(up)) { best = Math.max(best, 120); kinds.push("à vie"); }
     return { months: best ? String(best) : "", kinds: kinds };
@@ -1320,29 +1337,102 @@
   /* Les articles : du haut du ticket jusqu'au premier total. Une ligne qui se
    * termine par un prix ferme un article ; le texte sans prix juste au-dessus
    * est son nom. Remises et éco-participation se rattachent à l'article. */
-  var STOPLINE = /^\W*(?:OTAL|S\/TOTAL|SOUS.?TOTAL|SUBTOTAL|NET TOTAL|NET A PAYER|T[O0]TA[LI]\b|TL\b|TOTAL|MONTANT|CARTE B|TVA|TOTAL HT|SOUS )/;
-  var SKIP = /\bTEL\b|\bTRANS\b|SIRET|\bNAF\b|\bCAISSE\b|\bVENDEUR\b|MAGASIN|CARTE|\bAVENUE\b|\bRUE\b|\bPLACE\b|\bPASSAGE\b|OUVERT|DIMANCHE|\bCHK\b|BONJOUR|BIENVENUE|WWW|HTTP|@|DESCRIPTION|DESIGNATION|QUANTITE|REFERENCE|\bPRIX\b|IMMEDIATE|RETOUR ARTICLE|\b\d{5} [A-Z]{3}|\bVENTE$|DOCUMENT ORIGINAL|\bREF\/|€\/|POIDS TOTAL|TICKET|\bEUR$|CURRENCY|\bAMOUNT|MARK-?UP|\bRATE\b|VARIABLE VAT|\bCHF$/;
+  var STOPLINE = /^\W*(?:OTAL|S\/TOTAL|SOUS.?TOTAL|SUBTOTAL|NET TOTAL|NET A PAYER|T[O0]TA[LI]\b|TL\b|TOTAL|MONTANT|CARTE B|TVA|TOTAL HT|SOUS |RESTE (?:A|DU))/;
+  // Seules les vraies lignes de caisse et de paiement sont ignorées : « TRANS »,
+  // « CARTE » ou « CAISSE » sont aussi des mots d'articles.
+  var SKIP = /\bTEL\b|^\W*(?:N\W{0,2})?TRANS(?:ACTION)?\b\W*(?:N[O0]?\b|ID\b|\d|$)|\bTRANSACTION\b|SIRET|\bNAF\b|\bCAISSE\b(?! (?:A |OUTIL|DE RANG|PLAST|BOIS|EN ))|\bVENDEUR\b|MAGASIN|CARTE(?! (?:MEMOIRE|GRAPH|MERE|SD|MICRO|SON|RESEAU|SIM|WIFI|ROUTIERE))|\bAVENUE\b|\bRUE\b|\bPLACE\b|\bPASSAGE\b|OUVERT|DIMANCHE|\bCHK\b|BONJOUR|BIENVENUE|WWW|HTTP|@|DESCRIPTION|DESIGNATION|QUANTITE|REFERENCE|\bPRIX\b|IMMEDIATE|RETOUR ARTICLE|\b\d{5} [A-Z]{3}|\bVENTE$|DOCUMENT ORIGINAL|\bREF\/|€\/|POIDS TOTAL|TICKET|\bEUR$|CURRENCY|\bAMOUNT|MARK-?UP|\bRATE\b|VARIABLE VAT|\bCHF$/;
+  // Les titres de rayon, seuls sur leur ligne : jamais un nom d'article.
+  var RAYON = "OUTILLAGE|ELECTRICITE|ELECTRICITE GENERALE|PLOMBERIE|QUINCAILLERIE|PEINTURE|DROGUERIE|JARDIN|JARDINAGE|DECORATION|DECO|LUMINAIRES?|MENUISERIE|SANITAIRE|CUISINES?|SALLES? DE BAINS?|CARRELAGE|SOLS?|PARQUET|REVETEMENTS?|BOIS|CHAUFFAGE|CLIMATISATION|RANGEMENT|MATERIAUX|BRICOLAGE|MAISON|MOBILIER|MEUBLES?|LITERIE|LINGE|LINGE DE MAISON|ARTS DE LA TABLE|TABLE|BAZAR|DIVERS|EPICERIE|EPICERIE SALEE|EPICERIE SUCREE|FRUITS|LEGUMES|FRUITS ET LEGUMES|BOUCHERIE|CHARCUTERIE|POISSONNERIE|CREMERIE|FROMAGERIE|BOULANGERIE|PATISSERIE|TRAITEUR|SURGELES?|PRODUITS FRAIS|FRAIS|BOISSONS?|LIQUIDES|VINS?|ALCOOLS?|HYGIENE|BEAUTE|PARFUMERIE|PARAPHARMACIE|ENTRETIEN|BEBE|ANIMALERIE|ANIMAUX|TEXTILE|VETEMENTS?|FEMME|HOMME|ENFANT|CHAUSSURES?|ACCESSOIRES|BIJOUTERIE|LIBRAIRIE|LIVRES?|PAPETERIE|PRESSE|JEUX|JOUETS?|MULTIMEDIA|INFORMATIQUE|TELEPHONIE|PHOTO|IMAGE|SON|TV|HIFI|ELECTROMENAGER|PETIT ELECTROMENAGER|GROS ELECTROMENAGER|PEM|GEM|AUTO|AUTOMOBILE|MOTO|CYCLES?|SPORTS?|LOISIRS|CAMPING|PLEIN AIR|CULTURE|MERCERIE|FLEURS|PLANTES|VEGETAUX|PISCINE|SERVICES?|NON ALIMENTAIRE|ALIMENTAIRE|RAYON";
+  var RAYONS = new RegExp("^(?:" + RAYON + ")$"), LONG = RAYON.replace(/[?]/g, "").split("|").filter(function (r) { return r.length >= 8 && /^[A-Z]+$/.test(r); });
+  function isRayon(l) {
+    var u = strip(l).replace(/^[^A-Z]+|[^A-Z]+$/g, "").replace(/^RAYON\W+/, "");
+    if (!u || /\d{2}/.test(l)) return false;
+    // Une lettre mal lue ou un blanc de trop : « QUT ILLAGE » reste un titre.
+    function one(p) { var k = p.replace(/\W/g, ""); return RAYONS.test(p) || k.length >= 8 && LONG.some(function (r) { return sameLine(r, k); }); }
+    return one(u) || u.split(/ ET | ?[-\/&,] ?/).every(one);
+  }
+  // Ce qu'un autre a payé, ou qui a déjà été versé : ni un article, ni une remise.
+  var SETTLED = /PRISE EN CHARGE|MUTUELLE|\bACOMPTE|\bARRHES|DEJA (?:REGLE|PAYE|VERSE)|PART (?:SECU|AMO|AMC)/;
+  var ECO = /[ÉE]CO.{0,3}PART|\bD3E\b|\bDEEE\b|^\W*PART\b|ECO.?TAXE|COPIE PRIVEE|SORECOP|\bP[MNH]?[CN]B\b/;
+  // « Dt » et « dont » : c'est déjà dans le prix.
+  var WITHIN = /DONT|(?:^|[^A-Z])DT\b|^\W*PART\b|\bINCLUS?E?\b|COMPRISE?\b/;
+  var OFFER = /RE[MNS]I[SE]E|\bPROMO|REDUCTION|RABAIS|FID.{0,4}LITE|DISCOUNT|BON D.ACHAT|\bCOUPON/;
+  var FEES = /FRAIS DE PORT|FRAIS DE LIVRAISON|^\W*LIVRAISON|FRAIS DE DOSSIER|FRAIS D.ENVOI|^\W*EMBALLAGE|^\W*CONSIGNE|^\W*ARRONDI/;
+  // Le code de TVA ou de caisse imprimé devant le nom (« R Stabilisateur »), pas « T Shirt ».
+  function bare(n) { return n.replace(/^[A-Za-z]\s+(?=[A-Za-zÀ-ÿ]{3})(?!(?:T\s?SHIRT|E\s?READER|E\s?BOOK|V\s?NECK|X\s?BOX|D\s?LINK)\b)/i, ""); }
+
+  /* Un grand ticket porte souvent ses conditions dans une seconde colonne, à
+   * droite des articles : elle est retirée, sinon ses mots se mêlent aux noms. */
+  function leftColumn(text) {
+    var rows = String(text || "").split(/\r?\n/), cut = /^(.*\d\s?[.,]\s?\d{2}\s?-?)\s{4,}(\S.*)$/;
+    function side(l) { var m = cut.exec(l); return m && !nums(m[2]).length && /[A-Za-zÀ-ÿ]{3}/.test(m[2]) ? m[1] : ""; }
+    if (rows.filter(side).length < 3) return "";
+    return rows.map(function (l) { var m = /^(\s*\S(?:.*?[A-Za-zÀ-ÿ]){6}.*?)\s{8,}\S/.exec(l); return side(l) || (m && !nums(l).length ? m[1] : l); }).join("\n");
+  }
+
   function itemsOf(lines, neg, bill) {
-    var out = [], pend = [], last = null, done = false;
+    var out = rowsOf(lines, neg, bill, {}), due = [];
+    if (!out.glued.length) return out;
+    /* « Flip 6 129,00 » : 6 129 € ou 129 € ? On retire les milliers des lignes
+     * douteuses seulement si la somme tombe alors sur un total du papier. */
+    lines.forEach(function (l) { if (STOPLINE.test(strip(l))) nums(l).forEach(function (n) { due.push(n.v); }); });
+    var s = sumOf(out), g = out.glued.slice(0, 8), fix = null;
+    if (due.some(function (v) { return same(s, v, 0.021); })) return out;
+    for (var k = 1; k < 1 << g.length && !fix; k++) {
+      var less = 0, cut = {};
+      g.forEach(function (x, j) { if (k >> j & 1) { less += x.over; cut[x.i] = 1; } });
+      if (due.some(function (v) { return same(cents(s - less), v, 0.021); })) fix = cut;
+    }
+    return fix ? rowsOf(lines, neg, bill, fix) : out;
+  }
+  function rowsOf(lines, neg, bill, cut) {
+    var out = [], pend = [], last = null, done = false, hold = null, codes = {};
+    out.glued = [];
+    // Une remise de fidélité sous chaque article le concerne ; une seule, tout le ticket.
+    var often = lines.filter(function (l) { return OFFER.test(strip(l)) && nums(l).length; }).length > 1;
+    var column = lines.some(function (l) { return /^\W*(?:QTE|QTY|QUANTITE)\b/.test(strip(l)); });
+    out.off = 0; out.later = 0; out.eco = 0; out.fees = 0;
+    lines.forEach(function (l) {
+      // « Tva H 20.00% » : H est un code, pas la fin d'un nom.
+      var m = /\bT\.?V\.?A\.?\W+([A-Z])\W+\d{1,2}[.,]\d{1,2}\s?%|^\W*([A-Z])\W+\d{1,2}[.,]\d{1,2}\s?%/.exec(strip(l));
+      if (m) codes[m[1] || m[2]] = 1;
+    });
     lines.forEach(function (l, i) {
-      if (done) return;
       var u = strip(l), a = nums(l), p = a[a.length - 1];
+      if (done) {
+        // Après le total : une remise de caisse, ou le rappel de l'éco-participation.
+        if (a.length && ECO.test(u) && WITHIN.test(u)) out.eco = Math.max(out.eco, p.v);
+        else if (a.length && OFFER.test(u) && !/CAGNOTTE|POINTS?\b|SOLDE|CUMUL|PROCHAIN|ECONOMI/.test(u)) out.later = cents(out.later + p.v);
+        return;
+      }
       // « HP 15 599,00 » : 15 599 ou 599 ? Le reste du ticket tranche.
       var sp = p ? l.slice(p.at, p.end).search(/\s\S*$/) : -1;
       if (sp !== -1) {
         var less = parseFloat(l.slice(p.at + sp, p.end).trim().replace(",", ".")), others = [];
         lines.forEach(function (o, j) { if (j !== i) nums(o).forEach(function (n) { others.push(n.v); }); });
-        if (others.some(function (v) { return same(v, less); }) && !others.some(function (v) { return same(v, p.v); })) { p = { v: less, neg: p.neg, at: p.at + sp + 1, end: p.end }; a[a.length - 1] = p; }
+        var apart = cut[i] || others.some(function (v) { return same(v, less); }) && !others.some(function (v) { return same(v, p.v); }), over = cents(p.v - less);
+        if (apart) { p = { v: less, neg: p.neg, at: p.at + sp + 1, end: p.end }; a[a.length - 1] = p; }
       }
       // « Montant HT » sans prix : l'en-tête du tableau, repris à chaque page.
       if (bill && !a.length && /^\W*(?:MONTANT|TOTAL|SOUS)/.test(u)) { pend = []; return; }
+      if (/^\W*(?:SOUS.?)?TOTAL RAYON/.test(u)) { pend = []; return; }
       if (out.length && STOPLINE.test(u)) { done = true; return; }
       if (STOPLINE.test(u)) { pend = []; return; }
-      if (a.length && /\bVAT\b|\bMWST\b|\bT\.?V\.?A\b|\d\s?%/.test(u)) { if (out.length) done = true; pend = []; return; }
+      if (!a.length && isRayon(l)) { pend = []; return; }
       var tail = p ? l.slice(p.end).replace(/€|EUR|CHF|\(\d\)/g, "").trim() : "";
       var atEnd = p && /^[-|)\]]?\s?(?:[A-Z]?\d?|a\)?|[€ÇEËÉ<]{0,2}\W{0,2})$/.test(tail.replace(/^-\s?/, ""));
-      if (/RE[MNS]I[SE]E|\bPROMO|REDUCTION|RABAIS|FID.{0,4}LITE|DISCOUNT/.test(u)) { if (last && a.length && p.v < last.line_total) last.discount = cents(last.discount + p.v); pend = []; return; }
-      if (/[ÉE]CO.{0,3}PART|\bD3E\b|\bDEEE\b|^\W*PART\b/.test(u)) { if (last && a.length) { last.eco_fee = p.v; last.eco_fee_mode = /DONT|^\W*PART\b/.test(u) ? "incluse" : "ajoutee"; } pend = []; return; }
+      if (/SUR CE TICKET|TOTAL (?:DES |DE )?RE[MNS]I[SE]E|OUVERT D/.test(u)) { pend = []; return; }
+      if (out.length && a.length && SETTLED.test(u)) { pend = []; return; }
+      var words = u.replace(OFFER, " ").replace(/\b(?:EUR|CHF|TTC|CARTE|SUR|DE|IMMEDIATE|ARTICLE|CLIENT)\b/g, " ").match(/[A-Z]{4,}/g);
+      // « PROMO LOT CHIFFON 3,00 » est un article ; « PROMO -3,00 » une remise.
+      if (OFFER.test(u) && !(atEnd && !p.neg && words && /PROMO|COUPON/.test(u)) || p && p.neg && !neg) {
+        if (a.length && last && p.v <= last.line_total - last.discount && (OFFER.test(u) || /%/.test(u)) && !/PANIER|TICKET|TOTAL|COMMANDE|BON D|COUPON|CHEQUE/.test(u) && (often || !/FID/.test(u))) last.discount = cents(last.discount + p.v);
+        else if (a.length && out.length) out.off = cents(out.off + p.v);
+        pend = []; return;
+      }
+      if (a.length && !/\d{9,}/.test(l) && (/\bVAT\b|\bMWST\b|\bT\.?V\.?A\b/.test(u) || /\d\s?%/.test(u) && !/[A-Z]{4,}/.test(u.replace(/TAUX|TAXES?|TOTAL/g, "")))) { if (out.length) done = true; pend = []; return; }
+      if (ECO.test(u)) { if (last && a.length) { last.eco_fee = p.v; last.eco_fee_mode = WITHIN.test(u) ? "incluse" : "ajoutee"; } pend = []; return; }
+      if (/^\W*(?:DONT|DT)\b/.test(u)) { pend = []; return; }
       if (datesOf([l]).length || /^\W*\d{2}[:.]\d{2}/.test(u)) { pend = []; return; }
       if (SKIP.test(u) && !atEnd) { pend = []; return; }
       if (!atEnd || p.v <= 0) {
@@ -1350,21 +1440,65 @@
         return;
       }
       if (SKIP.test(u) && /\bTEL\b|SIRET|CAPITAL/.test(u)) return;
-      var before = l.slice(0, a[0].at).replace(/\b\d{6,}\b/g, " ").replace(/^\W*\d{1,3}\s?[xX*]?\s(?=\S)/, " ");
-      var own = (before.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).join("").length >= 4;
-      var name = own && !/^\W*[A-Z]?\s?\d{5,}/.test(l) ? before : pend.join(" ") + (own ? " " + before : "");
-      name = cleanLabel(name.replace(/^\W*\d{1,2}\s(?=[A-Za-z])/, ""));
-      var q = 1, col = bill && a.length > 1 && /\s(\d{1,3})$/.exec(name), m = /(\d{1,3})\s?[xX*]\s/.exec(l), unit = a.length > 1 ? a[a.length - 2].v : p.v;
-      if (m && a.length > 1 && same(+m[1] * unit, p.v, 0.02)) q = +m[1];
+      if (out.length && FEES.test(u)) { out.fees = cents(out.fees + p.v); pend = []; return; }
+      // « 2 X 1,20 » seul sur sa ligne : le détail de l'article du dessus, ou de celui d'après.
+      var each = a.length === 1 && /^\W*(\d{1,3})\s?[xX*]\s?\d+[.,]\d{2}\W*(?:EUR|€)?\W*$/.exec(l), whole = each && +each[1] > 1 ? cents(each[1] * p.v) : 0;
+      if (whole) {
+        if (!pend.length && last && same(last.line_total, whole, 0.02)) { last.quantity = +each[1]; last.unit_price = p.v; return; }
+        if (!pend.length) { hold = { q: +each[1], v: p.v }; return; }
+      }
+      var before = l.slice(0, a[0].at).replace(/\b\d{6,}\b/g, " "), body = before.replace(/^\W*\d{1,3}\s?[xX*]?\s(?=\S)/, " ");
+      var own = (body.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).join("").length >= 4;
+      // Le nom est sur la ligne du prix, sinon sur la ou les deux lignes du dessus.
+      var above = own && !/^\W*[A-Z]?\s?\d{5,}/.test(l) ? [] : pend.slice(), text = above.join(" ") + (own ? " " + before : "");
+      var price = whole || p.v, unit = a.length > 1 ? a[a.length - 2].v : 0, q = 1, sure = false, m;
+      // Une quantité, seulement si le ticket la confirme : un « x », une colonne, ou quantité × prix à l'unité.
+      var lead = /^\W*(\d{1,3})\s?([xX*]?)\s(?=\S)/.exec(above.length ? above[0] : before);
+      if (whole) { q = +each[1]; unit = p.v; sure = true; }
+      else if ((m = /(\d{1,3})\s?[xX*]\s?(?=\d+[.,]\d{2})/.exec(l)) && unit && same(+m[1] * unit, price, 0.02)) { q = +m[1]; sure = true; }
+      else if ((m = /\d[.,]\d{2}\s?€?\s?[xX*]\s?(\d{1,3})(?![.,\d])/.exec(l)) && unit && same(+m[1] * unit, price, 0.02)) { q = +m[1]; sure = true; }
+      else if (lead && +lead[1] > 0 && (lead[2] || column || unit && same(+lead[1] * unit, price, 0.02))) { q = +lead[1]; if (!(unit && same(q * unit, price, 0.02))) unit = 0; }
+      else if (hold && same(hold.q * hold.v, price, 0.02)) { q = hold.q; unit = hold.v; sure = true; }
+      hold = null;
+      // Un « 1 » en tête est toujours une quantité, sauf devant une mesure : « 1 M de câble ».
+      if (lead && (+lead[1] === q && !sure || lead[2] || +lead[1] === 1 && !/^\W*1\s?(?:M|L|CM|MM|KG|G|ML|CL|W|V)\b/i.test(above.length ? above[0] : before))) text = text.replace(/^(\W*)\d{1,3}\s?[xX*]?\s(?=\S)/, "$1");
+      var name = cleanLabel(text, 0, true), col = bill && a.length > 1 && /\s(\d{1,3})$/.exec(name);
       // Une colonne de quantité, juste avant le prix à l'unité.
-      if (col && same(+col[1] * unit, p.v, 0.02)) { q = +col[1]; name = name.slice(0, col.index); }
-      last = { label_raw: l, label_clean: name || "Article", named: !!name, ean: null, quantity: neg ? -q : q, unit: "piece", unit_price: q > 1 ? unit : p.v, line_total: neg ? -p.v : p.v, discount: 0, eco_fee: null, eco_fee_mode: null, warranty_candidate: false };
+      if (col && unit && same(+col[1] * unit, price, 0.02)) { q = +col[1]; name = name.slice(0, col.index); }
+      if (q > 1 && !unit && a.length > 1 && same(q * a[a.length - 2].v, price, 0.02)) unit = a[a.length - 2].v;
+      if (codes[name.slice(-1)] && /\s[A-Z]$/.test(name)) name = name.slice(0, -2).trim();
+      if (q > 1) name = name.replace(new RegExp("\\s+" + q + "\\s?[xX*]$"), "");
+      if (q < 1) q = 1;
+      last = { label_raw: l, label_clean: name || "Article", named: !!name, ean: null, quantity: neg ? -q : q, unit: "piece", unit_price: q > 1 ? unit || null : price, line_total: neg ? -price : price, discount: 0, eco_fee: null, eco_fee_mode: null, warranty_candidate: false };
+      last.rows = above;
+      if (sp !== -1 && !apart && price === p.v && !neg) out.glued.push({ i: i, over: over });
       out.push(last); pend = [];
+    });
+    // Sur un ticket où chaque nom tient sur une ligne, un mot seul au-dessus est
+    // un titre de rayon ou le bas de l'en-tête, pas le début du nom.
+    var one = out.filter(function (x) { return x.rows.length === 1; }).length;
+    out.forEach(function (x) {
+      var up = x.rows[0], low = x.rows[1];
+      if (low && one >= out.length - one && one > 0 && !/\d/.test(up) && up.split(/\s+/).length <= 3 && !/[-,\/]\s*$/.test(up) && !/^\s*[-–(]/.test(low) && (low.match(/[A-Za-zÀ-ÿ]/g) || []).length >= 4) {
+        var n = cleanLabel(low.replace(/^(\W*)1\s(?=\S)/, "$1"), 0, true);
+        if (n) x.label_clean = n;
+      }
+      x.label_clean = bare(x.label_clean);
+      delete x.rows;
     });
     return out;
   }
-  function sumOf(items) {
-    return cents(items.reduce(function (s, x) { return s + x.line_total - x.discount + (x.eco_fee_mode === "ajoutee" ? x.eco_fee || 0 : 0); }, 0));
+  // Ce que les lignes donnent en tout ; l'éco-participation comprise ne s'ajoute pas.
+  function sumOf(items, noEco) {
+    return cents(items.reduce(function (s, x) { return s + x.line_total - x.discount + (!noEco && x.eco_fee_mode === "ajoutee" ? x.eco_fee || 0 : 0); }, 0) - (items.off || 0) + (items.fees || 0));
+  }
+  /* Le total du ticket tranche ce que la ligne ne dit pas : une éco-participation
+   * déjà comprise, ou une remise retirée après le sous-total. */
+  function settleItems(items, T) {
+    var s = sumOf(items);
+    if (!T || !items.length || same(s, T, 0.021)) return;
+    if (same(sumOf(items, true), T, 0.021)) items.forEach(function (x) { if (x.eco_fee_mode) x.eco_fee_mode = "incluse"; });
+    else if (items.later && same(s - items.later, T, 0.021)) items.off = cents(items.off + items.later);
   }
 
   // Le total : la valeur que le plus de lignes confirment.
@@ -1402,11 +1536,12 @@
       if (m) vote(parseFloat((m[1] || m[2]).replace(",", ".")), 1.5, i, "devise");
     });
     var list = Object.keys(by).map(function (k) { return by[k]; });
-    var sum = items.length ? Math.abs(sumOf(items)) : 0;
+    var sum = items.length ? Math.abs(sumOf(items)) : 0, flat = items.length ? Math.abs(sumOf(items, true)) : 0;
     list.forEach(function (c) {
       c.tax = taxOf(lines, c.v).tax;
       if (c.tax && c.tax.base != null) { c.score += 4; c.proof = "taxe"; } else if (c.tax) { c.score += 2; c.proof = c.proof || "taxe"; }
-      if (sum && same(c.v, sum, 0.021)) { c.score += 4; c.proof = "somme"; }
+      if (sum && items.later && same(c.v, sum - items.later, 0.021)) { c.score += 5; c.proof = "somme"; }
+      else if (sum && (same(c.v, sum, 0.021) || same(c.v, flat, 0.021))) { c.score += 4; c.proof = "somme"; }
       if (c.n >= 2) c.proof = c.proof || "répété";
     });
     list.sort(function (a, b) { return b.score - a.score || b.v - a.v; });
@@ -1516,11 +1651,12 @@
   function readTicket(text, mode) {
     var bill = mode === "facture", lines = cleanLines(text).filter(function (l) { return !bill || !/^\W*(?:A REPORTER|REPORT\b|(?:SOUS.?)?TOTAL (?:DE LA )?PAGE)/.test(strip(l)); }), joined = lines.join("\n"), up = strip(joined);
     var place = placeOf(up), back = /AVOIR EMIS|TICKET (?:D.)?AVOIR|TICKET DE RETOUR|RETOUR ARTICLE/.test(up);
-    var items = itemsOf(lines, back, mode === "facture"), kind = kindOf(lines, up, items);
+    var narrow = leftColumn(text), items = itemsOf(narrow ? cleanLines(narrow) : lines, back, mode === "facture"), kind = kindOf(lines, up, items);
     // Le choix de l'utilisateur l'emporte ; seul un avoir garde sa nature.
     if (bill && kind !== "avoir") kind = "facture";
     if (kind === "ticket_cb") items = [];
     var tot = totalOf(lines, place, items, mode), T = tot.best ? tot.best.v : null, tax = taxOf(lines, T);
+    settleItems(items, T);
     var sum = Math.abs(sumOf(items));
     var fuel = /CARBURANT|LITROS|SP9[58]|GAZOLE|GASOIL|\bE10\b/.test(up);
     if (fuel && T && !(sum && same(sum, T, 0.021))) items = [{ label_raw: "", label_clean: "Carburant", named: true, ean: null, quantity: 1, unit: "L", unit_price: null, line_total: T, discount: 0, eco_fee: null, eco_fee_mode: null, warranty_candidate: false }];
@@ -1807,14 +1943,37 @@
     return finish(out, article, total, lines);
   }
 
+  /* La liste complète des articles d'un papier : 60 au plus, dans l'ordre, même
+   * les petits prix. `k` ramène des prix hors taxes à ce qui a été payé. */
+  var MOST = 60;
+  function lineOf(x, k) {
+    var q = Math.abs(x.quantity) || 1;
+    return {
+      name: x.named ? x.label_clean.slice(0, 60) : "", brand: makerOf(x.label_clean),
+      quantity: q > 1 ? String(q) : "", unitPrice: q > 1 && x.unit_price ? String(cents(x.unit_price * k)) : "",
+      price: String(cents((x.line_total - x.discount) * k)), discount: x.discount ? String(cents(x.discount * k)) : ""
+    };
+  }
+  function listOf(items, k) {
+    return items.filter(function (x) { return x.line_total > 0; }).slice(0, MOST).map(function (x) { return lineOf(x, k); });
+  }
+  // Ce qui s'écrit sous la liste : remise du ticket, frais, éco-participation.
+  function extras(out, items, k) {
+    var added = items.filter(function (x) { return x.eco_fee_mode === "ajoutee"; });
+    function add(l) { return cents(l.reduce(function (s, x) { return s + (x.eco_fee || 0); }, 0) * k); }
+    var eco = added.length ? add(added) : items.eco || add(items);
+    out.remise = items.off ? String(cents(items.off * k)) : "";
+    out.frais = items.fees ? String(cents(items.fees * k)) : "";
+    out.ecoPart = eco ? String(eco) : "";
+    out.ecoAjoutee = added.length > 0;
+  }
+
   function finish(out, article, total, lines) {
-    // Plusieurs articles qui comptent sur le même document : on les liste
-    // tous, l'application laisse cocher ceux à suivre.
+    // Plusieurs articles sur le même document : tous listés, dans l'ordre du papier.
     if (lines && (out.type === "garantie" || out.type === "justificatif")) {
-      var many = articleCandidates(lines, total).filter(function (c) { return c.price >= 15; }).slice(0, 8);
-      if (many.length > 1) {
-        out.articles = many.map(function (c) { return { name: c.label.slice(0, 60), brand: "", price: String(c.price) }; });
-      }
+      var r = readTicket(lines.join("\n")), t = total || Math.abs(r.total || 0), fit = r.items.length > 1 && same(Math.abs(sumOf(r.items)), t, 0.021);
+      var many = fit ? listOf(r.items, 1) : articleCandidates(lines, total).sort(function (a, b) { return a.idx - b.idx; }).slice(0, MOST).map(function (c) { return lineOf({ label_clean: bare(c.label), named: true, quantity: 1, line_total: c.price, discount: 0 }, 1); });
+      if (many.length > 1) { out.articles = many; out.total = t ? String(t) : ""; if (fit) extras(out, r.items, 1); }
     }
     if (out.type === "garantie" || out.type === "justificatif") {
       // Quand la ligne d'article et le total ne diffèrent que de quelques
@@ -1953,7 +2112,7 @@
     // Facture dont les lignes sont hors taxes : Lapse garde ce qui a été payé.
     var net = Math.abs(res.total_excl_tax || 0), ttc = net && T && same(Math.abs(sumOf(res.items)), net, 0.021) ? T / net : 1;
     // La lecture structurée tombe juste : ses lignes nomment mieux les articles.
-    var good = T != null && !d.articles && kind !== "ticket_cb" && kind !== "rachat" && kind !== "avoir";
+    var paper = kind !== "ticket_cb" && kind !== "rachat" && kind !== "avoir", good = T != null && !d.articles && paper;
     var lines = good ? res.items.filter(function (x) { return x.named && confirmed(x.label_clean) && x.line_total > 0 && strip(x.label_clean).replace(/[^A-Z]/g, "").length >= 4; }) : [];
     if (lines.length && (out.type === "garantie" || out.type === "justificatif")) {
       lines.sort(function (a, b) { return b.line_total - a.line_total; });
@@ -1961,40 +2120,52 @@
       out.name = one.label_clean.slice(0, 60);
       out.brand = makerOf(one.label_clean) || out.brand;
       out.price = String(res.items.length === 1 && T != null ? T : paid);
-      var many = lines.filter(function (x) { return x.line_total >= 15; }).slice(0, 8);
-      delete out.articles;
-      if (many.length > 1) out.articles = many.map(function (x) { return { name: x.label_clean.slice(0, 60), brand: makerOf(x.label_clean), price: String(cents((x.line_total - x.discount) * ttc)) }; });
       // Un ticket fait seulement de boissons ou de nourriture n'a pas de garantie.
       if (out.type === "garantie" && !out.warrantyMonths && lines.every(function (x) { return FOOD.test(strip(x.label_clean)); })) { out.type = "aucun"; out.commentaire = "Repas ou boisson : rien à suivre dans le temps."; }
     } else if (d.articles && (out.type === "garantie" || out.type === "justificatif")) {
-      // La somme ne tombe pas juste : on ne propose que les lignes lues deux fois.
-      var twice = res.sure_items.filter(function (x) { return x.line_total >= 15; }).sort(function (a, b) { return b.line_total - a.line_total; }).slice(0, 8);
-      delete out.articles;
+      // La somme ne tombe pas juste : le nom vient d'une ligne lue deux fois.
+      var twice = res.sure_items.slice().sort(function (a, b) { return b.line_total - a.line_total; });
       out.name = twice.length ? twice[0].label_clean.slice(0, 60) : "";
       out.brand = twice.length ? makerOf(twice[0].label_clean) : "";
       out.price = String(twice.length ? cents(twice[0].line_total - twice[0].discount) : T);
-      if (twice.length > 1) out.articles = twice.map(function (x) { return { name: x.label_clean.slice(0, 60), brand: makerOf(x.label_clean), price: String(cents(x.line_total - x.discount)) }; });
     } else if (out.price && (Number(out.price) === oldTotal || T == null || Number(out.price) > T)) out.price = T == null ? "" : String(T);
+    /* La liste complète, dans l'ordre du ticket. Un nom ou un prix qu'une autre
+     * lecture ne confirme pas reste dans la liste, et il est signalé. */
+    delete out.articles;
+    if (paper) {
+      var seenTwice = function (x) { return res.sure_items.some(function (y) { return same(y.line_total, x.line_total) && (strip(y.label_clean).match(/[A-Z]{4,}/g) || []).some(function (w) { return strip(x.label_clean).indexOf(w) !== -1; }); }); };
+      // « TV LED TCL 55C645 » : pas de mot long, mais la même référence deux fois.
+      var flat = texts.map(normLine), alike = function (n) {
+        var k = normLine(n), refs = strip(n).match(/[A-Z0-9]*(?:[A-Z]\d|\d[A-Z])[A-Z0-9]*/g) || [];
+        return [k].concat(refs.filter(function (r) { return r.length > 3; })).some(function (w) { return w && flat.filter(function (t) { return t.indexOf(w) !== -1; }).length > 1; });
+      };
+      var rows = res.items.filter(function (x) { return x.line_total > 0 && (T == null ? seenTwice(x) : d.articles && same(x.line_total, T) ? false : !d.articles || x.line_total - x.discount <= T + (res.items.off || 0) + 0.01 || seenTwice(x)); }).slice(0, MOST);
+      if (rows.length > 1) {
+        // Un prix sans nom n'est gardé que si une autre lecture l'a vu aussi.
+        if (d.articles) rows = rows.filter(function (x) { return x.named || texts.filter(function (t) { return cleanLines(t).some(function (l) { return nums(l).some(function (n) { return same(n.v, x.line_total); }); }); }).length > 1; });
+        out.articles = rows.map(function (x) {
+          var o = lineOf(x, ttc);
+          if (!o.name || !confirmed(x.label_clean) && !alike(x.label_clean)) o.doute = "nom";
+          else if (d.articles && !seenTwice(x)) o.doute = "prix";
+          return o;
+        });
+        if (rows.length > 1) extras(out, res.items, ttc); else delete out.articles;
+      }
+    }
     // Un seul article au prix hors taxes : c'est le total payé qui compte.
     if (T && out.price && !out.articles && [1.2, 1.1, 1.055, 1.021].some(function (k) { return same(Number(out.price) * k, T, 0.021); })) out.price = String(T);
-    if (T == null) delete out.articles;
-    if (out.articles) {
-      out.articles = out.articles.filter(function (x) { return confirmed(x.name); });
-      if (out.articles.length < 2) delete out.articles;
-    }
     if (out.name && (T == null || !confirmed(out.name)) && out.type !== "aucun") {
       out.name = ""; out.brand = "";
       if (!out.articles) out.price = T == null ? "" : String(T);
-      doutes.name = "Nom de l'article difficile à lire : écris-le toi-même.";
+      if (!out.articles) doutes.name = "Nom de l'article difficile à lire : écris-le toi-même.";
     }
     if (d.articles && (out.articles || out.type === "garantie")) doutes.articles = d.articles;
     if (!out.name || out.name === "Ticket" || /^Achat /.test(out.name)) out.name = out.type === "aucun" ? "" : out.seller ? "Achat " + out.seller : res.mode === "facture" ? "Facture" : "Ticket";
 
-    // Le code de TVA imprimé devant l'article : « R Stabilisateur ».
-    function bare(n) { return n.replace(/^[A-Za-z]\s+(?=[A-Za-zÀ-ÿ]{4})/, ""); }
     out.name = bare(out.name);
-    (out.articles || []).forEach(function (x) { x.name = bare(x.name); });
     out.total = T == null ? "" : String(T);
+    // Un ticket à plusieurs articles vaut ce qui a été payé en tout.
+    if (out.articles) out.price = out.total;
     // Lapse compte en euros : un montant en francs suisses n'y entre pas tel quel.
     if (res.currency && res.currency !== "EUR" && T != null) {
       if (res.paid_amount && res.paid_currency === "EUR") {
@@ -2080,22 +2251,27 @@
     out.total = total ? String(total) : r.total != null ? String(Math.abs(r.total)) : "";
     // Des lignes en hors taxes dont la somme tombe sur le total HT : on garde le prix payé.
     var net = Math.abs(r.total_excl_tax || 0), T = Number(out.total);
-    if (mode === "facture" && T > net && net && (out.type === "garantie" || out.type === "justificatif") && same(Math.abs(sumOf(r.items)), net, 0.021)) {
-      var rows = r.items.filter(function (x) { return x.named && x.line_total > 0 && !NOT_ARTICLE.test(strip(x.label_clean)); }).sort(function (a, b) { return b.line_total - a.line_total; }).map(function (x) {
-        return { name: x.label_clean.slice(0, 60), brand: makerOf(x.label_clean), price: String(r.items.length === 1 ? T : cents((x.line_total - x.discount) * T / net)) };
-      });
-      if (rows.length) {
-        out.name = rows[0].name; out.brand = rows[0].brand || out.brand; out.price = rows[0].price;
-        rows = rows.filter(function (x) { return Number(x.price) >= 15; }).slice(0, 8);
-        if (rows.length > 1) out.articles = rows; else delete out.articles;
+    var gross = Math.abs(sumOf(r.items)), ht = T > net && net && same(gross, net, 0.021), fit = ht || T && same(gross, T, 0.021);
+    if (r.document_type !== "avoir" && r.document_type !== "rachat") {
+      var k = ht ? T / net : 1, rows = listOf(r.items, k);
+      if (rows.length && (ht || fit && rows.length > 1)) {
+        var top = rows.slice().sort(function (a, b) { return b.price - a.price; })[0];
+        out.name = top.name || out.name; out.brand = top.brand || out.brand; out.price = rows.length === 1 ? String(T) : top.price;
       }
-    }
+      if (rows.length > 1 && (fit || !out.articles || rows.length >= out.articles.length)) { out.articles = rows; extras(out, r.items, k); }
+      else if (rows.length === 1 && fit) delete out.articles;
+      if (out.articles) {
+        out.articles.forEach(function (x) { if (!x.name) x.doute = "nom"; });
+        if (!fit) doutes.articles = "La somme des articles ne tombe pas sur le total : compare avec la facture.";
+      }
+    } else delete out.articles;
     if (!out.total) doutes.total = "Total introuvable dans le PDF : écris-le toi-même.";
     else if (r.total != null && total && !same(Math.abs(r.total), total)) doutes.total = "Deux totaux possibles : " + money2(total) + " ou " + money2(r.total) + ".";
     if (!out.purchaseDate) doutes.purchaseDate = "Date introuvable dans le PDF : écris-la toi-même.";
     else if (r.purchase_date && r.purchase_date !== out.purchaseDate || !r._.dateSure) doutes.purchaseDate = "Plusieurs dates sur la facture : vérifie que c'est celle de l'achat.";
     if (!out.seller) doutes.seller = "Nom du magasin introuvable : écris-le toi-même.";
-    if (r.currency && r.currency !== "EUR") { out.total = ""; out.price = ""; doutes.total = "Facture en " + r.currency + " : écris le montant en euros."; }
+    if (out.articles) out.price = out.total;
+    if (r.currency && r.currency !== "EUR") { out.total = ""; out.price = ""; delete out.articles; doutes.total = "Facture en " + r.currency + " : écris le montant en euros."; }
     out.doutes = doutes;
     out.objet = objectOf(out, r.items);
     return tidy(out, mode);

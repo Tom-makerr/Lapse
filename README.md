@@ -226,7 +226,8 @@ faire semblant.
 `scan-local.js` lit les tickets sans modèle de langage, en deux temps : **Tesseract**
 (WebAssembly, chargé à la demande) sur une image redressée en noir et blanc
 contrasté, puis un analyseur écrit pour les tickets français — date, total,
-enseigne, article le plus cher, et déduction du type de fiche. Il reconnaît une
+enseigne, articles un par un (prix, quantité, remise, éco-participation), et déduction
+du type de fiche. Il reconnaît une
 centaine d'enseignes, le vocabulaire de l'abonnement, le symbole de période après
 ouverture et les durées de garantie annoncées.
 
@@ -296,9 +297,21 @@ question. Une facture garde en plus son numéro, le total HT, la TVA, le total T
 les dates de commande, de livraison et de paiement. L'inventaire a un onglet
 « Factures » et un onglet « Tickets » dès la première facture.
 
-Une facture qui porte plusieurs articles (une télé et une barre de son, par
-exemple) les liste tous : on coche ceux à suivre, une fiche est créée pour
-chacun, avec sa catégorie et le même justificatif. Un PDF est lu sur ses quatre premières
+**Plusieurs articles, une seule fiche.** Un ticket ou une facture qui porte plusieurs
+articles reste un seul document : ils sont tous listés, même les petits prix, dans
+l'ordre du papier (60 au plus). Avant de confirmer, on corrige le nom, le prix ou la
+catégorie d'un article, on en retire ou on en ajoute. La fiche s'appelle par exemple
+« Leroy Merlin · 4 articles », son prix est le total payé, et un seul rappel vaut pour
+tout le ticket. Si la somme des articles ne tombe pas sur le total, la liste est gardée
+et l'écart est signalé : rien n'est inventé.
+
+Sur la fiche, toucher un article ouvre son détail. « Suivre à part » lui crée sa propre
+fiche, pour une garantie plus longue par exemple : elle garde le lien avec le ticket
+(`ticketId`) et son prix n'est compté qu'une fois dans les totaux. La lettre SAV et
+l'annonce de revente demandent d'abord quel article est concerné. Une photo ou un PDF
+n'est effacé que lorsque plus aucune fiche ne s'en sert.
+
+Un PDF est lu sur ses quatre premières
 pages, et quand il porte du texte (une facture reçue par mail, pas un scan),
 ce texte est lu directement, sans passer par l'OCR.
 
@@ -333,7 +346,7 @@ sauvegarde complète est là pour partir avec.
 | `sw.js` | Le service worker : l'app s'ouvre hors ligne, réseau d'abord quand il répond. |
 | `build.py` | Reconstruit `index.html` à partir de `artifact/page.html`. |
 | `confidentialite.html` | La politique de confidentialité et les mentions légales. |
-| `tests/` | Les tests de l'analyseur de tickets, des catégories et du partage, sur des tickets fictifs. |
+| `tests/` | Les tests de l'analyseur de tickets, des tickets à plusieurs articles, des catégories et du partage, sur des tickets fictifs. |
 | `serve.py` | Un serveur statique, si `file://` coince. |
 | `icon.svg` | Le favicon : le ticket de caisse qui retombe en L, noir ou blanc selon le thème. |
 | `logo/` | Le logo : le L seul (symbole) et le nom complet, une seule couleur, fond transparent. Le « APSE » est en Playfair Display (licence OFL). |
@@ -346,7 +359,8 @@ sauvegarde complète est là pour partir avec.
 Après une modification de `artifact/page.html`, `python3 build.py` régénère
 `index.html`.
 
-Les tests de l'analyseur de tickets, des catégories et du partage tournent sans navigateur :
+Les tests de l'analyseur de tickets, des tickets à plusieurs articles, des catégories et du
+partage tournent sans navigateur :
 
 ```bash
 sh tests/run.sh
