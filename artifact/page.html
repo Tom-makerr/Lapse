@@ -729,13 +729,6 @@ label.f textarea{min-height:76px;resize:vertical}
 @media (min-width:900px){.toast{bottom:32px}}
 .toast{display:flex;align-items:center;gap:12px;text-align:left}
 .toast-act{flex:0 0 auto;font-size:14px;font-weight:600;color:var(--accent-txt);min-height:32px;padding:0 4px}
-.picklist{border:1px solid var(--hair);border-radius:var(--r-md);padding:4px 0;margin:0;background:var(--surface-2)}
-.picklist legend{font-size:13px;font-weight:500;color:var(--txt-2);padding:0 8px;margin-left:8px}
-.pickrow{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:48px;cursor:pointer}
-.pickrow + .pickrow{border-top:1px solid var(--hair)}
-.pickrow input{width:20px;height:20px;accent-color:var(--accent);flex:0 0 auto;margin:0}
-.pickrow .pk-name{flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere}
-.pickrow .pk-price{font-size:15px;font-weight:500;flex:0 0 auto}
 .nudge{display:flex;align-items:center;gap:12px;padding:12px 16px}
 .nudge .tx{flex:1;min-width:0}
 .nudge .tx b{display:block;font-size:15px;font-weight:500}
@@ -1429,7 +1422,7 @@ button, [role="button"], label.mi, label.pick, label.cta{
 .fr{position:relative;margin-top:24px;padding-bottom:30px}
 .fr-r{display:block;position:relative;width:100%;height:62px;padding:0;text-align:left;font-size:15px;font-weight:600;color:var(--txt)}
 .fr-r .t{position:absolute;left:0;right:0;top:0;line-height:24px;display:flex;justify-content:space-between;gap:16px;height:24px}.fr-r .t b{background:var(--bg);padding-right:6px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fr-r .t em{font-style:normal;flex:0 0 auto}.fr-r.hot .t em{color:var(--red)}
+.fr-r .t small{font-size:14px;font-weight:500;color:var(--txt-2)}.fr-r .t em{font-style:normal;flex:0 0 auto}.fr-r.hot .t em{color:var(--red)}
 .fr-r i{position:absolute;top:31px;height:6px;min-width:6px}.fr-r .u{background:var(--next,var(--hair-2));border-radius:3px 0 0 3px;min-width:0}.fr-r .l{background:var(--txt);border-radius:0 3px 3px 0;transform-origin:left center}
 .fr.draw .l{animation:frGrow .8s var(--ease) both}@keyframes frGrow{from{transform:scaleX(0)}to{transform:none}}
 .fr-n{position:absolute;top:26px;bottom:26px;border-left:2px dotted var(--txt-3);margin-left:-1px;pointer-events:none}
@@ -1730,8 +1723,6 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 .toggle{border:0;background:var(--later)}.toggle::after{top:3px;left:3px}.toggle:checked::after{background:var(--accent-ink)}
 .stepper{border-radius:14px}.stepper b{font-weight:600}
 .recall{padding:12px 0}.recall + .recall{border:0}.recall .tx b{font-weight:600}
-.picklist{border:0;border-radius:22px}.pickrow + .pickrow{border:0}.pickrow .pk-name,.pickrow .pk-price{font-weight:600}
-.picklist legend{float:left;width:100%;font-weight:600;padding:12px 16px 4px;margin:0}
 .guide details{border:0;background:none;border-radius:0}.guide summary{padding:8px 0;gap:18px}.guide summary b{font-size:16px;font-weight:600;letter-spacing:.012em}
 .guide summary .n{font-size:14px;font-weight:600}.guide .gbody{padding:6px 0 18px}.guide .gi h4{font-weight:600}
 .guide .ex{border:0;border-radius:16px;padding:14px 16px;background:var(--surface-2)}
@@ -1812,10 +1803,22 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 .scan-mini.big .shotbox img{max-height:none;height:auto;object-fit:contain}
 #scanPane{display:flex;flex-direction:column;gap:18px}
 #shScan .checks{display:flex;flex-direction:column;gap:14px}#shScan .checks .two{gap:14px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.cats{display:flex;flex-direction:column;gap:14px}.picklist .cats{gap:10px;padding:2px 16px 14px 48px}
+.cats{display:flex;flex-direction:column;gap:14px}
 #shScan label.f.doubt input{border-color:var(--orange)}
 .why{display:block;font-size:14px;font-weight:500;line-height:1.35;color:var(--orange)}label.f > .why{font-size:14px;font-weight:500;color:var(--orange)}
 @media (max-width:360px){#shScan .checks .two{grid-template-columns:1fr}}
+/* les articles d'un ticket : le nom à gauche, sur deux lignes au plus, le prix à droite */
+.arts{display:flex;flex-direction:column}.arts h3{font-size:19px;padding-bottom:4px}
+.art{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;row-gap:2px;align-items:baseline;width:100%;min-height:56px;padding:9px 0;text-align:left;align-content:center;color:var(--txt)}
+.art:active{opacity:.6}.art:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.art .an{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:.012em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.art .ap{font-size:16px;font-weight:600;white-space:nowrap}
+.art small{grid-column:1/-1;font-size:14px;font-weight:500;color:var(--txt-2)}.art small:empty{display:none}.art .why{grid-column:1/-1}
+.art-foot{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:14px;border-top:1px solid var(--hair-2)}
+.art-foot div{display:flex;justify-content:space-between;gap:18px;font-size:16px;font-weight:600;color:var(--txt-2)}
+.art-foot .tt{color:var(--txt);font-size:19px}.art-foot .tt .num{font-weight:700}.art-foot small{font-size:14px;font-weight:500;color:var(--txt-2)}
+.arts > .note{padding-top:8px}.arts.edit > .note{padding:0 0 4px}.arts .why{padding-top:2px}.art-all{align-self:flex-start;margin:6px 0 8px;min-height:44px}
+.art-form{display:flex;flex-direction:column;gap:14px;padding:8px 0 18px}.art-form > .b-sm{align-self:flex-start;min-height:44px}
 /* le logo découpé sur le ticket */
 .tk-logo{display:flex;align-items:center;gap:12px;min-height:44px}.tk-logo .note{flex:1;margin:0}
 .ink{display:block;color:var(--accent);flex:0 0 auto}.ink svg{display:block;max-width:112px;max-height:40px;width:auto;height:40px}
@@ -2481,6 +2484,17 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       <button class="icon-btn press" type="button" data-close="shItem" aria-label="Fermer"><span class="i" data-icon="close"></span></button>
     </div>
     <div class="sh-body" id="itemBody"></div>
+  </div>
+</div>
+
+<div class="sheet" id="shArt" hidden>
+  <div class="sh" role="dialog" aria-modal="true" aria-labelledby="artTitle">
+    <div class="sh-grab"></div>
+    <div class="sh-head">
+      <h2 id="artTitle">Article</h2>
+      <button class="icon-btn press" type="button" data-close="shArt" aria-label="Fermer"><span class="i" data-icon="close"></span></button>
+    </div>
+    <div class="sh-body" id="artBody"></div>
   </div>
 </div>
 
@@ -3263,7 +3277,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       ["electrique", "Outils électriques", "batterie/chargeur+" + TOOLS + "|perceuse|perceuse visseuse|perceuse colonne|visseuse|visseuse devisseuse|devisseuse|perforateur|marteau perforateur|marteau piqueur|meuleuse|ponceuse|scie circulaire|scie sauteuse|scie sabre|scie onglet|scie table|defonceuse|rabot electrique|boulonneuse|cle choc|compresseur|poste souder|fer souder|decapeur thermique|pistolet peinture|agrafeuse electrique|outil multifonction|outil electrique|betonniere|groupe electrogene", "", ""],
       ["main", "Outils à main", "marteau|tournevis|jeu tournevis|pince|pince multiprise|pince coupante|cle allen|cle molette|cle plate|jeu cle|douille cliquet|coffret douille|scie main|scie egoine|scie metaux|niveau bulle|niveau laser|metre ruban|boite outil|caisse outil|mallette outil|cutter|couteau+isolant/platrier/enduire/lame fixe/peintre|rabot|serre joint|pied biche|truelle", "facom|knipex|wera", ""],
       ["echelle", "Échelles et établis", "echelle|echelle telescopique|escabeau|marchepied|echafaudage|etabli|treteau|servante atelier", "", ""],
-      ["materiau", "Quincaillerie et matériaux", "vis|cheville|fenetre|volet roulant|ruban adhesif|boulon|ecrou|clou|charniere|quincaillerie|peinture|peinture murale|enduit|mastic|joint silicone|silicone sanitaire|mastic silicone|colle bois|colle carrelage|carrelage|parquet|sol stratifie|parquet stratifie|lambris|placo|plaque platre|ciment|mortier|panneau isolant|mousse expansive|lame trapeze|vasque|plan vasque|laine verre|planche|tasseau|robinet|mitigeur|lavabo|pommeau douche|colonne douche|cabine douche|abattant wc|pack wc|serrure|cadena|multiprise|rallonge|rallonge electrique|interrupteur|prise electrique|foret|coffret foret|embout|disque meuleuse|papier verre|collier serrage|lunette wc|porte interieure|verriere", "", ""],
+      ["materiau", "Quincaillerie et matériaux", "vis|cheville|fenetre|volet roulant|ruban adhesif|boulon|ecrou|clou|charniere|quincaillerie|peinture|peinture murale|enduit|mastic|joint silicone|silicone sanitaire|mastic silicone|colle bois|colle carrelage|carrelage|parquet|sol stratifie|parquet stratifie|lambris|placo|plaque platre|ciment|mortier|panneau isolant|mousse expansive|lame trapeze|vasque|plan vasque|laine verre|planche|tasseau|robinet|mitigeur|lavabo|pommeau douche|colonne douche|cabine douche|abattant wc|pack wc|serrure|cadena|multiprise|parafoudre|adhesif|rallonge|rallonge electrique|interrupteur|prise electrique|foret|coffret foret|embout|disque meuleuse|papier verre|collier serrage|lunette wc|porte interieure|verriere", "", ""],
       ["protection", "Protection", "gant travail|gant nitrile|gant protection|gant+chantier/bricolage/manutention|lunette protection|casque chantier|casque+chantier/antibruit/anti bruit/soudure|masque ffp2|masque poussiere|chaussure securite|chaussure+chantier|genouillere travail|combinaison peinture|gilet securite", "", ""]
     ]],
     ["jardin", "Jardin et extérieur", "jardin|jardinage|plante|terreau|engrais|graine|gazon|gazon synthetique|jardiniere|composteur|recuperateur eau", "wolf garten", "", [
@@ -3320,7 +3334,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     ]],
     ["courses", "Courses du quotidien", "", "", "", [
       ["alimentation", "Alimentation", "boisson|boisson energisante|soda|coca|coca cola|orangina|jus fruit|jus orange|jus pomme|eau minerale|eau source|lait|pain|pain mie|baguette|baguette tradition|croissant|pain chocolat|viennoiserie|sandwich|pizza|salade|fromage|yaourt|beurre|oeuf|creme fraiche|viande|poulet|jambon|saucisson|steak hache|poisson|saumon|fruit|legume|pomme|pomme terre|banane|tomate|riz|farine|sucre|spaghetti|coquillette|pate fraiche|cereale|biscuit|gateau|chocolat|tablette chocolat|bonbon|barre chocolatee|barre cereale|lentille verte|lentille corail|sirop menthe|sirop grenadine|chips|confiture|miel|huile olive|cafe|cafe moulu|cafe grain|capsule cafe|capsule nespresso|capsule+cafe/nespresso/dolce gusto|dosette|dosette cafe|the vert|the noir|infusion|biere|vin|vin rouge|vin blanc|champagne|bouteille vin|whisky|rhum|surgele|plat cuisine|epicerie|alimentation|menu|repas", "", "picard|nicolas|boulangerie|patisserie|boucherie|fromagerie|primeur|poissonnerie"],
-      ["menager", "Entretien ménager", "lessive|lessive liquide|capsule lessive|adoucissant|liquide vaisselle|tablette lave vaisselle|pastille lave vaisselle|sel lave vaisselle|liquide rincage|pastille/tablette/sel/capsule/nettoyant/produit+lave vaisselle|javel|eau javel|nettoyant|nettoyant multi usage|nettoyant sol|produit entretien|produit menager|degraissant|desinfectant|detartrant|anticalcaire|eponge|sac poubelle|filtre cafe|detartrant+cafetiere/machine cafe/bouilloire|essuie tout|papier aluminium|film alimentaire|papier cuisson|sac congelation|desodorisant|insecticide", "", ""],
+      ["menager", "Entretien ménager", "chiffon|chiffon microfibre|lessive|lessive liquide|capsule lessive|adoucissant|liquide vaisselle|tablette lave vaisselle|pastille lave vaisselle|sel lave vaisselle|liquide rincage|pastille/tablette/sel/capsule/nettoyant/produit+lave vaisselle|javel|eau javel|nettoyant|nettoyant multi usage|nettoyant sol|produit entretien|produit menager|degraissant|desinfectant|detartrant|anticalcaire|eponge|sac poubelle|filtre cafe|detartrant+cafetiere/machine cafe/bouilloire|essuie tout|papier aluminium|film alimentaire|papier cuisson|sac congelation|desodorisant|insecticide", "", ""],
       ["hygiene", "Hygiène", "hygiene|papier toilette|mouchoir|shampoing|shampooing|apres shampoing|gel douche|savon|savon main|dentifrice|brosse dent|bain bouche|deodorant|couche|couche bebe|lingette|lingette bebe|coton demaquiller|disque coton|coton tige|serviette hygienique|protection hygienique|tampon|rasoir jetable|lame rasoir|mousse raser|gel hydroalcoolique|preservatif", "", ""]
     ]],
     ["services", "Services", "", "", "", [
@@ -3417,6 +3431,99 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   }
   /* </categories> */
 
+  /* ================================================ les articles d'un ticket
+   *
+   * Un ticket est une seule fiche. Ses articles sont dedans, dans l'ordre du
+   * papier : { name, brand, quantity, unitPrice, price, discount, productCat,
+   * productSub }, et `split` quand l'article a aussi sa propre fiche. `price`
+   * est le prix payé pour la ligne, remise déduite.
+   */
+  var MOST_ARTS = 60;
+  // Un montant lu, tapé ou reçu : « 8,99 € » donne "8.99" ; rien de lisible, rien d'écrit.
+  function money(v){
+    var t = typeof v === "number" ? String(v) : typeof v === "string" ? v : "";
+    if (/^\s*[-−]/.test(t)) return "";
+    if (/,\d{1,2}\D*$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+    t = t.replace(/[^\d.]/g, "");
+    return t && isFinite(Number(t)) && Number(t) < 1e7 ? String(Number(t)) : "";
+  }
+  /* Lus sur le papier, relus d'une sauvegarde ou reçus d'un autre compte :
+     chaque champ est vérifié, et rien d'inconnu n'est gardé. */
+  function cleanArticles(list, seller, mine){
+    if (!Array.isArray(list)) return [];
+    return list.map(function(a){
+      if (!a || typeof a !== "object") return null;
+      function own(k){ return Object.prototype.hasOwnProperty.call(a, k) ? a[k] : ""; }
+      function text(k, n){ var v = own(k); return typeof v === "string" || typeof v === "number" ? String(v).replace(/\s+/g, " ").trim().slice(0, n) : ""; }
+      var name = text("name", 80), brand = text("brand", 40), price = money(own("price")), q = Number(text("quantity", 6).replace(",", "."));
+      if (!name && !(Number(price) > 0) || /^\s*[-−]/.test(String(own("price")))) return null;
+      var c = readCat(text("categorie", 30) || text("productCat", 30), text("sousCategorie", 30) || text("productSub", 30), name, brand, seller);
+      var out = { name: name, brand: brand, quantity: q > 1 && q < 1000 && q % 1 === 0 ? String(q) : "", unitPrice: money(own("unitPrice")),
+        price: price, discount: Number(money(own("discount"))) ? money(own("discount")) : "", productCat: c.cat, productSub: c.sub };
+      if (own("doute") === "nom" || own("doute") === "prix") out.doute = own("doute");
+      if (mine && text("split", 60)) out.split = text("split", 60);
+      return out;
+    }).filter(Boolean).slice(0, MOST_ARTS);
+  }
+  // Les articles d'une fiche. Un seul article, ou aucun : la fiche est celle de l'objet, comme toujours.
+  function artsOf(it){ return it && Array.isArray(it.articles) && it.articles.length > 1 && it.type !== "abonnement" ? it.articles : []; }
+  function artName(a){ return titleOf(a) || "Article sans nom"; }
+  function artCat(a, seller){ return catRow(a.productCat) ? { cat: a.productCat, sub: subRow(a.productCat, a.productSub) ? a.productSub : "" } : classify(a.name, a.brand, seller); }
+  // Les catégories d'une fiche : celles de ses articles, sans doublon.
+  function catsOf(it){
+    var list = artsOf(it);
+    return list.length ? list.map(function(a){ return artCat(a, it.seller); }) : [catOf(it)];
+  }
+  /* Les comptes du ticket. Une éco-participation « dont » est déjà dans les
+     prix : elle ne s'ajoute que si le ticket l'ajoute lui-même. */
+  function artSums(o){
+    function n(v){ return Number(v) || 0; }
+    var list = o.articles || [], out = { sub: 0, off: n(o.remise), fees: n(o.frais), eco: n(o.ecoPart), added: !!o.ecoAjoutee };
+    list.forEach(function(a){ out.sub += n(a.price) + n(a.discount); out.off += n(a.discount); });
+    out.all = Math.round((out.sub - out.off + out.fees + (out.added ? out.eco : 0)) * 100) / 100;
+    return out;
+  }
+  // Ce que disent les articles quand ils ne tombent pas sur le total payé.
+  function artGap(o, total, bill){
+    var sum = artSums(o).all, t = Number(total) || 0;
+    return !t || Math.abs(sum - t) < 0.011 ? "" : "Les articles font " + euro(sum, true) + ", " + (bill ? "la facture" : "le ticket") + " dit " + euro(t, true) + " : une ligne a pu être mal lue.";
+  }
+  function countArts(n){ return plural(n, "article"); }
+  function ticketName(seller, n, bill){ return (seller || (bill ? "Facture" : "Ticket")) + " · " + countArts(n); }
+  // Ce que le papier porte de ses articles, tel qu'il s'écrit sur la fiche.
+  function artFields(o){
+    return {
+      articles: (o.articles || []).map(function(a){
+        var x = { name: a.name || "", brand: a.brand || "", quantity: a.quantity || "", unitPrice: a.unitPrice || "", price: a.price || "", discount: a.discount || "",
+          productCat: a.productCat === "autre" && !a.productPicked ? "" : a.productCat || "", productSub: a.productSub || "" };
+        if (a.split) x.split = a.split;
+        return x;
+      }),
+      remise: money(o.remise), frais: money(o.frais), ecoPart: money(o.ecoPart), ecoAjoutee: !!o.ecoAjoutee
+    };
+  }
+  function byId(id){ return id ? state.items.filter(function(x){ return x.id === id; })[0] || null : null; }
+  // Un article vu comme une fiche : pour la lettre SAV, l'annonce et le détail.
+  function artItem(it, a){
+    return byId(a.split) || Object.assign({}, it, { name: a.name || "Article sans nom", brand: a.brand || "", price: a.price || "", quantity: a.quantity || "", serial: "", notes: "", articles: [], productCat: a.productCat, productSub: a.productSub });
+  }
+  /* Le prix d'une fiche dans un total. Un article suivi à part est déjà dans le
+     prix de son ticket : il ne compte que si le ticket n'est pas du total. */
+  function priceIn(it, list){
+    var p = Number(it.price);
+    if (!isFinite(p) || p <= 0) return 0;
+    return it.ticketId && list.some(function(x){ return x.id === it.ticketId; }) ? 0 : p;
+  }
+  // L'article d'un ticket que la recherche a trouvé.
+  function artHit(it, q){
+    var p = plain(q);
+    if (!q || !p.trim()) return null;
+    return artsOf(it).filter(function(a){
+      return (a.name + " " + a.brand).toLowerCase().indexOf(q) !== -1 || plain(a.name + " " + a.brand).indexOf(p.slice(0, -1)) !== -1 ||
+        p.trim().length > 2 && plain(catLabel(artCat(a, it.seller))).indexOf(p.slice(0, -1)) !== -1;
+    })[0] || null;
+  }
+
   /* ==================================================== documents générés */
   function savLetter(it){
     var d = dueDate(it), p = parseDate(it.purchaseDate), L = [];
@@ -3435,6 +3542,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     L.push("");
     L.push("J'ai acquis le " + (p ? fmtSlash(p) : "[date d'achat]") + (it.seller ? " auprès de " + it.seller : "") + " le bien suivant :");
     L.push("  — désignation : " + titleOf(it));
+    if (Number(it.quantity) > 1) L.push("  — quantité : " + it.quantity);
     if (it.serial) L.push("  — numéro de série : " + it.serial);
     if (isFinite(Number(it.price)) && Number(it.price) > 0) L.push("  — prix payé : " + euro(Number(it.price), true));
     L.push("  — preuve d'achat : copie du ticket de caisse / de la facture jointe à la présente.");
@@ -4146,7 +4254,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (!state.q) return true;
     var hay = [it.name, it.brand, it.seller, it.branch, it.invoiceNumber, it.notes, it.serial, (TYPES[it.type] || {}).label, CATS[it.category]]
       .filter(Boolean).join(" ").toLowerCase();
-    if (hay.indexOf(state.q) !== -1) return true;
+    if (hay.indexOf(state.q) !== -1 || artHit(it, state.q)) return true;
     // La catégorie se cherche avec ou sans accents, depuis le début d'un mot : « son » ne ramène pas « Maison ».
     var q = plain(state.q);
     return q.trim().length > 2 && plain(catLabel(catOf(it))).indexOf(q.slice(0, -1)) !== -1;
@@ -4160,10 +4268,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       if (state.horizon === 999 ? n <= 30 : n > state.horizon) return false;
     }
     if (f.status.length && f.status.indexOf(severity(it)) === -1) return false;
-    if (f.brand.length && f.brand.indexOf(it.brand || "") === -1) return false;
+    if (f.brand.length && ![it].concat(artsOf(it)).some(function(x){ return f.brand.indexOf(x.brand || "") !== -1; })) return false;
     if (f.seller.length && f.seller.indexOf(it.seller || "") === -1) return false;
     if (f.cat.length && f.cat.indexOf(it.category || "") === -1) return false;
-    if (f.pcat.length && f.pcat.indexOf(catOf(it).cat) === -1) return false;
+    if (f.pcat.length && !catsOf(it).some(function(c){ return f.pcat.indexOf(c.cat) !== -1; })) return false;
     return true;
   }
   /* Le papier d'une fiche : facture ou ticket, selon le bouton utilisé. Les
@@ -4389,7 +4497,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       var b = node("button", "fr-r" + (severity(w.it) === "urgent" ? " hot" : "")), t = node("span", "t"), u = node("i", "u"), l = node("i", "l"), left = leftLabel(w.it);
       b.type = "button";
       b.setAttribute("aria-label", w.n + ", sous garantie jusqu'au " + fmtFull(new Date(w.e)) + ", encore " + left);
-      t.appendChild(node("b", null, w.n)); t.appendChild(node("em", null, left));
+      var nb = t.appendChild(node("b", null, w.n));
+      // Un ticket : le nombre d'articles, puis le total.
+      if (artsOf(w.it).length) nb.appendChild(node("small", null, cardSub(w.it, "").replace(/^(?! ·)/, " · ")));
+      t.appendChild(node("em", null, left));
       u.style.left = X(w.a) + "%"; u.style.width = Math.max(0, here - X(w.a)) + "%";
       // Presque finie : le bout qui reste garde six pixels, sans sortir de l'écran.
       l.style.left = "min(" + here + "%,calc(100% - 6px))"; l.style.width = (X(w.e) - here) + "%";
@@ -4421,7 +4532,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     }).map(function(it){ return { it: it, n: titleOf(it), p: Number(it.price) || 0, a: +parseDate(it.purchaseDate), e: +dueDate(it) }; });
     var kept = all.filter(function(w){ return w.e > now; }).sort(function(x, y){ return x.e - y.e; });
     var list = all.filter(function(w){ return w.p > 0; });
-    function at(t){ return list.reduce(function(x, w){ return x + (w.a <= t && w.e > t ? w.p : 0); }, 0); }
+    // Un article suivi à part ne s'ajoute pas au ticket qui le contient déjà.
+    function at(t){
+      var on = list.filter(function(w){ return w.a <= t && w.e > t; }), its = on.map(function(w){ return w.it; });
+      return on.reduce(function(x, w){ return x + priceIn(w.it, its); }, 0);
+    }
     var cur = at(now);
     host.textContent = cover.textContent = "";
     host.hidden = !kept.length; cover.hidden = !cur;
@@ -5138,7 +5253,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var wrap = node("div", "kb-donut");
     var dn = node("div", "kb-dn");
     var R = 50, C = 2 * Math.PI * R, GAP = list.length > 1 ? 2.5 : 0;
-    var weights = list.map(function(it){ var p = Number(it.price); return isFinite(p) && p > 0 ? p : 0; });
+    var weights = list.map(function(it){ return priceIn(it, list); });
     var sum = weights.reduce(function(a, b){ return a + b; }, 0);
     if (!sum) weights = list.map(function(){ return 1; }), sum = list.length;
     var minW = sum * 0.04;                               // un segment reste visible
@@ -5296,7 +5411,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       return d && daysUntil(d) >= 0;
     });
     var covered = 0;
-    gars.forEach(function(it){ var p = Number(it.price); if (isFinite(p) && p > 0) covered += p; });
+    gars.forEach(function(it){ covered += priceIn(it, gars); });
     // Garanties : la part de garantie qui reste, produit par produit.
     var firstG = sorted(gars)[0];
     family("garantie", "Garanties", gars.length ? plural(gars.length, "objet couvert", "objets couverts") : "Aucune en cours",
@@ -5523,6 +5638,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   }
 
   /* ============================================================ inventaire */
+  // Sous le nom d'un ticket : le nombre d'articles, s'il n'est pas déjà dans le nom, et le total.
+  function cardSub(it, label){
+    var n = countArts(artsOf(it).length), p = Number(it.price);
+    return [String(it.name).indexOf(n) === -1 ? n : label, p > 0 && it.type !== "justificatif" ? euro(p, true) : ""].filter(Boolean).join(" · ");
+  }
   function cardNode(it){
     var a = advice(it);
     var d = focusDate(it);
@@ -5550,7 +5670,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var pd = parseDate(it.purchaseDate);
     var when = d ? fmtFull(d) : (pd ? fmtFull(pd) : "sans date");
     var who = it.seller && it.seller.toLowerCase() !== String(it.brand || "").toLowerCase() ? it.seller : "";
-    mid.appendChild(node("span", "sub", ((TYPES[it.type] || {}).label || "Fiche") + (who ? " · " + who : "")));
+    var hit = artHit(it, state.q), label = (TYPES[it.type] || {}).label || "Fiche";
+    mid.appendChild(node("span", "sub", hit ? "Article : " + artName(hit) : artsOf(it).length ? cardSub(it, label) : label + (who ? " · " + who : "")));
     c.appendChild(mid);
 
     // À droite : le chiffre clé dans la couleur du statut, et ce qu'il veut dire.
@@ -6044,10 +6165,16 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var id = state.pendingReceipt, pdf = state.pendingPdf;
     state.pendingReceipt = state.pendingLogo = "";
     state.pendingPdf = "";
-    if (assets){
-      if (id) assets.delete(id).catch(function(){});
-      if (pdf) assets.delete(pdf).catch(function(){});
-    }
+    dropFiles([id, pdf]);
+  }
+  /* Un même ticket peut servir à plusieurs fiches : son image et son PDF ne
+     s'effacent que si plus aucune fiche ne s'en sert. */
+  function fileUsed(id, but){
+    return state.items.some(function(x){ return x.id !== but && (x.receipt === id || x.receiptPdf === id); });
+  }
+  function dropFiles(ids, but){
+    if (!assets) return Promise.resolve();
+    return Promise.all(ids.filter(function(id){ return id && !fileUsed(id, but); }).map(function(id){ return assets.delete(id).catch(function(){}); }));
   }
   function slug(s){
     return String(s || "fiche").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -6058,9 +6185,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   function uniq(key){
     var seen = {}, out = [];
     state.items.forEach(function(it){
-      var v = it[key];
-      if (!v || seen[v]) return;
-      seen[v] = 1; out.push(v);
+      [it].concat(key === "brand" ? artsOf(it) : []).forEach(function(x){
+        var v = x[key];
+        if (!v || seen[v]) return;
+        seen[v] = 1; out.push(v);
+      });
     });
     return out.sort();
   }
@@ -6089,7 +6218,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   // Les catégories utilisées dans l'onglet ouvert, dans l'ordre de la liste, avec leur nombre de fiches.
   function catCounts(){
     var n = {};
-    state.items.forEach(function(it){ var c = inTab(it) && catOf(it).cat; if (c) n[c] = (n[c] || 0) + 1; });
+    state.items.forEach(function(it){
+      var seen = {};
+      if (inTab(it)) catsOf(it).forEach(function(c){ if (c.cat && !seen[c.cat]){ seen[c.cat] = 1; n[c.cat] = (n[c.cat] || 0) + 1; } });
+    });
     state.filters.pcat.forEach(function(k){ n[k] = n[k] || 0; });
     return n;
   }
@@ -6168,6 +6300,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       only.appendChild(below);
       body.appendChild(only);
     } else body.appendChild(ticketCard(it, d));
+    var arts = artsOf(it);
+    if (arts.length) body.appendChild(artList(it));
+    var same = sameTicket(it);
+    if (same) body.appendChild(same);
 
     var v = node("div", "verdict v-" + a.sev);
     v.appendChild(node("b", null, STATUS[a.sev] + " · " + countdown(it) + (d ? " · " + fmtFull(d) : "")));
@@ -6193,7 +6329,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       kvAdd(dl, "Acheté le", parseDate(it.purchaseDate) ? fmtFull(parseDate(it.purchaseDate)) : "");
       kvAdd(dl, "Durée", it.warrantyMonths ? it.warrantyMonths + " mois" : "À préciser");
       kvAdd(dl, "Fin de garantie", d ? fmtFull(d) : "");
-      kvAdd(dl, "Prix payé", it.price ? euro(Number(it.price), true) : "");
+      if (!arts.length) kvAdd(dl, "Prix payé", it.price ? euro(Number(it.price), true) : "");
       kvAdd(dl, "Vendeur", it.seller);
       kvAdd(dl, "N° de série", it.serial);
     } else if (it.type === "abonnement"){
@@ -6244,16 +6380,17 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       kvAdd(dl, "Prochain", d ? fmtFull(d) : "");
     } else {
       kvAdd(dl, "Acheté le", parseDate(it.purchaseDate) ? fmtFull(parseDate(it.purchaseDate)) : "");
-      kvAdd(dl, "Montant", it.price ? euro(Number(it.price), true) : "");
+      if (!arts.length) kvAdd(dl, "Montant", it.price ? euro(Number(it.price), true) : "");
       kvAdd(dl, "Vendeur", it.seller);
     }
-    kvAdd(dl, "Catégorie", catLabel(catOf(it)));
+    if (!arts.length) kvAdd(dl, "Catégorie", catLabel(catOf(it)));
     kvAdd(dl, "Point de vente", it.branch);
     if (isBill(it)){
       kvAdd(dl, "N° de facture", it.invoiceNumber);
-      kvAdd(dl, "Total HT", Number(it.totalHT) ? euro(Number(it.totalHT), true) : "");
-      kvAdd(dl, "TVA", Number(it.tva) ? euro(Number(it.tva), true) : "");
-      kvAdd(dl, "Total TTC", Number(it.totalTTC) && (it.totalHT || Number(it.totalTTC) !== Number(it.price)) ? euro(Number(it.totalTTC), true) : "");
+      // Avec des articles, HT, TVA et TTC sont au bas de leur liste.
+      if (!arts.length) kvAdd(dl, "Total HT", Number(it.totalHT) ? euro(Number(it.totalHT), true) : "");
+      if (!arts.length) kvAdd(dl, "TVA", Number(it.tva) ? euro(Number(it.tva), true) : "");
+      if (!arts.length) kvAdd(dl, "Total TTC", Number(it.totalTTC) && (it.totalHT || Number(it.totalTTC) !== Number(it.price)) ? euro(Number(it.totalTTC), true) : "");
       (Array.isArray(it.otherDates) ? it.otherDates : []).forEach(function(x){
         if (x && DATE_ROLES[x.role] && parseDate(x.date)) kvAdd(dl, DATE_ROLES[x.role], fmtFull(parseDate(x.date)));
       });
@@ -6362,16 +6499,16 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
     var acts = node("div", "acts");
     if (it.type === "garantie"){
-      acts.appendChild(btn("b1", "Lettre SAV", function(){
+      acts.appendChild(btn("b1", "Lettre SAV", function(){ whichArt(it, "Quel article est en panne ?", function(x){
         showDoc("Mise en œuvre de la garantie",
           "Complète les crochets, joins la photo du ticket, envoie en recommandé. Elle s'appuie sur la garantie légale de conformité, celle que le vendeur doit appliquer gratuitement.",
-          savLetter(it), "sav-" + slug(it.name) + ".txt");
-      }, "doc"));
-      acts.appendChild(btn("b1", "Revendre", function(){
+          savLetter(x), "sav-" + slug(x.name) + ".txt");
+      }); }, "doc"));
+      acts.appendChild(btn("b1", "Revendre", function(){ whichArt(it, "Quel article veux-tu revendre ?", function(x){
         showDoc("Annonce de revente",
           "À coller sur Leboncoin ou Vinted. La garantie restante et la preuve d'achat sont l'argument qui fait monter le prix.",
-          resaleListing(it), "annonce-" + slug(it.name) + ".txt");
-      }, "sparkle"));
+          resaleListing(x), "annonce-" + slug(x.name) + ".txt");
+      }); }, "sparkle"));
     }
     if (it.type === "abonnement" && reconduit(it)) acts.appendChild(btn("b1", "Payé — période suivante", function(){ markRenewed(it); }, "cycle"));
     if (it.type === "entretien") acts.appendChild(btn("b1", "Remplacé aujourd'hui", function(){ markRenewed(it); }, "check"));
@@ -6386,6 +6523,117 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     body.appendChild(node("h3", null, "Options"));
     body.appendChild(opts);
     openSheet("shItem");
+  }
+
+  /* ---- les articles d'un ticket, à l'écran ---- */
+  // Une ligne : le nom à gauche, le prix à droite ; dessous, ce qu'on en sait.
+  function artRow(name, price, sub, fn){
+    var r = node("button", "art");
+    r.type = "button";
+    r.appendChild(node("span", "an", name));
+    r.appendChild(node("span", "ap num", price));
+    r.appendChild(node("small", null, sub));
+    r.addEventListener("click", fn);
+    return r;
+  }
+  function artSub(a, seller){
+    return [catLabel(artCat(a, seller)), Number(a.quantity) > 1 ? "Quantité : " + a.quantity : "", byId(a.split) ? "Suivi à part" : ""].filter(Boolean).join(" · ");
+  }
+  // Comme sur le papier : toujours deux décimales, pour que les prix s'alignent.
+  function cents(n){ var t = euro(Number(n), true); return /,/.test(t) ? t : t.replace(/\u00A0/, ",00\u00A0"); }
+  function artPrice(a){ return a.price ? cents(a.price) : "—"; }
+  // Le bas de la liste, comme sur le papier : sous-total et remises s'il y en a, puis le total.
+  function artFoot(o, total, bill){
+    var foot = node("div", "art-foot"), s = artSums(o);
+    function line(label, v, cls){ var l = node("div", cls || ""); l.appendChild(node("span", null, label)); l.appendChild(node("span", "num", v)); foot.appendChild(l); }
+    if (s.off > 0){ line("Sous-total", cents(s.sub)); line("Remises", cents(-s.off)); }
+    if (s.fees > 0) line("Frais", cents(s.fees));
+    if (s.added && s.eco > 0) line("Éco-participation", cents(s.eco));
+    if (bill && Number(o.totalHT)) line("Total HT", cents(o.totalHT));
+    if (bill && Number(o.tva)) line("TVA", cents(o.tva));
+    line(bill ? "Total TTC" : "Total", Number(total) ? cents(total) : "—", "tt");
+    if (!s.added && s.eco > 0) foot.appendChild(node("small", null, "Dont " + cents(s.eco) + " d'éco-participation"));
+    return foot;
+  }
+  var ARTS_SHOWN = 6;
+  function artList(it){
+    var box = node("section", "arts"), list = artsOf(it), rows = node("div");
+    box.appendChild(node("h3", null, "Articles"));
+    function add(a){ rows.appendChild(artRow(artName(a), artPrice(a), artSub(a, it.seller), function(){ openArt(it.id, list.indexOf(a)); })); }
+    list.slice(0, ARTS_SHOWN).forEach(add);
+    box.appendChild(rows);
+    if (list.length > ARTS_SHOWN) box.appendChild(btn("b-sm art-all", "Voir les " + list.length + " articles", function(){
+      var at = rows.children.length;
+      this.remove();
+      list.slice(ARTS_SHOWN).forEach(add);
+      rows.children[at].focus({ preventScroll: true });
+    }));
+    box.appendChild(artFoot(it, it.price, isBill(it)));
+    var gap = artGap(it, it.price, isBill(it));
+    if (gap) box.appendChild(node("p", "note", gap));
+    return box;
+  }
+  function itemRow(x, sub){ return artRow(titleOf(x), Number(x.price) ? cents(x.price) : "", sub, function(){ openItem(x.id); }); }
+  /* Les autres fiches du même papier : le ticket d'un article suivi à part, ou,
+     pour les fiches d'avant, celles qui partagent la même photo. */
+  function sameTicket(it){
+    var from = byId(it.ticketId), box = node("section", "arts");
+    if (from){
+      box.appendChild(node("h3", null, isBill(from) ? "Sur la facture" : "Sur le ticket"));
+      box.appendChild(itemRow(from, "Le prix est déjà compté dans ce total"));
+      return box;
+    }
+    var others = state.items.filter(function(x){
+      return x.id !== it.id && !x.ticketId && !artsOf(x).length && !artsOf(it).length &&
+        (it.receipt && x.receipt === it.receipt || it.receiptPdf && x.receiptPdf === it.receiptPdf);
+    });
+    if (!others.length) return null;
+    box.appendChild(node("h3", null, isBill(it) ? "Aussi sur cette facture" : "Aussi sur ce ticket"));
+    others.forEach(function(x){ box.appendChild(itemRow(x, (TYPES[x.type] || {}).label + (x.archived ? " · Archivée" : ""))); });
+    return box;
+  }
+  // Le détail d'un article, par-dessus la fiche de son ticket.
+  function openArt(id, i){
+    var it = byId(id), a = it && artsOf(it)[i], body = el("artBody"), bill = it && isBill(it);
+    if (!a) return;
+    var own = byId(a.split), d = it.type === "garantie" ? dueDate(own && own.type === "garantie" ? own : it) : null, dl = node("dl", "kv"), b = parseDate(it.purchaseDate);
+    el("artTitle").textContent = artName(a);
+    body.textContent = "";
+    body.appendChild(node("p", "sh-sub", (bill ? "Sur la facture " : "Sur le ticket ") + "« " + it.name + " »"));
+    kvAdd(dl, "Prix payé", artPrice(a));
+    if (Number(a.discount)) kvAdd(dl, "Remise déduite", cents(a.discount));
+    if (Number(a.quantity) > 1) kvAdd(dl, "Quantité", a.quantity);
+    if (Number(a.quantity) > 1 && Number(a.unitPrice)) kvAdd(dl, "Prix à l'unité", cents(a.unitPrice));
+    kvAdd(dl, "Catégorie", catLabel(artCat(a, it.seller)));
+    kvAdd(dl, "Vendeur", it.seller);
+    kvAdd(dl, "Acheté le", b ? fmtFull(b) : "");
+    kvAdd(dl, "Fin de garantie", d ? fmtFull(d) : it.type === "garantie" ? "À préciser" : "");
+    body.appendChild(dl);
+    var acts = node("div", "acts");
+    if (own) acts.appendChild(btn("b1", "Ouvrir sa fiche", function(){ closeSheet("shArt"); openItem(own.id); }, "right"));
+    else if (state.canWrite !== false) acts.appendChild(btn("b1", "Suivre à part", function(){ splitArt(it, i); }, "plus"));
+    if (it.receipt || it.receiptPdf) acts.appendChild(btn("b2", bill ? "Voir la facture" : "Voir le ticket", function(){ openShot(it); }, "doc"));
+    body.appendChild(acts);
+    if (!own) body.appendChild(node("p", "note", "Suivre à part lui crée sa propre fiche, par exemple pour une garantie plus longue. Son prix reste compté une seule fois."));
+    openSheet("shArt");
+  }
+  // Sa propre fiche, préremplie. L'image et le PDF restent ceux du ticket.
+  function splitArt(it, i){
+    var a = artsOf(it)[i];
+    closeSheet("shArt"); closeSheet("shItem");
+    openForm(null, { type: "garantie", name: a.name, brand: a.brand, price: a.price, seller: it.seller, purchaseDate: it.purchaseDate, warrantyMonths: it.warrantyMonths,
+      productCat: artCat(a, it.seller).cat, productSub: artCat(a, it.seller).sub, productPicked: !!a.productCat }, false, { from: it.id, i: i, name: a.name, price: a.price });
+  }
+  // Une lettre ou une annonce parle d'un objet, pas d'un ticket entier.
+  function whichArt(it, ask, then){
+    var list = artsOf(it), body = el("artBody");
+    if (!list.length) return then(it);
+    el("artTitle").textContent = ask;
+    body.textContent = "";
+    var rows = node("section", "arts");
+    list.forEach(function(a){ rows.appendChild(artRow(artName(a), artPrice(a), artSub(a, it.seller), function(){ closeSheet("shArt"); then(artItem(it, a)); })); });
+    body.appendChild(rows);
+    openSheet("shArt");
   }
 
   /* Le ticket de la fiche, quand il n'y a pas encore de photo : un vrai objet,
@@ -6416,17 +6664,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   function confirmDelete(it){
     var box = node("div", "verdict v-passe");
     box.appendChild(node("b", null, "Suppression définitive"));
-    box.appendChild(node("p", null, "Supprimer « " + it.name + " » et sa preuve d'achat ? C'est sans retour."));
+    var kept = [it.receipt, it.receiptPdf].some(function(id){ return id && fileUsed(id, it.id); });
+    box.appendChild(node("p", null, "Supprimer « " + it.name + " »" + (kept ? " ? Le document reste, une autre fiche s'en sert." : " et sa preuve d'achat ?") + " C'est sans retour."));
     var acts = node("div", "acts");
     acts.appendChild(btn("b3", "Oui, supprimer", function(){
-      var receipt = it.receipt, pdf = it.receiptPdf;
-      itemRef(it.id).delete().then(function(){
-        if (!assets) return null;
-        return Promise.all([
-          receipt ? assets.delete(receipt).catch(function(){}) : null,
-          pdf ? assets.delete(pdf).catch(function(){}) : null
-        ]);
-      }).then(function(){
+      itemRef(it.id).delete().then(function(){ return dropFiles([it.receipt, it.receiptPdf], it.id); }).then(function(){
         closeSheet("shItem");
         toast("Fiche supprimée");
       }).catch(writeError);
@@ -6445,7 +6687,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
   function applyKind(){
     document.querySelectorAll("#form [data-for]").forEach(function(n){
-      n.hidden = n.dataset.for.split(",").indexOf(formType) === -1;
+      n.hidden = n.dataset.for.split(",").indexOf(formType) === -1 || n.id === "formCat" && state.formArts;
     });
     document.querySelectorAll("#kinds .kind").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.dataset.type === formType));
@@ -6580,8 +6822,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       if (formCatPick) formCatPick.suggest(el("f_name").value, el("f_brand").value, el("f_seller").value);
     });
   });
-  function openForm(id, seed, ticket){
+  function openForm(id, seed, ticket, split){
     state.editing = id || null;
+    state.pendingSplit = split || null;
     // Avec un ticket, une facture ou un e-mail, la durée de garantie est celle
     // qui y est écrite. Sinon elle reste à préciser : on n'en invente jamais.
     state.fromTicket = !!(seed || ticket || state.pendingReceipt || state.pendingPdf);
@@ -6606,13 +6849,18 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     formCat = { cat: g.cat, sub: g.sub, picked: it ? !!(HAS_CAT[it.type] && catRow(it.productCat)) : !!(seed && seed.productPicked) };
     formCatPick = catPickers(el("formCat"), formCat, "f_");
     // Ce que porte le papier et que le formulaire ne montre pas suit la fiche.
-    state.pendingPaper = it ? null : seed && seed.doc ? paperOf(seed) : ticket && state.scanMode === "facture" ? { doc: "facture" } : null;
+    state.pendingPaper = it ? null : seed && (seed.doc || seed.multi) ? paperOf(seed) : ticket && state.scanMode === "facture" ? { doc: "facture" } : null;
     var isPaper = it ? isBill(it) : !!state.pendingPaper && state.pendingPaper.doc === "facture";
     el("rowInvoice").hidden = !isPaper;
+    // La catégorie d'un ticket est celle de chacun de ses articles.
+    var nArts = artsOf(it || state.pendingPaper).length;
+    state.formArts = nArts > 0;
     var says = [];
     if (!it && seed && !TYPES[seed.type]) says.push((isPaper ? "La facture" : "Le ticket") + " n'entre dans aucun des quatre types : choisis le type toi-même.");
     if (!it && state.pendingPdf) says.push("Facture PDF jointe, avec sa première page en image : elle servira de preuve d'achat au SAV et à la revente.");
+    else if (split) says.push("Cette fiche garde le ticket, et chacun renvoie vers l'autre. Son prix n'est compté qu'une fois.");
     else if (!it && state.pendingReceipt) says.push((isPaper ? "Photo de la facture jointe" : "Photo du ticket jointe") + " : elle servira de preuve d'achat au SAV et à la revente.");
+    if (!it && nArts) says.push("Les " + nArts + " articles sont gardés avec la fiche.");
     el("formNote").hidden = !says.length;
     el("formNote").textContent = says.join(" ");
     applyKind(); prefill();
@@ -6655,7 +6903,13 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       demo: ex ? !!ex.demo : false,
       createdAt: ex && ex.createdAt ? ex.createdAt : new Date().toISOString()
     };
-    Object.assign(body, catFields(body, formCat.cat, formCat.sub, formCat.picked));
+    Object.assign(body, catFields(body, state.formArts ? "" : formCat.cat, formCat.sub, formCat.picked));
+    // Un article suivi à part garde le papier de son ticket, et le lien avec lui.
+    var split = ex ? null : state.pendingSplit, from = split && byId(split.from);
+    if (from){
+      ["receipt", "receiptPdf", "logo", "doc", "branch", "invoiceNumber"].forEach(function(k){ if (from[k]) body[k] = from[k]; });
+      body.ticketId = from.id;
+    }
     if (ex) Object.keys(ex).forEach(function(k){
       if (k !== "id" && !(k in body)) body[k] = ex[k];
     });
@@ -6663,14 +6917,21 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       Object.keys(state.pendingPaper).forEach(function(k){ if (!(k in body)) body[k] = state.pendingPaper[k]; });
       if (body.seller !== state.pendingPaper.seller) body.branch = "";
     }
-    if (!el("rowInvoice").hidden) body.invoiceNumber = data.invoiceNumber || "";
+    if (!from && !el("rowInvoice").hidden) body.invoiceNumber = data.invoiceNumber || "";
     if (ex && body.type === "abonnement"){
       var hist = priceStep(ex, body.amount);
       if (hist) body.priceHistory = hist;
     }
     var ref = state.editing ? itemRef(state.editing) : itemsCol().doc();
     ref.set(body).then(function(){
+      if (!from) return;
+      var list = (byId(from.id) || from).articles.slice(), a = list[split.i];
+      if (!a || a.name !== split.name || a.price !== split.price) return;
+      list[split.i] = Object.assign({}, a, { split: ref.id });
+      return itemRef(from.id).update({ articles: list });
+    }).then(function(){
       b.disabled = false;
+      state.pendingSplit = null;
       closeSheet("shForm");
       pulseLogo();
       toast(state.editing ? "Fiche mise à jour" : "Fiche enregistrée");
@@ -6780,8 +7041,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     "- \"aucun\" pour ce qui ne laisse rien à garder : un repas, un café, des courses alimentaires, du carburant, un billet déjà utilisé.\n" +
     "N'attribue jamais un type par défaut : en cas de doute, \"justificatif\" si le ticket vaut d'être conservé, sinon \"aucun\". " +
     "Si le document mêle des courses ordinaires et un bien durable, retiens le bien durable. " +
-    "warrantyMonths : lis toutes les garanties écrites (« Garantie : 24 mois », « GTIE 2A », « garantie constructeur 1 an », « extension de garantie 3 ans », « garantie +3 ans », « 25 ans de garantie », « garantie à vie ») et garde la plus longue, en mois, telle qu'elle est écrite, même courte (« garantie 6 mois » donne 6) ; « +3 ans » ou « 3 ans supplémentaires » s'ajoute aux 24 mois légaux ; « à vie » vaut 120 ; sans aucune durée écrite sur le document, laisse warrantyMonths vide : n'applique jamais 24 mois d'office. " +
-    "« Vices cachés » et « retour sous 30 jours » ne sont pas des garanties. " +
+    "warrantyMonths : lis toutes les garanties écrites (« Garantie : 24 mois », « GTIE 2A », « garantie constructeur 1 an », « extension de garantie 3 ans », « garantie +3 ans », « 25 ans de garantie », « garantie à vie ») et garde la plus longue, en mois, telle qu'elle est écrite, même courte (« garantie 6 mois » donne 6) ; « +3 ans » ou « 3 ans supplémentaires » s'ajoute aux 24 mois légaux ; « à vie » vaut 120 ; une durée peut être écrite en lettres ou coupée sur plusieurs lignes (« garantie légale de / conformité de deux ans à compter » donne 24) ; sans aucune durée écrite sur le document, laisse warrantyMonths vide : n'applique jamais 24 mois d'office. " +
+    "« Vices cachés », « retour sous 30 jours », un délai d'échange, de remboursement ou de rétractation ne sont pas des garanties. " +
     "seller est la marque du vendeur. Regarde d'abord le logo du magasin, en général en haut : ce logo est la marque du vendeur (logo Darty : \"Darty\"). Il peut être une marque que tu ne connais pas, écrite en simples lettres (« NORDIKALINE » en grand : \"NordikaLine\"). Un titre de colonne (« Articles », « Quantité ») n'est jamais le vendeur. " +
     "Le logo passe avant la raison sociale écrite en petit (logo Intersport et texte « SAS POLYGO » : \"Intersport\"). " +
     "Écris la marque proprement : \"Darty\", ni « DARTY » ni « Darty Bordeaux Lac ». La ville ou le nom du magasin va dans branch, jamais dans seller. " +
@@ -6790,13 +7051,19 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     "brand est la marque du produit (Samsung, Bosch, Logitech, ou la marque propre de l'enseigne comme Rockrider ou Dexter ; iPhone donne Apple). " +
     "price et les totaux : le total payé est le net après remises (« Net à payer », « Total net »), jamais le sous-total, le HT, la TVA, l'argent donné en espèces ni le rendu. " +
     "Laisse une chaîne vide pour tout ce qui n'apparaît pas, n'invente rien. " +
-    "name est l'article principal, pas le magasin. price est son prix en euros, en chiffres, point décimal, jamais le total d'un ticket à plusieurs articles. " +
-    "Si le document porte plusieurs biens qui valent d'être suivis (au moins 15 €), liste-les tous dans articles, le plus cher en premier, chacun avec son prix TTC ; " +
-    "n'y mets jamais l'éco-participation, les frais de port, les remises, les extensions de garantie ni les lignes de courses alimentaires. Avec un seul bien, articles reste une liste vide. " +
+    "name est l'article principal, pas le magasin. price est son prix en euros, en chiffres, point décimal, jamais le total d'un ticket à plusieurs articles ; l'application garde une seule fiche pour tout le document. " +
+    "articles : tous les articles du document, dans l'ordre du papier, même à petit prix, même les courses, 60 au maximum. Deux lignes identiques restent deux articles. " +
+    "Pour chacun : name, brand, quantity, unitPrice, price, discount, categorie, sousCategorie. price est le prix payé pour toute la ligne, remise de cet article déduite ; discount est cette remise, en positif. " +
+    "Un titre de rayon (« OUTILLAGE », « QUINCAILLERIE », « ELECTRICITE-PLOMBERIE ») n'est ni un article ni une partie du nom ; le code-barres, la référence de caisse et la lettre du taux de TVA (« H 3276007183252 ») non plus. " +
+    "« TRANS » peut vouloir dire transparent : n'ignore que les vraies lignes de paiement (carte bancaire, espèces, rendu, numéro de transaction). " +
+    "quantity et unitPrice seulement s'ils sont imprimés (« 2 x 4,50 », une colonne Qté). Un chiffre en début de ligne n'est une quantité que si le ticket le confirme : « 2 ROULEAU ADHESIF 29.90 » garde le 2 dans le nom, 29.90 dans price, et laisse quantity et unitPrice vides. " +
+    "L'éco-participation, les frais, les remises sur tout le ticket et les extensions de garantie ne sont pas des articles : remise est le total des remises qui ne visent pas un article, frais celui des frais de port ou de service. " +
+    "ecoPart est l'éco-participation du document. « Dt Ecopart. » veut dire « dont » : elle est déjà comprise dans les prix, ne l'ajoute pas et laisse ecoAjoutee à false ; ecoAjoutee vaut true seulement si le document l'ajoute en plus des prix pour arriver au total. " +
+    "N'invente jamais un article ni un prix : un nom ou un prix illisible reste vide. Un document à un seul article garde la même liste, avec cet article. " +
     "Les montants sont toujours TTC, ce que le client a payé. " +
     "total est le total payé du document, en euros. Pour un ticket dans une autre monnaie, donne le montant débité en euros s'il est imprimé, sinon laisse total et price vides. " +
     "doutes signale chaque champ que tu n'as pas pu lire avec certitude, avec une phrase courte en français pour l'utilisateur : clés possibles name, seller, purchaseDate, total, amount, nextDate, articles, invoiceNumber. " +
-    "Un champ illisible reste vide et figure dans doutes : ne devine jamais. Vérifie que la somme des articles moins les remises tombe sur le total ; sinon remplis doutes.articles. " +
+    "Un champ illisible reste vide et figure dans doutes : ne devine jamais. Vérifie que la somme des articles, moins remise, plus frais, tombe sur le total ; sinon garde la liste telle que tu l'as lue et remplis doutes.articles. " +
     "categorie dit ce qu'est le produit, sans rien changer au type, à la garantie ni aux dates. Prends une clé de cette liste, et pour sousCategorie une des clés entre parenthèses, ou une chaîne vide : " +
     PRODUCTS.map(function(p){ return p[0] + (p[5].length ? " (" + p[5].map(function(s){ return s[0] + " = " + s[1]; }).join(", ") + ")" : ""); }).join(" ; ") + ". " +
     "Chaque article a sa propre categorie et sa propre sousCategorie ; au niveau du document, ce sont celles de l'article principal. Le nom du produit décide, jamais un magasin généraliste. Dans le doute, categorie vaut \"autre\" : ne devine jamais. " +
@@ -6806,9 +7073,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     "Réponds uniquement par un objet JSON, sans texte autour, avec exactement ces clés :\n" +
     '{"type":"garantie|abonnement|peremption|entretien|justificatif|aucun","name":"","brand":"","seller":"","purchaseDate":"AAAA-MM-JJ",' +
     '"price":"","serial":"","warrantyMonths":"","amount":"","period":"mensuel|annuel|trimestriel|hebdo","nextDate":"AAAA-MM-JJ",' +
-    '"paoMonths":"","expiryDate":"AAAA-MM-JJ","categorie":"","sousCategorie":"","articles":[{"name":"","brand":"","price":"","categorie":"","sousCategorie":""}],"total":"","document":"ticket|facture|ticket_cb|avoir|rachat","branch":"","invoiceNumber":"","totalHT":"","tva":"","autresDates":[{"date":"AAAA-MM-JJ","role":""}],"ressemble":"ticket|facture|","doutes":{},"logo":true,"lisible":true,"commentaire":""}\n' +
+    '"paoMonths":"","expiryDate":"AAAA-MM-JJ","categorie":"","sousCategorie":"","articles":[{"name":"","brand":"","quantity":"","unitPrice":"","price":"","discount":"","categorie":"","sousCategorie":""}],"remise":"","frais":"","ecoPart":"","ecoAjoutee":false,"total":"","document":"ticket|facture|ticket_cb|avoir|rachat","branch":"","invoiceNumber":"","totalHT":"","tva":"","autresDates":[{"date":"AAAA-MM-JJ","role":""}],"ressemble":"ticket|facture|","doutes":{},"logo":true,"lisible":true,"commentaire":""}\n' +
     'Exemple : {"type":"garantie","name":"Lave-linge WAN28","brand":"Bosch","seller":"Darty","purchaseDate":"2026-03-14",' +
-    '"price":"549","serial":"","warrantyMonths":"","amount":"","period":"","nextDate":"","paoMonths":"","expiryDate":"","categorie":"electromenager","sousCategorie":"gros","articles":[],"lisible":true,"commentaire":""}\n';
+    '"price":"549","serial":"","warrantyMonths":"","amount":"","period":"","nextDate":"","paoMonths":"","expiryDate":"","categorie":"electromenager","sousCategorie":"gros","articles":[{"name":"Lave-linge WAN28","brand":"Bosch","quantity":"","unitPrice":"","price":"549","discount":"","categorie":"electromenager","sousCategorie":"gros"}],"remise":"","frais":"","ecoPart":"","ecoAjoutee":false,"total":"549","lisible":true,"commentaire":""}\n';
   var SCAN_PROMPT = "Tu lis la photo d'un ticket de caisse, d'une facture (une image par page) ou de l'étiquette d'un produit, pour une application française qui suit les dates de garantie, d'abonnement et de péremption.\n" + SHAPE + RULES;
   /* Le bouton utilisé décide du type de papier. Le lecteur gratuit du site lit
      la même première ligne que Claude dans l'artefact. */
@@ -7398,7 +7665,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         if (v) kept[k] = v;
       });
       if (data.lisible !== false){
-        kept.articles = cleanArticles(data.articles, kept.seller);
+        readArts(kept, data);
         // « objet » : ce que nomme un ticket sans rien à suivre, lu par le lecteur du site.
         setCat(kept, readCat(data.categorie, data.sousCategorie, kept.name || data.objet, kept.brand, kept.seller));
         kept.total = String(data.total == null ? "" : data.total).replace(",", ".").replace(/[^\d.]/g, "");
@@ -7422,32 +7689,53 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (sheetOpen("shScan")) sound(errMsg ? "non" : Object.keys(kept.doutes || {}).length ? "verifie" : "lu");
   }
 
+  // Les articles lus, et si le document est un ticket à plusieurs articles.
+  function readArts(kept, data){
+    kept.articles = cleanArticles(data.articles, kept.seller);
+    ["remise", "frais", "ecoPart"].forEach(function(k){ kept[k] = money(data[k]); });
+    kept.ecoAjoutee = data.ecoAjoutee === true;
+    kept.multi = kept.articles.length > 1 && !/^(?:abonnement|peremption)$/.test(kept.type || "") && !/^(?:avoir|rachat|ticket_cb)$/.test(data.document || "");
+  }
+  /* Ce qui s'enregistre : une seule fiche. À plusieurs articles, elle porte le
+     nom du magasin et le total payé ; à un seul, elle est celle de l'objet. */
+  function oneSheet(kept){
+    if (!kept.multi) return kept;
+    var list = kept.articles.filter(function(a){ return a.name || Number(a.price) > 0; }), one = list.length === 1 && list[0];
+    var out = one ? articleOf(kept, one, kept.brand) : Object.assign({}, kept, { brand: "", productCat: "", productSub: "", articles: list });
+    out.multi = list.length > 1;
+    out.name = kept.named && kept.name || (one ? one.name : ticketName(kept.seller, list.length, kept.doc === "facture"));
+    out.price = kept.total || one && one.price || "";
+    if (out.type === "entretien") out.type = Number(out.warrantyMonths) > 0 ? "garantie" : "justificatif";
+    return out;
+  }
+
   function setCat(o, c){ o.productCat = c.cat; o.productSub = c.sub; return o; }
   // Les listes de catégorie d'un document lu ou d'un de ses articles : `o` est mis à jour à chaque choix.
-  function scanCat(host, o, id){
+  function scanCat(host, o, id, then){
     var c = { cat: o.productCat, sub: o.productSub, picked: !!o.productPicked };
-    return catPickers(host, c, id, function(){ setCat(o, c); o.productPicked = c.picked; });
+    return catPickers(host, c, id, function(){ setCat(o, c); o.productPicked = c.picked; if (then) then(); });
   }
 
   // Ce que porte le papier : gardé avec chaque fiche tirée de ce document.
   function paperOf(kept){
     var out = { doc: kept.doc || "", branch: kept.branch || "", seller: kept.seller || "" };
     if (kept.doc === "facture") Object.assign(out, { invoiceNumber: kept.invoiceNumber || "", totalHT: kept.totalHT || "", tva: kept.tva || "", totalTTC: kept.total || "", otherDates: kept.autresDates || [] });
+    if (kept.multi) Object.assign(out, artFields(kept));
     return out;
   }
 
   /* Les champs qui comptent, toujours visibles et modifiables. Un champ dont
      la lecture n'est pas sûre est entouré, avec la raison juste en dessous. */
-  function scanFields(kept, known, multi){
+  // Le titre suit : un champ corrigé n'est plus à vérifier.
+  function recount(){
+    var h = document.querySelector("#scanPane .scan-mini h3"), left = document.querySelectorAll("#scanPane .why").length;
+    if (h && /à vérifier$|^Vérifie la date/.test(h.textContent)) h.textContent = left ? plural(left, "point") + " à vérifier" : "Vérifie la date et le total";
+  }
+  function scanFields(kept, known, multi, arts){
     var box = node("div", "checks"), doubts = kept.doutes || {}, sub = kept.type === "abonnement", back = kept.document === "rachat", bill = kept.doc === "facture";
     // Une valeur corrigée à la main : ce qui en dépendait ne tient plus.
     function forget(keys){ keys.forEach(function(k){ kept[k] = ""; var row = document.querySelector('#scanPane [data-kv="' + k + '"]'); if (row) row.remove(); }); }
     if (!kept.total && !sub && !doubts.total && !multi) kept.total = kept.price || "";
-    // Le titre suit : un champ corrigé n'est plus à vérifier.
-    function recount(){
-      var h = document.querySelector("#scanPane .scan-mini h3"), left = box.querySelectorAll(".why").length;
-      if (h && /à vérifier$/.test(h.textContent)) h.textContent = left ? plural(left, "point") + " à vérifier" : "Vérifie la date et le total";
-    }
     var tied = !back && !multi && (!kept.price || Number(kept.price) === Number(kept.total));
     if (tied && !sub) kept.price = kept.total;
     function field(key, label, type, onSet){
@@ -7476,13 +7764,21 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     }
     var pick = null;
     function follow(){ if (pick) pick.suggest(kept.name, kept.brand, kept.seller); }
-    if (known && !multi) box.appendChild(field("name", sub ? "Abonnement" : "Nom de la fiche", "text", follow));
+    // Le nom d'un ticket suit le magasin et le nombre d'articles, tant qu'il n'est pas tapé à la main.
+    function rename(){
+      if (!multi || kept.named) return;
+      var n = oneSheet(kept).name, inp = box.querySelector('[data-k="name"]');
+      kept.name = n;
+      if (inp) inp.value = n;
+    }
+    if (multi){ kept.name = oneSheet(kept).name; arts.onCount = rename; }
+    if (known || multi) box.appendChild(field("name", sub ? "Abonnement" : "Nom de la fiche", "text", function(){ kept.named = !!kept.name; follow(); }));
     if (!multi && (!known || HAS_CAT[kept.type])){
       var cats = node("div", "cats");
       pick = scanCat(cats, kept, "scan_");
       box.appendChild(cats);
     }
-    box.appendChild(field("seller", sub ? "Fournisseur" : bill ? "Vendeur" : "Magasin", "text", function(){ forget(["branch"]); follow(); }));
+    box.appendChild(field("seller", sub ? "Fournisseur" : bill ? "Vendeur" : "Magasin", "text", function(){ forget(["branch"]); follow(); rename(); }));
     if (state.pendingLogo && logoSize(state.pendingLogo)){
       var lg = node("div", "tk-logo"), ink = node("span", "ink"), z = logoSize(state.pendingLogo);
       ink.innerHTML = inkSvg(state.pendingLogo, "", z.w, z.h);
@@ -7501,20 +7797,107 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         var d = parseDate(kept.purchaseDate);
         if (kept.validite && d) kept.expiryDate = toISO(addMonths(d, kept.validite));
       }));
-      two.appendChild(field("total", back ? "Montant reçu (€)" : kept.document === "avoir" ? "Montant (€)" : bill ? "Total TTC (€)" : "Total payé (€)", "number", function(){ if (tied) kept.price = kept.total; forget(["totalHT", "tva"]); }));
+      two.appendChild(field("total", back ? "Montant reçu (€)" : kept.document === "avoir" ? "Montant (€)" : bill ? "Total TTC (€)" : "Total payé (€)", "number", function(){ if (tied) kept.price = kept.total; forget(["totalHT", "tva"]); if (arts) arts.total(); }));
     }
     box.appendChild(two);
-    if (doubts.articles) box.appendChild(node("p", "why", String(doubts.articles)));
+    if (doubts.articles && !multi) box.appendChild(node("p", "why", String(doubts.articles)));
     return box;
   }
 
-  // Le même ticket, déjà dans l'inventaire : même magasin, même jour, même montant.
+  /* La liste complète du ticket, avec le total en bas. Un appui ouvre un
+     article pour corriger son nom, son prix ou sa catégorie, ou le retirer. */
+  function scanArts(kept){
+    var bill = kept.doc === "facture", box = node("section", "arts edit"), rows = node("div"), foot = node("div"), open = null;
+    box.appendChild(node("h3", null, "Articles"));
+    box.appendChild(node("p", "note", "Touche un article pour le corriger."));
+    box.appendChild(rows);
+    function total(){
+      var gap = artGap(kept, kept.total, bill);
+      foot.textContent = "";
+      foot.appendChild(artFoot(kept, kept.total, bill));
+      if (gap) foot.appendChild(node("p", "why", gap));
+      recount();
+    }
+    function row(a){
+      var cell = node("div", "art-e"), line = artRow("", "", "", function(){
+        var was = open === cell;
+        if (open) open.shut();
+        if (!was) show();
+      }), why = null, form = null;
+      cell.appendChild(line);
+      function paint(){
+        line.children[0].textContent = artName(a);
+        line.children[1].textContent = artPrice(a);
+        line.children[2].textContent = artSub(a, kept.seller);
+        if (why){ why.remove(); why = null; }
+        var say = !a.name || a.doute === "nom" ? "Nom à vérifier" : !a.price || a.doute === "prix" ? "Prix à vérifier" : "";
+        if (say){ why = node("span", "why", say); line.appendChild(why); }
+      }
+      function input(label, type, v, fn){
+        var lab = node("label", "f"), inp = document.createElement("input");
+        lab.appendChild(node("span", null, label));
+        inp.type = type; inp.value = v;
+        if (type === "number"){ inp.min = "0"; inp.step = "0.01"; inp.inputMode = "decimal"; }
+        inp.addEventListener("input", function(){ fn(inp.value.trim()); paint(); total(); });
+        lab.appendChild(inp);
+        form.appendChild(lab);
+        return inp;
+      }
+      function show(){
+        open = cell;
+        line.setAttribute("aria-expanded", "true");
+        form = node("div", "art-form");
+        var cats = node("div", "cats"), pick = null;
+        cell.first = input("Nom", "text", a.name, function(v){ a.name = v.slice(0, 80); if (a.doute === "nom") delete a.doute; pick.suggest(a.name, a.brand, kept.seller); });
+        // Un prix corrigé est celui de la ligne : le prix à l'unité et la remise lus ne valent plus.
+        input("Prix payé (€)", "number", a.price ? Number(a.price).toFixed(2) : "", function(v){ a.price = money(v); a.unitPrice = a.discount = ""; if (a.doute === "prix") delete a.doute; });
+        pick = scanCat(cats, a, "scan_" + kept.articles.indexOf(a) + "_", paint);
+        form.appendChild(cats);
+        form.appendChild(btn("b-sm", "Retirer cet article", function(){
+          kept.articles.splice(kept.articles.indexOf(a), 1);
+          open = null;
+          cell.remove();
+          count();
+        }, "trash"));
+        cell.appendChild(form);
+      }
+      cell.shut = function(){ open = null; line.setAttribute("aria-expanded", "false"); if (form) form.remove(); form = null; };
+      cell.show = show;
+      line.setAttribute("aria-expanded", "false");
+      paint();
+      rows.appendChild(cell);
+      return cell;
+    }
+    function count(){ total(); if (box.onCount) box.onCount(); }
+    kept.articles.forEach(row);
+    box.appendChild(btn("b-sm art-all", "Ajouter un article", function(){
+      if (kept.articles.length >= MOST_ARTS){ toast(MOST_ARTS + " articles au maximum"); return; }
+      var a = { name: "", brand: "", quantity: "", unitPrice: "", price: "", discount: "", productCat: "autre", productSub: "" };
+      kept.articles.push(a);
+      if (open) open.shut();
+      var cell = row(a);
+      cell.show();
+      count();
+      cell.first.focus();
+    }, "plus"));
+    box.appendChild(foot);
+    box.total = total;
+    total();
+    return box;
+  }
+
+  /* Le même ticket, déjà dans l'inventaire : même magasin, même jour, même
+     total. Une fiche d'avant peut porter le prix d'un seul de ses articles. */
   function alreadyKept(kept){
     if (!kept.purchaseDate) return null;
-    var shop = simplify(kept.seller), sums = [kept.total, kept.price].concat((kept.articles || []).map(function(a){ return a.price; })).map(Number).filter(function(n){ return n > 0; });
+    function same(a, b){ return Number(a) > 0 && Math.abs(Number(a) - Number(b)) < 0.005; }
+    var shop = simplify(kept.seller), sums = [kept.total, kept.price], parts = sums.concat((kept.articles || []).map(function(a){ return a.price; }));
     return live().filter(function(it){
-      if (it.purchaseDate !== kept.purchaseDate) return false;
-      var near = shop && simplify(it.seller) === shop, money = sums.some(function(n){ return Math.abs(n - Number(it.price)) < 0.005; });
+      if (it.purchaseDate !== kept.purchaseDate || it.ticketId) return false;
+      var near = shop && simplify(it.seller) === shop;
+      // Une fiche qui connaît le total de son papier ne se compare que par lui.
+      var whole = artsOf(it).length ? it.price : it.totalTTC;
+      var money = whole && Number(kept.total) ? same(kept.total, whole) : parts.some(function(n){ return same(n, it.price); });
       return near && money || kept.document === "ticket_cb" && money;
     })[0] || null;
   }
@@ -7561,48 +7944,19 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (twin){
       var tw = node("div", "verdict v-proche");
       tw.appendChild(node("b", null, kept.document === "ticket_cb" ? "Paiement d'un achat déjà suivi" : bill ? "Facture déjà enregistrée ?" : "Ticket déjà enregistré ?"));
-      tw.appendChild(node("p", null, "« " + twin.name + " » a la même date et le même montant."));
+      tw.appendChild(node("p", null, "« " + twin.name + " » a la même date et le même " + (artsOf(twin).length ? "total." : "montant.")));
       p.appendChild(tw);
     }
 
-    var arts = (kept.articles || []);
-    var multi = known && arts.length > 1 && (kept.type === "garantie" || kept.type === "justificatif");
-    var picks = arts.map(function(a, i){ return i === 0; });
-    if (multi){
-      var box2 = node("fieldset", "picklist");
-      box2.appendChild(node("legend", null, plural(arts.length, "article") + " sur ce document — coche ceux à suivre"));
-      arts.forEach(function(a, i){
-        var row = node("label", "pickrow"), cats = node("div", "cats");
-        var cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = picks[i];
-        cats.hidden = !picks[i];
-        cb.addEventListener("change", function(){
-          picks[i] = cb.checked;
-          cats.hidden = !cb.checked;
-          var n = picks.filter(Boolean).length;
-          saveBtn.disabled = n === 0;
-          saveBtn.lastChild.textContent = n > 1 ? "Confirmer " + n + " fiches" : "Confirmer";
-        });
-        row.appendChild(cb);
-        var tx = node("span", "pk-name", (a.brand && simplify(a.name).indexOf(simplify(a.brand)) === -1 ? a.brand + " " : "") + a.name);
-        row.appendChild(tx);
-        row.appendChild(node("span", "pk-price num", a.price ? euro(Number(a.price), true) : ""));
-        box2.appendChild(row);
-        scanCat(cats, a, "scan_" + i + "_");
-        cats.querySelectorAll("select").forEach(function(s){ s.setAttribute("aria-label", s.previousSibling.textContent + " de " + a.name); });
-        box2.appendChild(cats);
-      });
-      p.appendChild(box2);
-    }
-
+    var multi = !errMsg && !!kept.multi, arts = multi ? scanArts(kept) : null;
+    if (multi) p.appendChild(arts);
     if (!errMsg){
-      p.appendChild(scanFields(kept, known, multi));
+      p.appendChild(scanFields(kept, known, multi, arts));
       var dl = node("dl", "kv"), edited = { name: 1, seller: 1, purchaseDate: 1, invoiceNumber: 1 };
       if (kept.type === "abonnement") edited = { name: 1, seller: 1, nextDate: 1, amount: 1, invoiceNumber: 1 };
       Object.keys(SCAN_LABELS).forEach(function(k){
         if (edited[k] || k === "price" && Number(kept.price) === Number(kept.total) || k === "type" && !known) return;
-        if (multi && (k === "name" || k === "brand" || k === "price")) return;
+        if (multi && (k === "name" || k === "brand" || k === "price" || k === "totalHT" || k === "tva")) return;
         if (!kept[k]) return;
         var val;
         if (k === "type") val = known ? TYPES[kept.type].label : "aucun type à suivre";
@@ -7627,69 +7981,34 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (known && Object.keys(kept).length > 1){
       saveBtn = btn("b1", "Confirmer", function(){
         state.scanConsumed = true;
-        if (multi) quickSaveMany(kept, arts.filter(function(a, i){ return picks[i]; }));
-        else quickSave(kept);
+        quickSave(oneSheet(kept));
       }, "check");
       acts.appendChild(saveBtn);
       acts.appendChild(btn("b2", "Tous les champs", function(){
         state.scanConsumed = true;
         closeSheet("shScan");
-        // La catégorie choisie sur la ligne de l'article principal suit dans le formulaire.
-        var own = multi && arts.filter(function(a){ return a.name === kept.name; })[0];
-        openForm(null, own ? articleOf(kept, own, kept.brand) : kept);
+        openForm(null, oneSheet(kept));
       }));
     } else {
       acts.appendChild(btn("b1", bill ? "Garder la facture" : "Garder le ticket", function(){
         state.scanConsumed = true;
-        keepReceipt(kept);
+        keepReceipt(oneSheet(kept));
       }, "doc"));
       acts.appendChild(btn("b2", "Saisir à la main", function(){
         state.scanConsumed = true;
         closeSheet("shScan");
-        openForm(null, Object.keys(kept).length > 1 ? kept : null, true);
+        openForm(null, Object.keys(kept).length > 1 ? oneSheet(kept) : null, true);
       }, "pencil"));
       acts.appendChild(btn("b2", "Ne rien garder", function(){ closeSheet("shScan"); }));
     }
     p.appendChild(acts);
+    if (multi) recount();
   }
 
-  function cleanArticles(list, seller){
-    if (!Array.isArray(list)) return [];
-    return list.map(function(a){
-      if (!a || typeof a !== "object") return null;
-      var name = String(a.name || "").trim();
-      if (!name) return null;
-      var price = String(a.price || "").replace(",", ".").replace(/[^\d.]/g, "");
-      var brand = String(a.brand || "").trim().slice(0, 40);
-      return setCat({ name: name.slice(0, 80), brand: brand, price: price }, readCat(a.categorie, a.sousCategorie, name, brand, seller));
-    }).filter(Boolean).slice(0, 8);
-  }
-
-  /* Une fiche par article coché, chacune avec sa catégorie. Le ticket et la
-     facture sont partagés : le même justificatif vaut pour chacun. */
+  // Un seul article reste sur le ticket : la fiche est la sienne, comme avant.
   function articleOf(kept, a, brand){
     return Object.assign({}, kept, { name: a.name, brand: a.brand || brand || "", price: a.price, productCat: a.productCat, productSub: a.productSub, productPicked: a.productPicked });
   }
-  function quickSaveMany(kept, chosen){
-    if (!chosen.length) return;
-    if (chosen.length === 1){
-      quickSave(articleOf(kept, chosen[0], kept.brand));
-      return;
-    }
-    if (!canStore()){ toast("Stockage indisponible"); return; }
-    var n = 0;
-    Promise.all(chosen.map(function(a){
-      var body = scanBody(articleOf(kept, a));
-      return itemsCol().doc().set(body).then(function(){ n += 1; });
-    })).then(function(){
-      state.pendingReceipt = state.pendingLogo = "";
-      state.pendingPdf = "";
-      closeSheet("shScan");
-      pulseLogo();
-      toast(plural(n, "fiche enregistrée", "fiches enregistrées"));
-    }).catch(writeError);
-  }
-
   function quickSave(kept){
     if (!canStore()){ toast("Stockage indisponible"); return; }
     var body = scanBody(kept);
@@ -7770,6 +8089,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         return;
       }
       setCat(kept, readCat(data.categorie, data.sousCategorie, kept.name, kept.brand, kept.seller));
+      kept.total = money(data.total);
+      readArts(kept, data);
+      kept = oneSheet(kept);
       var offer = subscriptionOffer(kept, function(){ closeSheet("shMail"); el("mailText").value = ""; });
       if (offer){
         var host = el("mailStatus");
@@ -7965,6 +8287,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
      série, les notes ni le lien de résiliation. */
   function shareCard(it){
     var sub = it.type === "abonnement", p = Number(sub ? it.amount : it.price), b = parseDate(it.purchaseDate), d = dueDate(it), L = [titleOf(it)];
+    artsOf(it).forEach(function(a){ L.push("– " + (Number(a.quantity) > 1 ? a.quantity + " × " : "") + artName(a) + (a.price ? " : " + artPrice(a) : "")); });
     if (it.seller) L.push("Vendeur : " + it.seller);
     if (b) L.push("Date d'achat : " + fmtFull(b));
     if (p > 0) L.push("Prix : " + euro(p, true) + (sub ? " " + (PERIODS[it.period] || PERIODS.mensuel).label : ""));
@@ -8170,6 +8493,12 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   function sharedCard(it){
     var out = { doc: paperKind(it) };
     SHARED.forEach(function(k){ if (it[k] != null && it[k] !== "") out[k] = it[k]; });
+    // Les articles partent avec leur ticket ; le lien vers une fiche suivie à part reste ici.
+    if (artsOf(it).length){
+      var f = artFields(it);
+      out.articles = f.articles.map(function(a){ var x = {}; Object.keys(a).forEach(function(k){ if (a[k] && k !== "split") x[k] = a[k]; }); return x; });
+      ["remise", "frais", "ecoPart", "ecoAjoutee"].forEach(function(k){ if (f[k]) out[k] = f[k]; });
+    }
     return out;
   }
   /* Ce qui arrive vient de quelqu'un d'autre : chaque champ est vérifié, et
@@ -8192,6 +8521,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       archived: false, demo: false, createdAt: new Date().toISOString()
     };
     if (body.doc === "facture") Object.assign(body, { invoiceNumber: text("invoiceNumber", 60), totalHT: num("totalHT"), tva: num("tva"), totalTTC: num("totalTTC"), otherDates: [] });
+    var arts = body.type === "abonnement" || !Object.prototype.hasOwnProperty.call(c, "articles") ? [] : cleanArticles(c.articles, body.seller);
+    if (arts.length > 1) Object.assign(body, artFields({ articles: arts, remise: num("remise"), frais: num("frais"), ecoPart: num("ecoPart"), ecoAjoutee: c.ecoAjoutee === true }));
     return Object.assign(body, catFields(body, text("productCat"), text("productSub"), true));
   }
 
@@ -8645,9 +8976,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
   /* ================================================================ export */
   el("btnExport").addEventListener("click", function(){
-    var rows = [["type","nom","marque","echeance","jours_restants","statut","montant","periodicite","prix","vendeur","n_serie","date_achat","date_ouverture","pao_mois","date_limite","dernier_entretien","intervalle_mois","rappels","notes","archivee","document","point_de_vente","n_facture","total_ht","tva","total_ttc","categorie","sous_categorie"]];
+    var rows = [["type","nom","marque","echeance","jours_restants","statut","montant","periodicite","prix","vendeur","n_serie","date_achat","date_ouverture","pao_mois","date_limite","dernier_entretien","intervalle_mois","rappels","notes","archivee","document","point_de_vente","n_facture","total_ht","tva","total_ttc","categorie","sous_categorie","articles","remise","sur_le_ticket"]];
     sorted(state.items).forEach(function(it){
-      var d = dueDate(it), c = catOf(it), cs = subRow(c.cat, c.sub);
+      var d = dueDate(it), c = catOf(it), cs = subRow(c.cat, c.sub), arts = artsOf(it), from = byId(it.ticketId);
+      // Un ticket porte les catégories de tous ses articles, chacune une fois.
+      var cats = arts.length ? catsOf(it).map(function(x){ return (catRow(x.cat) || [])[1]; }).filter(function(x, i, l){ return x && l.indexOf(x) === i; }).join(", ") : (catRow(c.cat) || [])[1];
       rows.push([
         (TYPES[it.type] || {}).label || it.type, it.name, it.brand,
         d ? toISO(d) : "", d ? String(daysUntil(d)) : "", STATUS[severity(it)] || "",
@@ -8655,7 +8988,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         it.purchaseDate, it.openedDate, it.paoMonths, it.expiryDate,
         it.lastDoneDate, it.intervalMonths, it.reminders, it.notes, it.archived ? "oui" : "non",
         paperKind(it), it.branch, it.invoiceNumber, it.totalHT, it.tva, it.totalTTC,
-        (catRow(c.cat) || [])[1], cs ? cs[1] : ""
+        cats, cs && !arts.length ? cs[1] : "",
+        arts.map(function(a){ return (Number(a.quantity) > 1 ? a.quantity + " × " : "") + artName(a) + " : " + artPrice(a); }).join(" | "),
+        arts.length && artSums(it).off ? artSums(it).off.toFixed(2) : "", from ? from.name : ""
       ]);
     });
     var csv = "﻿" + rows.map(function(r){
@@ -8772,6 +9107,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         var row = {};
         Object.keys(src).forEach(function(k){ if (k !== "id") row[k] = src[k]; });
         if (!TYPES[row.type]) row.type = "garantie";
+        if (row.articles) row.articles = cleanArticles(row.articles, row.seller, true);
         ["receipt", "receiptPdf"].forEach(function(k){
           if (!row[k]) return;
           if (newId[row[k]]) row[k] = newId[row[k]];
@@ -9165,9 +9501,14 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     return !(bought && pub && pub < addDays(bought, -365));
   }
   function checkRecalls(silent){
-    var list = live().filter(function(it){ return it.brand && it.type !== "abonnement"; });
     var brands = {};
-    list.forEach(function(it){ var b = simplify(it.brand); if (b.length >= 2) (brands[b] = brands[b] || []).push(it); });
+    live().forEach(function(it){
+      if (it.type === "abonnement") return;
+      [it].concat(artsOf(it).map(function(a){ return { name: a.name, brand: a.brand, purchaseDate: it.purchaseDate, of: it }; })).forEach(function(x){
+        var b = simplify(x.brand);
+        if (b.length >= 2) (brands[b] = brands[b] || []).push(x);
+      });
+    });
     var keys = Object.keys(brands).slice(0, 40);
     if (!keys.length){ if (!silent) toast("Aucune fiche avec une marque à vérifier"); return Promise.resolve([]); }
     var found = [], failed = 0;
@@ -9183,7 +9524,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         }).then(function(j){
           (j.results || []).forEach(function(rec){
             brands[b].forEach(function(it){
-              if (recallMatches(it, rec)) found.push({ it: it, rec: rec });
+              if (recallMatches(it, rec)) found.push({ it: it.of || it, rec: rec });
             });
           });
         }).catch(function(){ failed += 1; });
@@ -9381,8 +9722,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           ex: "Ticket Darty « Lave-linge Bosch WAN28 549,00 », « Garantie 2 ans » : Lapse propose une garantie de 24 mois, prix 549 €, vendeur Darty. Sans « Garantie 2 ans » sur le ticket, la durée reste à préciser." },
         { h: "Importer une facture", p: "Prends toute la facture en photo, page après page, ou choisis un fichier. Lapse lit le vendeur, le numéro, la date, le HT, la TVA et le total TTC, puis range la fiche dans « Factures », dans l'inventaire. Si le papier ressemble plutôt à un ticket, il te pose la question. D'un PDF, les quatre premières pages sont lues : une facture reçue par e-mail porte du texte, lu directement, sans erreur de lecture. Le PDF reste joint à la fiche, comme preuve d'achat.",
           ex: "Facture Fnac d'une PS5 : l'article retenu est la console, pas la ligne d'éco-participation." },
-        { h: "Plusieurs articles sur une facture", p: "Quand une facture porte plusieurs produits qui comptent, Lapse les liste avec leur prix : coche ceux à suivre, une fiche est créée pour chacun, avec sa catégorie et la même facture jointe.",
-          ex: "Facture Boulanger : TV TCL 499 €, barre de son Samsung 179 €, câble HDMI 19,99 €. Tu coches la TV et la barre de son : « Confirmer 2 fiches »." },
+        { h: "Plusieurs articles sur un ticket", p: "Un ticket ou une facture reste une seule fiche, avec tous ses articles dedans, même à petit prix. Après la lecture, la liste s'affiche avec le total : touche un article pour corriger son nom, son prix ou sa catégorie, ou pour le retirer, et ajoute celui qui manque. Si la somme ne tombe pas sur le total, Lapse te le dit. Dans la fiche, touche un article pour voir son détail. « Suivre à part » lui crée sa propre fiche, par exemple pour une garantie plus longue : elle renvoie vers le ticket, et son prix n'est compté qu'une fois. La lettre SAV et l'annonce de revente demandent d'abord quel article est concerné.",
+          ex: "Ticket de bricolage à 4 articles : une fiche « Brico Dépôt · 4 articles », le total payé, une seule garantie et un seul jeu de rappels." },
         { h: "Coller un e-mail", p: "Copie le texte d'un e-mail de commande ou d'abonnement et colle-le. Le montant retenu est toujours le TTC, ce que tu paies vraiment. Si l'abonnement est déjà suivi, Lapse propose de mettre à jour sa fiche plutôt que d'en créer une deuxième.",
           ex: "E-mail Apple « iCloud+ 2,99 € TTC, prochain renouvellement le 3 décembre » : une fiche Abonnement de 2,99 € par mois, prochaine échéance le 3 décembre." },
         { h: "Saisie manuelle", p: "Choisis le type de fiche, puis remplis le formulaire. Seul le nom est obligatoire ; les champs changent selon le type." },
