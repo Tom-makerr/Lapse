@@ -40,10 +40,12 @@ la garantie légale de conformité**, préremplie et appuyée sur les articles L
 et L.217-7 du code de la consommation ; et une **annonce de revente** qui met en
 avant la garantie restante et la preuve d'achat.
 
-**Partager** ouvre la feuille de partage du téléphone avec le vrai fichier : le PDF
+**Partager** propose deux chemins avec le compte en ligne : un autre compte Lapse,
+par son adresse e-mail (voir plus bas), ou une autre application. Ailleurs, le second
+part directement. Il ouvre la feuille de partage du téléphone avec le vrai fichier : le PDF
 d'une facture, la photo d'un ticket, ou les deux. Une fiche sans document part en
 quelques lignes de texte (nom, vendeur, date d'achat, prix, échéance), jamais avec le
-n° de série, les notes ou le lien de résiliation. Rien ne passe par un serveur, et la
+n° de série, les notes ou le lien de résiliation. Ce chemin ne passe par aucun serveur, et la
 position GPS d'une photo est retirée de la copie partagée, sans toucher à l'image. Là
 où le partage n'existe pas, le bouton propose d'enregistrer le fichier, ou copie le texte.
 
@@ -96,6 +98,7 @@ la couche de stockage change, et elle expose la même interface des deux côtés
 | Lecture automatique des tickets | Oui — OCR du navigateur | Oui — par Claude |
 | Import d'e-mail | Oui — analyse du texte | Oui — par Claude |
 | Synchronisation entre appareils | Oui | Oui |
+| Partage vers un autre compte Lapse | Oui | Non |
 | Comptes | E-mail et mot de passe (Firebase Authentication) | Le compte Claude |
 | Chiffrement au repos | Oui — AES-GCM, clé enfermée par le mot de passe | Stockage de la plateforme |
 
@@ -117,7 +120,8 @@ Firestore, avec une copie sur l'appareil pour marcher sans réseau.
   question (pas la réponse), les dates et les tailles.
 - **Mot de passe oublié.** Un e-mail permet d'en choisir un autre, puis la
   réponse secrète rouvre les fiches. Sans elle, elles sont perdues.
-- **Accès.** `firestore.rules` limite chacun à son propre dossier. La clé web de
+- **Accès.** `firestore.rules` limite chacun à son propre dossier, à sa fiche
+  d'annuaire et aux partages qu'il envoie ou reçoit. La clé web de
   `compte-config.js` est publique par nature : ce sont ces règles qui protègent.
 - **Fiches d'avant.** S'il y a des fiches sur l'appareil, Lapse propose de les
   garder. La copie d'origine s'efface trente jours après un transfert vérifié.
@@ -126,6 +130,30 @@ Firestore, avec une copie sur l'appareil pour marcher sans réseau.
 Pour ta propre copie : crée un projet Firebase, active la connexion par e-mail,
 publie `firestore.rules`, puis remplace `compte-config.js`. Avec
 `window.LAPSE_CLOUD = null;`, Lapse garde des comptes locaux.
+
+### Partager avec un autre compte Lapse
+
+L'expéditeur donne une adresse e-mail. Le destinataire est prévenu, même app
+fermée, puis accepte ou refuse. Accepter crée une copie indépendante dans ses
+fiches ; sans réponse, la demande expire après trente jours.
+
+- **Chiffrement.** Chaque compte a une paire de clés ECDH P-256. La clé privée est
+  rangée avec les fiches, chiffrée comme elles ; la clé publique est dans
+  `annuaire/{SHA-256 de l'e-mail}`. Chaque partage tire une clé éphémère, puis
+  HKDF et AES-GCM avec un iv neuf par élément. La clé du compte ne sort jamais.
+- **Ce qui reste lisible du serveur.** L'e-mail de l'expéditeur, les deux numéros de
+  compte, les dates, l'état et les tailles. Le nom, la fiche et les fichiers sont illisibles.
+- **Limite.** La clé publique vient de l'annuaire : un serveur malveillant pourrait y
+  mettre la sienne et lire les partages à venir. Il n'y a pas de code à comparer
+  entre les deux personnes. Le nom affiché est celui que l'expéditeur a choisi ;
+  seule son adresse e-mail est vérifiée.
+- **Ménage.** Il est fait par les appareils, à l'ouverture de l'app. Si personne ne
+  revient, un partage expiré reste sur le serveur, chiffré.
+- **Notification.** `PUT /partage` dans `serveur/worker.js` : texte fixe, vingt par
+  jour et par expéditeur.
+
+Pour publier une mise à jour, dans cet ordre : `serveur/base.sql`,
+`serveur/worker.js`, `firestore.rules`, puis le site.
 
 ### Les comptes locaux, sans projet Firebase
 
@@ -282,7 +310,8 @@ il reste en cache.
 
 ## Confidentialité
 
-Rien ne part. Pas de serveur, pas de télémétrie, pas d'appel réseau en dehors de
+Avec le compte en ligne, fiches et fichiers partent chiffrés, partages compris. Avec
+un compte local, rien ne part. Pas de télémétrie, pas d'autre appel réseau que
 PDF.js et de Tesseract, chargés depuis leur CDN, et de
 RappelConso si tu lances la vérification (seules les marques sont envoyées).
 Le détail est dans `confidentialite.html` ; **avant de publier, remplace les
@@ -337,6 +366,7 @@ Les tickets de `tests/fixtures.js` sont fictifs.
 | La lettre SAV | `function savLetter` |
 | L'annonce de revente | `function resaleListing` |
 | Ce qui est partagé, et le nom des fichiers | `sharePapers`, `shareCard`, `paperName` |
+| Ce qui part vers un autre compte Lapse, et ce qui en arrive | `sharedCard`, `cardToItem` |
 | Les consignes de lecture des tickets | les variables `RULES` et `SHAPE` |
 
 ---
@@ -347,7 +377,7 @@ Les tickets de `tests/fixtures.js` sont fictifs.
   d'un petit programme hébergé chez Cloudflare, qui ne reçoit que des textes
   chiffrés. Sur iPhone, il faut iOS 16.4 et Lapse sur l'écran d'accueil. Elles
   demandent un compte en ligne.
-- **Pas d'inventaire commun à plusieurs personnes.** « Partager » envoie un document,
+- **Pas d'inventaire commun à plusieurs personnes.** « Partager » envoie une copie,
   pas un accès aux fiches.
 - **L'agenda n'est pas synchronisé.** Le fichier `.ics` est une photo à l'instant
   de l'export ; une fiche modifiée ensuite se réexporte.

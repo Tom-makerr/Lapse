@@ -5,7 +5,7 @@
  * répond pas. Les bibliothèques venues d'un CDN (polices, PDF.js, Tesseract)
  * ne changent jamais à une adresse donnée : pour elles, la copie d'abord.
  */
-var CACHE = "lapse-v17";
+var CACHE = "lapse-v18";
 var SHELL = ["./", "index.html", "runtime-local.js", "compte-config.js", "runtime-online.js", "photo-ticket.js", "scan-local.js",
              "lib/firebase-app-compat.js", "lib/firebase-auth-compat.js", "lib/firebase-firestore-compat.js", "manifest.webmanifest",
              "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "confidentialite.html",
@@ -165,8 +165,18 @@ function arrive(text) {
     return say("Lapse", "Une échéance approche. Ouvre l'app pour la voir.", "lapse-rappel");
   });
 }
+/* Un partage attend. Ce message-là n'est pas chiffré : il ne dit rien d'autre,
+ * et son texte est toujours celui-ci. */
+var SHARE = "lapse-partage";
+function asked() {
+  return self.registration.showNotification("Lapse", {
+    body: "Quelqu'un veut partager un document avec toi. Ouvre Lapse pour accepter ou refuser.",
+    tag: SHARE, renotify: true, icon: "icon-192.png", badge: "icon-192.png", data: { url: "./", open: SHARE }
+  });
+}
 self.addEventListener("push", function (e) {
-  e.waitUntil(arrive(e.data ? e.data.text() : ""));
+  var text = e.data ? e.data.text() : "";
+  e.waitUntil(text === SHARE ? asked() : arrive(text));
 });
 
 self.addEventListener("message", function (e) {
@@ -176,10 +186,17 @@ self.addEventListener("periodicsync", function (e) {
   if (e.tag === "lapse-check") e.waitUntil(check());
 });
 self.addEventListener("notificationclick", function (e) {
+  var share = !!e.notification.data && e.notification.data.open === SHARE;
   e.notification.close();
+  // Noté ici, lu par l'app une fois déverrouillée : rien ne se perd si elle se recharge.
   e.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
-      for (var i = 0; i < list.length; i++) if ("focus" in list[i]) return list[i].focus();
+    (share ? notes("readwrite", function (st) { st.put(Date.now(), "ouvrir"); }).catch(function () {}) : Promise.resolve()).then(function () {
+      return self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    }).then(function (list) {
+      for (var i = 0; i < list.length; i++) if ("focus" in list[i]) {
+        if (share) list[i].postMessage({ type: SHARE });
+        return list[i].focus();
+      }
       return self.clients.openWindow ? self.clients.openWindow("./") : null;
     })
   );

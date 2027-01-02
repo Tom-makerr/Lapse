@@ -36,7 +36,7 @@ strong{color:var(--txt);font-weight:600}
 <main>
   <a class="back" href="./">← Retour à Lapse</a>
   <h1>Confidentialité</h1>
-  <p class="meta">En vigueur au 25 décembre 2026</p>
+  <p class="meta">En vigueur au 2 janvier 2027</p>
 
   <section>
     <h2>En bref</h2>
@@ -54,6 +54,7 @@ strong{color:var(--txt);font-weight:600}
       <li>Les photos et PDF de tickets que tu joins.</li>
       <li>Le calendrier de tes rappels : les jours où t'écrire, lisibles, et le texte de chaque rappel, chiffré.</li>
       <li>Si tu actives les notifications, l'adresse technique que ton téléphone donne pour les recevoir. Elle est retirée quand tu les coupes ou que tu te déconnectes.</li>
+      <li>Une fois ton e-mail confirmé, une fiche d'annuaire : une empreinte de ton adresse, ton numéro de compte et une clé publique. Elle sert à te partager un document. Un compte Lapse qui connaît déjà ton adresse peut ainsi savoir que tu peux en recevoir ; personne ne peut afficher la liste.</li>
     </ul>
     <p>Aucune position, aucun contact, aucune mesure d'audience, aucun cookie publicitaire.</p>
   </section>
@@ -66,10 +67,20 @@ strong{color:var(--txt);font-weight:600}
   </section>
 
   <section>
+    <h2>Quand tu partages avec un compte Lapse</h2>
+    <ul>
+      <li><strong>Ce que l'autre personne reçoit</strong> : ton nom, ton adresse e-mail, une copie du document et les infos utiles de la fiche (nom, marque, vendeur, dates, prix, garantie, catégorie, numéro et montants de facture). Jamais le numéro de série, les notes ni le lien de résiliation. La position GPS d'une photo est retirée.</li>
+      <li><strong>Ce que le serveur voit</strong> : qui envoie (compte et adresse e-mail), à quel compte, quand, la taille et la réponse. Le document, la fiche et ton nom sont chiffrés sur ton appareil pour cette seule personne : ni l'éditeur, ni Firebase ne peuvent les lire.</li>
+      <li><strong>Combien de temps</strong> : les fichiers du partage s'effacent du serveur après la réponse ou l'annulation. Sans réponse, la demande ne vaut plus rien après 30 jours, et elle s'efface quand l'expéditeur rouvre Lapse.</li>
+      <li><strong>C'est une copie</strong> : une fois acceptée, elle appartient à l'autre personne. La supprimer chez toi ne la supprime pas chez elle.</li>
+    </ul>
+  </section>
+
+  <section>
     <h2>Ce qui sort de l'appareil</h2>
     <ul>
       <li><strong>Firebase (Google)</strong> : garde ton compte et tes fiches chiffrées, envoie les e-mails de confirmation et de mot de passe, et voit l'adresse IP de ta connexion. La gestion des comptes peut être traitée hors de l'Union européenne.</li>
-      <li><strong>Notifications</strong> : le matin d'un rappel, un petit programme hébergé chez Cloudflare envoie le texte chiffré au service de notification de ton appareil (Apple, Google, Mozilla ou Microsoft), qui le remet à Lapse. Aucun d'eux ne peut le lire. Ce programme garde le calendrier de tes rappels dans l'Union européenne, il n'a pas accès à tes fiches, et il oublie un compte resté 400 jours sans nouvelles.</li>
+      <li><strong>Notifications</strong> : le matin d'un rappel, un petit programme hébergé chez Cloudflare envoie le texte chiffré au service de notification de ton appareil (Apple, Google, Mozilla ou Microsoft), qui le remet à Lapse. Aucun d'eux ne peut le lire. Ce programme garde le calendrier de tes rappels dans l'Union européenne, il n'a pas accès à tes fiches, et il oublie un compte resté 400 jours sans nouvelles. Quand on te partage un document, il t'envoie un message toujours identique, sans nom ni contenu. Il compte aussi les partages envoyés dans la journée, pour éviter les abus.</li>
       <li><strong>Bibliothèques</strong> : PDF.js (cdnjs) et Tesseract (jsDelivr) se téléchargent quand tu scannes un ticket. Elles ne reçoivent pas tes données : la lecture se fait dans ton navigateur.</li>
       <li><strong>RappelConso</strong> : si tu lances la vérification des rappels de produits, les marques de tes produits, et rien d'autre, sont envoyées à data.economie.gouv.fr, la base officielle de l'État.</li>
       <li><strong>Hébergement</strong> : GitHub Pages sert les fichiers de l'application et peut enregistrer l'adresse IP des visiteurs dans ses journaux techniques.</li>
@@ -82,7 +93,7 @@ strong{color:var(--txt);font-weight:600}
     <ul>
       <li><strong>Accès et portabilité</strong> : Réglages → Sauvegarde complète, ou export CSV.</li>
       <li><strong>Rectification</strong> : chaque fiche se modifie.</li>
-      <li><strong>Effacement</strong> : Réglages → Supprimer mon compte. Tes fiches, tes photos et ton compte sont effacés du serveur.</li>
+      <li><strong>Effacement</strong> : Réglages → Supprimer mon compte. Tes fiches, tes photos, ta fiche d'annuaire, tes partages envoyés ou reçus et ton compte sont effacés du serveur. Les copies déjà acceptées par d'autres personnes restent chez elles.</li>
     </ul>
     <p>Tu peux aussi saisir la CNIL (cnil.fr) si tu estimes que tes droits ne sont pas respectés.</p>
   </section>

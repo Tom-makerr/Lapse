@@ -14,6 +14,7 @@
  *   users/{uid}/docs/{chemin}   une fiche ou les réglages, chiffrés
  *   users/{uid}/files/{id}      une pièce jointe : type, taille, morceaux
  *   users/{uid}/parts/{id}-{n}  ses morceaux chiffrés (1 Mo au plus par document)
+ *   annuaire, partages          le partage avec un autre compte (voir plus bas)
  *
  * Sans compte-config.js, ce fichier ne fait rien et l'ancien mode reste.
  */
@@ -324,13 +325,14 @@
   function acked() { lastAck = Date.now(); }
   /* Attend que tout soit écrit. Si rien n'aboutit pendant 30 secondes (réseau
      changé en route, connexion morte), on relance au lieu d'attendre pour rien. */
-  function settle() {
+  // `calm` : sans relancer d'emblée, quand la connexion marche.
+  function settle(calm) {
     acked();
     var t = window.setInterval(function () {
       if (Date.now() - lastAck > 30000) { acked(); wake(); }
     }, 5000);
     function stop() { window.clearInterval(t); }
-    var p = wake().then(function () { return fs.waitForPendingWrites(); });
+    var p = (calm ? Promise.resolve() : wake()).then(function () { return fs.waitForPendingWrites(); });
     p.then(stop, stop);
     return p;
   }
@@ -361,8 +363,8 @@
       };
     });
   }
-  function sealBytes(buf) {
-    var iv = window.crypto.getRandomValues(new Uint8Array(12));
+  function sealBytes(buf, given) {
+    var iv = given || window.crypto.getRandomValues(new Uint8Array(12));
     return subtle.encrypt({ name: "AES-GCM", iv: iv }, key, buf).then(function (enc) { return { enc: enc, iv: iv }; });
   }
   function show(id, rec) {
@@ -439,9 +441,9 @@
     });
   }
 
-  function putFile(id, blob) {
+  function putFile(id, blob, iv) {
     if (blob.size > MAX_FILE) return Promise.reject({ code: "too_large", message: "Fichier trop lourd" });
-    return blob.arrayBuffer().then(sealBytes).then(function (box2) {
+    return blob.arrayBuffer().then(function (buf) { return sealBytes(buf, iv); }).then(function (box2) {
       var rec = { enc: box2.enc, iv: box2.iv, type: blob.type || "application/octet-stream" };
       return withFiles("readwrite", function (s) { s.put(rec, me.uid + "/" + id); }).catch(nothing).then(function () {
         local[id] = 1;
@@ -1071,7 +1073,7 @@
   }
   function quiet() {
     if (!PUSH) return Promise.resolve();
-    return K.withNotes("readwrite", function (st) { st.delete("inbox"); st.put([], "schedule"); }).catch(nothing).then(K.swReg).then(function (reg) {
+    return K.withNotes("readwrite", function (st) { st.delete("inbox"); st.delete("ouvrir"); st.put([], "schedule"); }).catch(nothing).then(K.swReg).then(function (reg) {
       return reg && reg.pushManager ? reg.pushManager.getSubscription().then(function (s) { return s ? s.unsubscribe() : null; }) : null;
     }).catch(nothing);
   }
@@ -1088,6 +1090,458 @@
     api.disable = function () { return disable.call(api).then(delist); };
     api.sync = function (l) { return sync.call(api, l).then(enlist); };
   })();
+
+  /* --------------------------------------------------------------- partage
+     Une copie d'une fiche et de ses fichiers, pour un autre compte Lapse.
+     Chaque compte a une paire de clés : la publique est dans l'annuaire, sous
+     l'empreinte de l'adresse e-mail ; la privée est rangée avec les fiches,
+     chiffrée comme elles. Chaque envoi a sa propre clé, que seul le
+     destinataire peut recalculer. La clé du compte ne sort jamais.
+
+       annuaire/{SHA-256 de l'e-mail}   à qui écrire, et avec quelle clé publique
+       partages/{id}                    qui, à qui, état, fiche et nom chiffrés
+       partages/{id}/parts/{n}          les fichiers chiffrés, en morceaux
+       users/{uid}/docs/partages~{id}   chez l'expéditeur : à qui, quelle fiche
+
+     États : envoi (les morceaux partent), attente, accepte, refuse, annule. */
+  var SHARE_LIFE = 30 * 86400000, CURVE = { name: "ECDH", namedCurve: "P-256" };
+  var sent = {}, got = {}, sentLive = false, gotLive = false, shareWatch = [], sending = {}, taking = {}, tidied = {}, lost = {};
+
+  function utf(s) { return new TextEncoder().encode(s); }
+  function shareRef(id) { return fs.collection("partages").doc(id); }
+  function noteOf(id) { return prefix() + "partages/" + id; }
+  function takenPath(id) { return prefix() + "profile/items/recu-" + id; }
+  function myMail() { return String(me.email || "").trim().toLowerCase(); }
+  function since(d) { return d.cree && d.cree.toMillis ? d.cree.toMillis() : Date.now(); }
+  function late(d) { return Date.now() - since(d) > SHARE_LIFE; }
+  function tellShares() { shareWatch.forEach(function (w) { w(); }); }
+  function online() { return navigator.onLine === false ? Promise.reject(fail("réseau")) : Promise.resolve(); }
+  function within(p, ms) {
+    return new Promise(function (ok, no) {
+      var t = window.setTimeout(function () { no(fail("réseau")); }, ms);
+      p.then(function (v) { window.clearTimeout(t); ok(v); }, function (e) { window.clearTimeout(t); no(e); });
+    });
+  }
+  // Tout est arrivé au serveur. Si plus rien n'aboutit pendant `ms`, c'est coupé.
+  function landed(jobs, ms) {
+    return new Promise(function (ok, no) {
+      var left = jobs.length, t = null;
+      function arm() { window.clearTimeout(t); t = window.setTimeout(function () { no(fail("réseau")); }, ms); }
+      arm();
+      jobs.forEach(function (j) {
+        j.then(function () { left -= 1; if (left) arm(); else { window.clearTimeout(t); ok(); } }, function (e) { window.clearTimeout(t); no(e); });
+      });
+    });
+  }
+  function gone(e) { return !!e && (e.code === "permission-denied" || e.code === "not-found"); }
+
+  /* La paire de clés, créée une seule fois. La transaction passe par le
+     serveur : de deux appareils ouverts ensemble, le second reprend la paire
+     du premier. */
+  var pairing = null;
+  function pair() {
+    if (pairing) return pairing;
+    var path = prefix() + "partage/cle", ref = home().collection("docs").doc(toId(path)), have = data[path];
+    pairing = (have && have.priv ? Promise.resolve(have) : online().then(function () {
+      return subtle.generateKey(CURVE, true, ["deriveBits"]);
+    }).then(function (p) {
+      return Promise.all([subtle.exportKey("jwk", p.privateKey), subtle.exportKey("raw", p.publicKey)]);
+    }).then(function (r) {
+      var fresh = { priv: { kty: "EC", crv: "P-256", d: r[0].d, x: r[0].x, y: r[0].y }, pub: K.b64(r[1]) };
+      return seal(fresh).then(function (b) {
+        return within(fs.runTransaction(function (t) {
+          return t.get(ref).then(function (s) {
+            if (s.exists) return s.data();
+            t.set(ref, { e: b.e, iv: b.iv, at: stamp() });
+            return null;
+          });
+        }), 30000);
+      }).then(function (there) { return there ? unseal(there) : fresh; });
+    })).then(function (v) {
+      data[path] = v;
+      return subtle.importKey("jwk", v.priv, CURVE, false, ["deriveBits"]).then(function (k) { return { priv: k, pub: v.pub }; });
+    });
+    pairing.catch(function () { pairing = null; });
+    return pairing;
+  }
+  // L'e-mail est confirmé, et le jeton de connexion le dit aussi : les règles ne lisent que lui.
+  function sure() {
+    return (me.emailVerified ? Promise.resolve() : me.reload().catch(nothing)).then(function () {
+      me = auth.currentUser || me;
+      if (!me.emailVerified) throw fail("à confirmer");
+      return me.getIdTokenResult();
+    }).then(function (r) { return r.claims.email_verified ? null : me.getIdToken(true); });
+  }
+  function cardOf(mail) {
+    return subtle.digest("SHA-256", utf(mail)).then(function (h) {
+      var hex = [].map.call(new Uint8Array(h), function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("");
+      return fs.collection("annuaire").doc(hex);
+    });
+  }
+  var listed = false;
+  function publish() {
+    if (listed) return Promise.resolve();
+    return Promise.all([pair(), sure()]).then(function (r) {
+      return cardOf(myMail()).then(function (ref) {
+        return ref.get({ source: "server" }).then(function (s) {
+          var d = s.exists ? s.data() : {};
+          return d.uid === me.uid && d.pub === r[0].pub ? null : ref.set({ uid: me.uid, pub: r[0].pub, at: stamp() });
+        });
+      });
+    }).then(function () { listed = true; }).catch(nothing);
+  }
+
+  /* La clé d'un envoi : ECDH avec une clé d'un seul usage, puis HKDF. Le numéro
+     du partage et les deux comptes y entrent : rien ne se rejoue ailleurs. */
+  function shareKey(priv, pub, id, from, to) {
+    return subtle.importKey("raw", pub, CURVE, false, []).then(function (p) {
+      return subtle.deriveBits({ name: "ECDH", public: p }, priv, 256);
+    }).then(function (bits) { return subtle.importKey("raw", bits, "HKDF", false, ["deriveKey"]); }).then(function (h) {
+      return subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: utf(id), info: utf("lapse-partage-1|" + from + "|" + to) },
+        h, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+  }
+  // `role` dit ce qu'est la boîte : un nom ne peut pas être présenté comme une fiche.
+  function lockUp(k, role, buf) {
+    var iv = window.crypto.getRandomValues(new Uint8Array(12));
+    return subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: utf(role) }, k, buf).then(function (enc) { return { iv: K.b64(iv), enc: enc }; });
+  }
+  function openUp(k, role, iv, enc) { return subtle.decrypt({ name: "AES-GCM", iv: K.unb64(iv), additionalData: utf(role) }, k, enc); }
+  function lockText(k, role, v) { return lockUp(k, role, utf(JSON.stringify(v))).then(function (b) { return { e: K.b64(b.enc), iv: b.iv }; }); }
+  function openText(k, role, b) { return openUp(k, role, b.iv, K.unb64(b.e)).then(function (x) { return JSON.parse(new TextDecoder().decode(x)); }); }
+
+  /* Les fichiers d'abord, la demande ensuite : les règles lisent la demande
+     pour savoir qui a le droit d'effacer ses morceaux. */
+  function dropParts(ref, n) {
+    var jobs = [];
+    for (var i = 0; i < n; i++) jobs.push(ref.collection("parts").doc(String(i)).delete());
+    return Promise.all(jobs);
+  }
+  function scrap(ref, n) { return Promise.all([dropParts(ref, n), ref.delete()]); }
+
+  /* list : [{ slot: "receipt" | "receiptPdf", file: Blob }], déjà sans position. */
+  function send(email, card, list, item) {
+    var to = String(email || "").trim().toLowerCase(), ref = null, who = null, n = 0, begun = false;
+    return ready().then(online).then(function () {
+      if (to === myMail()) throw fail("soi");
+      if (!list.length || list.some(function (x) { return x.file.size > MAX_FILE; })) throw fail("trop lourd");
+      return sure();
+    }).then(function () { return cardOf(to); }).then(function (c) {
+      return within(c.get({ source: "server" }), 20000);
+    }).then(function (s) {
+      who = s.exists ? s.data() : null;
+      if (!who) throw fail("inconnue");
+      if (who.uid === me.uid) throw fail("soi");
+      ref = fs.collection("partages").doc();
+      sending[ref.id] = 1;
+      return subtle.generateKey(CURVE, false, ["deriveBits"]);
+    }).then(function (once) {
+      return Promise.all([shareKey(once.privateKey, K.unb64(who.pub), ref.id, me.uid, who.uid), subtle.exportKey("raw", once.publicKey)]);
+    }).then(function (r) {
+      var k = r[0], Bytes = window.firebase.firestore.Blob;
+      return Promise.all(list.map(function (x, i) {
+        return x.file.arrayBuffer().then(function (buf) { return lockUp(k, "piece-" + i, buf); });
+      })).then(function (locked) {
+        var parts = [], pieces = locked.map(function (b, i) {
+          var u = new Uint8Array(b.enc), count = Math.ceil(u.length / PART);
+          for (var j = 0; j < count; j++) parts.push(u.slice(j * PART, (j + 1) * PART));
+          return { slot: list[i].slot, iv: b.iv, n: count };
+        });
+        n = parts.length;
+        return Promise.all([lockText(k, "fiche", { card: card, pieces: pieces }), lockText(k, "nom", (acc.first + " " + acc.last).trim())]).then(function (b) {
+          begun = true;
+          return landed([ref.set({ de: me.uid, mail: me.email, a: who.uid, etat: "envoi", cree: stamp(), eph: K.b64(r[1]), nom: b[1], fiche: b[0], n: n })], 30000);
+        }).then(function () {
+          return landed(parts.map(function (u, i) { return ref.collection("parts").doc(String(i)).set({ d: Bytes.fromUint8Array(u) }); }), 45000);
+        });
+      });
+    }).then(function () {
+      // À qui et quelle fiche : gardé chez soi, chiffré. Le serveur n'a pas à le savoir.
+      var path = noteOf(ref.id);
+      data[path] = { to: to, item: item, at: Date.now() };
+      write(path);
+      return landed([ref.update({ etat: "attente" })], 30000);
+    }).then(function () {
+      delete sending[ref.id];
+      tellShares();
+      // Prévenir est un plus : si ça rate, la demande l'attend quand même.
+      if (PUSH) tell("PUT", "/partage", { a: who.uid }).catch(nothing);
+      return { id: ref.id };
+    }).catch(function (e) {
+      if (ref) delete sending[ref.id];
+      if (begun) { scrap(ref, n).catch(nothing); forgetNote(ref.id); }
+      throw e;
+    });
+  }
+  function forgetNote(id) {
+    var path = noteOf(id);
+    if (path in data) { delete data[path]; erase(path); }
+    tellShares();
+  }
+
+  function cancelShare(id) {
+    var ref = shareRef(id), n = 0;
+    return online().then(function () {
+      return within(fs.runTransaction(function (t) {
+        return t.get(ref).then(function (s) {
+          var d = s.data() || {};
+          if (d.etat === "accepte" || d.etat === "refuse") throw fail("répondu");
+          n = d.n || 0;
+          if (d.etat !== "annule") t.update(ref, { etat: "annule" });
+        });
+      }), 30000);
+    }).then(function () {
+      scrap(ref, n).catch(nothing);
+      forgetNote(id);
+    });
+  }
+
+  // Les envois d'une fiche, le plus récent d'abord.
+  function sentOf(item) {
+    var pre = prefix() + "partages/";
+    return Object.keys(data).filter(function (p) { return p.indexOf(pre) === 0 && data[p].item === item; }).map(function (p) {
+      var id = p.slice(pre.length), v = data[p], d = sent[id], state = v.etat;
+      if (!state && d) state = d.etat === "envoi" ? "attente" : d.etat;
+      if (state === "attente" && late(d)) state = "expire";
+      // Plus rien en ligne : l'autre compte a été supprimé, ou la demande est trop vieille.
+      if (!state) state = sentLive && Date.now() - v.at > 60000 ? "expire" : "attente";
+      return { id: id, to: v.to, at: v.at, state: state };
+    }).filter(function (x) { return x.state !== "annule"; }).sort(function (a, b) { return b.at - a.at; });
+  }
+
+  /* Le ménage de l'expéditeur : envois coupés en route, réponses reçues,
+     demandes trop vieilles. */
+  function tidy() {
+    Object.keys(sent).forEach(function (id) {
+      var d = sent[id], ref = shareRef(id), path = noteOf(id), age = Date.now() - since(d);
+      if (sending[id] || tidied[id]) return;
+      if (d.etat === "envoi" && age < 900000) {          // peut-être un autre appareil, en plein envoi
+        window.setTimeout(tidy, 900000 - age + 1000);
+        return;
+      }
+      if (d.etat === "attente" && !late(d)) return;
+      tidied[id] = 1;
+      if (d.etat === "envoi" || d.etat === "annule") { scrap(ref, d.n).catch(nothing); forgetNote(id); return; }
+      if (late(d)) {
+        var done = Promise.resolve();
+        if (path in data) { data[path].etat = d.etat === "attente" ? "expire" : d.etat; done = write(path).then(function () { return fs.waitForPendingWrites(); }); }
+        done.then(function () { return scrap(ref, d.n); }).catch(nothing);
+        return;
+      }
+      // Répondu : les fichiers partent, l'état reste lisible jusqu'aux trente jours.
+      if (path in data && data[path].clean) return;
+      dropParts(ref, d.n).then(function () { if (path in data) { data[path].clean = 1; write(path); } }).catch(nothing);
+    });
+  }
+
+  /* ---- côté destinataire */
+  function readShare(id, d) {
+    if (got[id]) return Promise.resolve(got[id]);
+    return pair().then(function (p) { return shareKey(p.priv, K.unb64(d.eph), id, d.de, me.uid); }).then(function (k) {
+      return Promise.all([openText(k, "nom", d.nom), openText(k, "fiche", d.fiche)]).then(function (r) {
+        var pieces = r[1].pieces.slice(0, 2), total = pieces.reduce(function (t, x) { return t + x.n; }, 0);
+        if (!pieces.length || total !== d.n) throw fail("abîmé");
+        return { id: id, name: String(r[0]).slice(0, 120), mail: d.mail, card: r[1].card, pieces: pieces, n: d.n, at: since(d), k: k };
+      });
+    });
+  }
+  function received() {
+    return Object.keys(got).map(function (id) { return got[id]; }).filter(function (g) {
+      return Date.now() - g.at < SHARE_LIFE && !(takenPath(g.id) in data);
+    }).sort(function (a, b) { return b.at - a.at; });
+  }
+  function look(ref) {
+    return within(ref.get({ source: "server" }), 20000).then(function (s) {
+      if (!s.exists) throw fail("disparue");
+      return s.data();
+    }, function (e) { throw gone(e) ? fail("disparue") : e; });
+  }
+  // Seulement un PDF ou une image, d'après le contenu : jamais une page qui s'exécuterait ici.
+  function safeType(u) {
+    function has(at, t) { for (var i = 0; i < t.length; i++) if (u[at + i] !== t.charCodeAt(i)) return false; return true; }
+    return has(0, "%PDF") ? "application/pdf" : u[0] === 0xFF && u[1] === 0xD8 ? "image/jpeg" : has(1, "PNG") ? "image/png"
+      : has(0, "GIF8") ? "image/gif" : has(0, "RIFF") && has(8, "WEBP") ? "image/webp" : "";
+  }
+  /* L'iv vient du contenu : deux appareils qui acceptent ensemble écrivent
+     exactement les mêmes morceaux, sans se mélanger. */
+  function steadyIv(name, buf) {
+    return subtle.digest("SHA-256", buf).then(function (h) { return subtle.digest("SHA-256", utf(name + "|" + K.b64(h))); })
+      .then(function (h) { return new Uint8Array(h).slice(0, 12); });
+  }
+  function copyIn(ref, g, make) {
+    var jobs = [], slots = {}, at = 0;
+    for (var i = 0; i < g.n; i++) jobs.push(ref.collection("parts").doc(String(i)).get({ source: "server" }));
+    return landed(jobs, 45000).then(function () { return Promise.all(jobs); }).then(function (parts) {
+      var all = parts.map(function (p) { if (!p.exists) throw fail("disparue"); return p.data().d.toUint8Array(); });
+      return Promise.all(g.pieces.map(function (x, i) {
+        var mine = all.slice(at, at + x.n), out = new Uint8Array(mine.reduce(function (t, a) { return t + a.length; }, 0)), o = 0;
+        at += x.n;
+        mine.forEach(function (a) { out.set(a, o); o += a.length; });
+        return openUp(g.k, "piece-" + i, x.iv, out).then(function (buf) {
+          var type = safeType(new Uint8Array(buf)), id = "recu-" + g.id + "-" + i;
+          if (!type) throw fail("abîmé");
+          slots[x.slot === "receiptPdf" ? "receiptPdf" : "receipt"] = id;
+          return steadyIv(id, buf).then(function (iv) { return { id: id, iv: iv, blob: new Blob([buf], { type: type }) }; });
+        });
+      }));
+    }).then(function (files2) {
+      var body = make(g.card, slots);
+      return files2.reduce(function (p, f) { return p.then(function () { return putFile(f.id, f.blob, f.iv); }); }, Promise.resolve()).then(function () {
+        // La fiche en dernier : si elle est là, ses fichiers sont partis avant elle.
+        return docRef(takenPath(g.id)).set(body);
+      });
+    });
+  }
+  function copyOut(g) {
+    docRef(takenPath(g.id)).delete();
+    return Promise.all(g.pieces.map(function (x, i) { return files.delete("recu-" + g.id + "-" + i); })).catch(nothing);
+  }
+  // Ce que le serveur a vraiment reçu : la fiche, les pièces et chaque morceau.
+  function arrived(g) {
+    return reread(home().collection("docs").doc(toId(takenPath(g.id))), 5).then(function (s) {
+      if (!s.exists) throw fail("incomplet");
+      return Promise.all(g.pieces.map(function (x, i) {
+        var id = "recu-" + g.id + "-" + i;
+        return reread(home().collection("files").doc(id), 5).then(function (f) {
+          if (!f.exists) throw fail("incomplet");
+          var jobs = [];
+          for (var j = 0; j < f.data().n; j++) jobs.push(reread(home().collection("parts").doc(id + "-" + j), 5));
+          return Promise.all(jobs);
+        }).then(function (l) { if (l.some(function (p) { return !p.exists; })) throw fail("incomplet"); });
+      }));
+    });
+  }
+  function answerShare(ref, state) {
+    return within(fs.runTransaction(function (t) {
+      return t.get(ref).then(function (s) {
+        var d = s.data();
+        if (d && d.etat === state) return;
+        if (!d || d.etat !== "attente" || late(d)) throw fail("disparue");
+        t.update(ref, { etat: state });
+      });
+    }), 30000).catch(function (e) { throw gone(e) ? fail("disparue") : e; });
+  }
+  function finishShare(g) {
+    var ref = shareRef(g.id), path = takenPath(g.id);
+    return (chains[path] || Promise.resolve()).then(function () { return within(settle(true), 300000); })
+      .then(function () { return arrived(g); })
+      .then(function () { return answerShare(ref, "accepte"); })
+      .then(function () { drop(g.id); dropParts(ref, g.n).catch(nothing); });
+  }
+  // Répondue ou annulée : une liste en retard ne doit pas la faire revenir.
+  function drop(id) { lost[id] = 1; delete got[id]; tellShares(); }
+  function acceptShare(id, make) {
+    var g = got[id], ref = shareRef(id), mine = false;
+    if (taking[id]) return taking[id];
+    if (!g) return Promise.reject(fail("disparue"));
+    taking[id] = online().then(function () { return look(ref); }).then(function (d) {
+      if (d.etat === "accepte") return null;               // un autre appareil l'a déjà fait
+      if (d.etat !== "attente" || late(d)) throw fail("disparue");
+      mine = !(takenPath(id) in data);
+      return (mine ? copyIn(ref, g, make) : Promise.resolve()).then(function () { return finishShare(g); });
+    }).catch(function (e) {
+      if (!e || (e.message !== "disparue" && !gone(e))) throw e;
+      // Accepté entre-temps ailleurs : c'est réussi. Annulé : la copie repart.
+      return look(ref).then(function (d) { return d.etat === "accepte"; }, function (x) { if (x.message !== "disparue") throw x; return false; }).then(function (ok) {
+        if (ok) return null;
+        drop(id);
+        return (mine && takenPath(id) in data ? copyOut(g) : Promise.resolve()).then(function () { throw fail("disparue"); });
+      });
+    }).then(function () { delete taking[id]; drop(id); return { item: "recu-" + id }; },
+      function (e) { delete taking[id]; tellShares(); throw e; });
+    return taking[id];
+  }
+  function refuseShare(id) {
+    var g = got[id], ref = shareRef(id);
+    if (!g) return Promise.reject(fail("disparue"));
+    return online().then(function () { return answerShare(ref, "refuse"); }).then(function () {
+      drop(id);
+      dropParts(ref, g.n).catch(nothing);
+    }, function (e) { if (e.message === "disparue") drop(id); throw e; });
+  }
+
+  /* Une demande annulée est aussitôt effacée du serveur, et la base peut tarder
+     à le dire : elle resterait à l'écran. Tant que la liste vient de la mémoire
+     de l'appareil, on redemande donc chaque demande au serveur. */
+  var asking = 0;
+  function recheck(wait) {
+    window.clearTimeout(asking);
+    asking = window.setTimeout(function () {
+      if (!me || leaving) return;
+      var ids = Object.keys(got).filter(function (id) { return !taking[id]; });
+      if (!ids.length) return;
+      if (navigator.onLine === false || document.hidden) { recheck(5000); return; }
+      Promise.all(ids.map(function (id) {
+        return look(shareRef(id)).then(function (d) { return d.etat !== "attente"; }, function (e) { return e.message === "disparue" ? true : null; }).then(function (off) {
+          if (off && got[id] && !taking[id]) drop(id);
+          return off;
+        });
+      })).then(function (l) { if (l.indexOf(null) >= 0) recheck(5000); });   // pas de réponse : on redemandera
+    }, wait);
+  }
+  function openShares() {
+    var all = fs.collection("partages"), turn = Promise.resolve();
+    pair().then(publish).catch(nothing);
+    window.addEventListener("online", function () { if (me && !leaving) publish(); });
+    all.where("de", "==", me.uid).onSnapshot({ includeMetadataChanges: true }, function (snap) {
+      sent = {};
+      snap.forEach(function (d) { sent[d.id] = d.data({ serverTimestamps: "estimate" }); });
+      if (!snap.metadata.fromCache) { sentLive = true; tidy(); }
+      tellShares();
+    }, nothing);
+    all.where("a", "==", me.uid).where("etat", "==", "attente").onSnapshot({ includeMetadataChanges: true }, function (snap) {
+      turn = turn.then(function () {
+        return Promise.all(snap.docs.map(function (d) { return readShare(d.id, d.data({ serverTimestamps: "estimate" })).catch(nothing); }));
+      }).then(function (l) {
+        var now = {};
+        l.forEach(function (g) { if (g && !lost[g.id]) now[g.id] = g; });
+        got = now;
+        if (!snap.metadata.fromCache) { gotLive = true; window.clearTimeout(asking); }
+        else if (l.length) recheck(1500);
+        tellShares();
+        // « Accepter » coupé avant la fin : la copie est là, il reste à le dire.
+        if (gotLive && navigator.onLine !== false) Object.keys(got).forEach(function (id) {
+          if (!taking[id] && takenPath(id) in data) acceptShare(id, nothing).catch(nothing);
+        });
+      });
+    }, nothing);
+  }
+  /* L'appui sur la notification : sw.js l'a noté. On attend d'être déverrouillé
+     et d'avoir la demande ; la note ne s'efface qu'à ce moment-là. */
+  function onTapped(fn) {
+    function check() {
+      return ready().then(function () { return K.withNotes("readonly", function (st) { return st.get("ouvrir"); }); }).then(function (at) {
+        if (!at || Date.now() - at > 86400000) return null;
+        var tries = 0;
+        return new Promise(function (ok) {
+          (function wait() { if (gotLive && (received().length || tries > 12) || tries > 40) ok(); else { tries += 1; window.setTimeout(wait, 250); } })();
+        }).then(function () { return K.withNotes("readwrite", function (st) { st.delete("ouvrir"); }); }).then(function () { fn(); });
+      }).catch(nothing);
+    }
+    check();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) {
+      // L'app verrouillée se recharge peut-être à cet instant : la note attendra la page suivante.
+      if (e.data && e.data.type === "lapse-partage") window.setTimeout(check, 400);
+    });
+  }
+  // Avec le compte partent son adresse dans l'annuaire, et les partages envoyés et reçus.
+  function wipeShares() {
+    var all = fs.collection("partages");
+    function quietly(e) { if (!gone(e)) throw e; }
+    function each(field, job) {
+      return all.where(field, "==", me.uid).get({ source: "server" }).then(function (s) {
+        return Promise.all(s.docs.map(function (d) { return job(d.ref, d.data()).catch(quietly); }));
+      }, quietly);
+    }
+    return Promise.all([
+      cardOf(myMail()).then(function (ref) { return ref.delete(); }).catch(quietly),
+      each("de", function (ref, d) { return scrap(ref, d.n); }),
+      each("a", function (ref, d) {
+        if (d.etat === "envoi") return Promise.resolve();
+        return (d.etat === "attente" && !late(d) ? ref.update({ etat: "refuse" }) : Promise.resolve()).then(function () { return scrap(ref, d.n); });
+      })
+    ]);
+  }
 
   /* --------------------------------------------------------------- session */
 
@@ -1110,6 +1564,7 @@
     }, function () { return screens("offline"); }).then(function () {
       return primeFiles();
     }).then(listen).then(function () {
+      openShares();
       sweep();
       var old = oldAccounts();
       return old.length && navigator.onLine !== false ? screens("move", old) : null;
@@ -1141,7 +1596,7 @@
         return Promise.all(jobs);
       });
     }
-    return Promise.all(["docs", "files", "parts"].map(empty).concat(PUSH ? [tell("DELETE", "/compte").catch(nothing)] : [])).then(function () { savePush({}); return home().delete(); });
+    return wipeShares().then(function () { return Promise.all(["docs", "files", "parts"].map(empty).concat(PUSH ? [tell("DELETE", "/compte").catch(nothing)] : [])); }).then(function () { savePush({}); return home().delete(); });
   }
 
   function reauth(password) {
@@ -1172,9 +1627,20 @@
     /* Où en est l'envoi : { pending, error: "" | "plein" | "refus" }. */
     onSync: function (fn) { syncWatch.push(fn); fn(syncing); },
     verified: function () {
-      return ready().then(function () { return me.reload().catch(nothing); }).then(function () { me = auth.currentUser || me; return me.emailVerified; });
+      return ready().then(function () { return me.reload().catch(nothing); }).then(function () {
+        me = auth.currentUser || me;
+        if (me.emailVerified) publish();
+        return me.emailVerified;
+      });
     },
     sendVerification: function () { return me.sendEmailVerification(); },
+
+    /* Le partage avec un autre compte Lapse. */
+    shares: {
+      mail: myMail, send: send, cancel: cancelShare, sent: sentOf,
+      received: received, accept: acceptShare, refuse: refuseShare, onTapped: onTapped,
+      watch: function (fn) { shareWatch.push(fn); }
+    },
 
     /* Les fiches restées sur l'appareil après un « Commencer sans ». */
     leftHere: function () { return oldAccounts(true).reduce(function (t, a) { return t + countOld(a); }, 0); },

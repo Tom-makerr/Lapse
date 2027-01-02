@@ -630,6 +630,10 @@ label.f textarea{min-height:76px;resize:vertical}
 .paper-acts{display:flex;flex-wrap:wrap;gap:8px}
 .paper-acts .b-sm{flex:1 1 auto;justify-content:center}
 .acts>.wide{grid-column:1/-1}
+/* Une adresse e-mail n'a pas d'espace : elle se coupe plutôt que de déborder. */
+.sent .lab p,.told{overflow-wrap:anywhere}
+#askBody .kv dd{overflow-wrap:anywhere;min-width:0}
+.mi[aria-disabled=true]{opacity:.55;cursor:default}
 .toast{width:max-content;max-width:calc(100vw - 32px)}
 
 /* ------------------------------------------------------------- fiche */
@@ -2507,6 +2511,28 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       <button class="b2 press" type="button" id="gToc">Sommaire</button>
       <button class="b1 press" type="button" id="gNext" aria-label="Suivant"><span class="i" data-icon="right"></span><span>Suivant</span></button>
     </div>
+  </div>
+</div>
+
+<div class="sheet" id="shShare" hidden>
+  <div class="sh" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="sh-grab"></div>
+    <div class="sh-head">
+      <h2 id="shareTitle">Partager</h2>
+      <button class="icon-btn press" type="button" data-close="shShare" aria-label="Fermer"><span class="i" data-icon="close"></span></button>
+    </div>
+    <div class="sh-body" id="shareBody"></div>
+  </div>
+</div>
+
+<div class="sheet" id="shAsk" hidden>
+  <div class="sh" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <div class="sh-grab"></div>
+    <div class="sh-head">
+      <h2 id="askTitle">Demande de partage</h2>
+      <button class="icon-btn press" type="button" data-close="shAsk" aria-label="Plus tard"><span class="i" data-icon="close"></span></button>
+    </div>
+    <div class="sh-body" id="askBody"></div>
   </div>
 </div>
 
@@ -7918,8 +7944,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
   /* ============================================================== partage
    *
-   * La feuille de partage du téléphone, avec les vrais fichiers. Rien ne passe
-   * par un serveur. Safari ne l'ouvre que si l'appui la lance directement :
+   * La feuille de partage du téléphone, avec les vrais fichiers. Ce chemin-là
+   * ne passe par aucun serveur. Safari ne l'ouvre que si l'appui la lance directement :
    * les fichiers sont donc préparés dès l'ouverture de la fiche ou du document.
    */
   /* Les pièces qui partent. D'une facture en PDF, le PDF seul : l'image n'est
@@ -8090,10 +8116,12 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (!papers.length) return;
     var what = papers.length > 1 ? "le ticket et la facture" : papers[0].kind === "facture" ? "la facture" : "le ticket";
     var job = shareJobs[slot] = { dead: false, files: null, late: false, timer: null, since: Date.now() };
-    var b = btn(cls, "", tap, "share"), word = node("span");
+    // Avec le compte en ligne, un panneau demande d'abord à qui ; sinon, la feuille du téléphone.
+    var b = btn(cls, "", function(){ if (state.shares) openShare(it, job, tap); else tap(); }, "share"), word = node("span");
     b.appendChild(word);
     function paint(){
-      var wait = !job.files && !job.late;
+      if (job.seen) job.seen();
+      var wait = !state.shares && !job.files && !job.late;
       var slow = wait && Date.now() - job.since > 180;
       word.textContent = slow ? "Préparation…" : "Partager";
       // Lu à voix haute, le bouton dit aussi ce qui part.
@@ -8127,6 +8155,253 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     setTimeout(function(){ if (!job.dead) paint(); }, 200);
     host.appendChild(b);
     prepare();
+  }
+
+  /* ======================================== partage avec un compte Lapse
+   *
+   * Seulement avec le compte en ligne. Le chiffrement et l'envoi sont dans
+   * runtime-online.js ; ici, ce qui part, ce qui arrive, et les écrans.
+   */
+  /* Ce qui part d'une fiche. Le n° de série, les notes et le lien de
+     résiliation n'y sont pas : ils ne partent donc jamais. */
+  var SHARED = ["type", "name", "brand", "seller", "purchaseDate", "warrantyMonths", "price", "productCat", "productSub", "category",
+    "invoiceNumber", "totalHT", "tva", "totalTTC", "nextDate", "amount", "period", "renew", "endDate",
+    "openedDate", "paoMonths", "expiryDate", "lastDoneDate", "intervalMonths"];
+  function sharedCard(it){
+    var out = { doc: paperKind(it) };
+    SHARED.forEach(function(k){ if (it[k] != null && it[k] !== "") out[k] = it[k]; });
+    return out;
+  }
+  /* Ce qui arrive vient de quelqu'un d'autre : chaque champ est vérifié, et
+     rien d'inconnu n'entre dans la fiche. */
+  function cardToItem(c, slots){
+    c = c || {};
+    function text(k, n){ var v = c[k]; return typeof v === "string" || typeof v === "number" ? String(v).replace(/\s+/g, " ").trim().slice(0, n || 120) : ""; }
+    function date(k){ var d = parseDate(text(k)); return d ? toISO(d) : ""; }
+    function num(k){ var v = text(k).replace(",", "."); return v !== "" && isFinite(Number(v)) && Number(v) >= 0 ? v : ""; }
+    function among(list, k){ var v = text(k); return Object.prototype.hasOwnProperty.call(list, v) ? v : ""; }
+    var body = {
+      type: among(TYPES, "type") || "justificatif", name: text("name") || "Sans nom", brand: text("brand"), seller: text("seller"),
+      purchaseDate: date("purchaseDate"), warrantyMonths: num("warrantyMonths"), price: num("price"), serial: "",
+      nextDate: date("nextDate"), amount: num("amount"), period: among(PERIODS, "period"),
+      trial: 0, renew: text("renew") === "0" ? 0 : 1, paidCount: 0, lastCharged: "", sinceDate: date("nextDate"), endDate: date("endDate"),
+      cancelUrl: "", category: among(CATS, "category"), openedDate: date("openedDate"), paoMonths: num("paoMonths"),
+      expiryDate: date("expiryDate"), lastDoneDate: date("lastDoneDate"), intervalMonths: num("intervalMonths"), notes: "", reminders: "",
+      receipt: slots.receipt || "", receiptPdf: slots.receiptPdf || "", logo: "",
+      doc: text("doc") === "facture" ? "facture" : "ticket", branch: "",
+      archived: false, demo: false, createdAt: new Date().toISOString()
+    };
+    if (body.doc === "facture") Object.assign(body, { invoiceNumber: text("invoiceNumber", 60), totalHT: num("totalHT"), tva: num("tva"), totalTTC: num("totalTTC"), otherDates: [] });
+    return Object.assign(body, catFields(body, text("productCat"), text("productSub"), true));
+  }
+
+  var NO_NET = "Il faut du réseau pour partager", SENT_AS = { attente: "En attente", accepte: "Accepté", refuse: "Refusé", expire: "Expiré" };
+  var shareView = null;
+  function shareRow(icon, title, sub, fn){
+    var b = node("button", "mi"), g = node("span", "g"), t = node("span");
+    b.type = "button";
+    g.innerHTML = solid(icon, 18);
+    t.appendChild(node("b", null, title));
+    t.appendChild(node("small", null, sub));
+    b.appendChild(g); b.appendChild(t);
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function openShare(it, job, other){
+    var body = el("shareBody"), shares = state.shares, view = shareView = { it: it, page: "", other: null, wait: null };
+
+    function choices(){
+      view.page = "choix";
+      body.textContent = "";
+      var menu = node("div", "menu");
+      menu.appendChild(shareRow("mail", "Avec un compte Lapse", "Avec son adresse e-mail", form));
+      // L'appui lance la feuille du téléphone directement : Safari l'exige.
+      view.other = shareRow("share", "Avec une autre application", "", function(){ other(); });
+      view.wait = view.other.querySelector("small");
+      menu.appendChild(view.other);
+      body.appendChild(menu);
+      view.list = node("div", "group");
+      body.appendChild(view.list);
+      view.paint();
+    }
+    view.paint = function(){
+      if (view.page !== "choix") return;
+      var wait = !job.files && !job.late;
+      view.wait.textContent = wait ? "Préparation…" : "Mail, Messages, AirDrop…";
+      view.other.setAttribute("aria-disabled", String(wait));
+      var all = shares.sent(it.id);
+      view.list.textContent = "";
+      view.list.hidden = !all.length;
+      if (!all.length) return;
+      view.list.appendChild(node("span", "gt", "Déjà partagé"));
+      var card = node("div", "card rows-card");
+      all.forEach(function(x){
+        var row = node("div", "srow sent"), lab = node("div", "lab");
+        lab.appendChild(node("p", null, x.to));
+        var on = new Date(x.at);
+        lab.appendChild(node("small", null, SENT_AS[x.state] + " · envoyé le " + fmtFull(new Date(Date.UTC(on.getFullYear(), on.getMonth(), on.getDate())))));
+        row.appendChild(lab);
+        if (x.state === "attente"){
+          var stop = btn("b-sm", "Annuler", function(){
+            stop.disabled = true;
+            shares.cancel(x.id).then(function(){ toast("Partage annulé"); }, function(e){
+              stop.disabled = false;
+              toast(e && e.message === "répondu" ? "Trop tard : la personne a déjà répondu" : offLine(e) || "Ça n'a pas abouti : réessaie dans un instant");
+            });
+          });
+          stop.setAttribute("aria-label", "Annuler l'envoi à " + x.to);
+          row.appendChild(stop);
+        }
+        card.appendChild(row);
+      });
+      view.list.appendChild(card);
+    };
+
+    function form(){
+      view.page = "compte";
+      body.textContent = "";
+      var l = node("label", "f"), i = document.createElement("input");
+      l.appendChild(node("span", null, "Son adresse e-mail"));
+      i.type = "email"; i.inputMode = "email"; i.autocomplete = "off"; i.autocapitalize = "off"; i.spellcheck = false; i.maxLength = 200;
+      l.appendChild(i);
+      var told = node("p", "note told"), err = node("p", "err");
+      err.setAttribute("role", "alert");
+      function mail(){ return i.value.trim().toLowerCase(); }
+      function good(){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail()); }
+      function tell(){ told.textContent = (good() ? mail() : "La personne") + " recevra une copie du document et verra ton nom et ton adresse e-mail."; }
+      i.addEventListener("input", function(){ err.textContent = ""; tell(); });
+      i.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); go.click(); } });
+      var go = btn("b1", "Envoyer", function(){
+        var to = mail();
+        err.textContent = "";
+        if (!good()){ err.textContent = "Écris une adresse e-mail valide"; i.focus(); return; }
+        if (to === shares.mail()){ err.textContent = "C'est ton adresse"; return; }
+        if (navigator.onLine === false){ err.textContent = NO_NET; return; }
+        if (!job.files){ err.textContent = "Le document n'est pas encore arrivé sur cet appareil. Réessaie dans un instant."; return; }
+        var papers = sharePapers(it);
+        go.disabled = i.disabled = true;
+        go.lastChild.textContent = "Envoi…";
+        shares.send(to, sharedCard(it), job.files.map(function(f, n){ return { slot: papers[n].id === it.receiptPdf ? "receiptPdf" : "receipt", file: f }; }), it.id).then(function(){
+          toast("Demande envoyée à " + to);
+          if (shareView === view) choices();
+        }, function(e){
+          go.disabled = i.disabled = false;
+          go.lastChild.textContent = "Envoyer";
+          var c = (e && e.message) || "";
+          if (c === "à confirmer"){ if (shareView === view) confirm(); return; }
+          err.textContent = c === "soi" ? "C'est ton adresse"
+            : c === "inconnue" ? "Cette adresse ne peut pas recevoir de partage. La personne doit avoir un compte Lapse, confirmer son e-mail et ouvrir la dernière version de l'app."
+            : c === "trop lourd" ? "Ce document est trop lourd pour être partagé"
+            : offLine(e) ? NO_NET : "Ça n'a pas abouti : réessaie dans un instant";
+        });
+      });
+      var acts = node("div", "acts");
+      acts.appendChild(go);
+      acts.appendChild(btn("b2", "Retour", choices));
+      tell();
+      [l, told, err, acts].forEach(function(n){ body.appendChild(n); });
+      i.focus();
+      // Inutile d'écrire une adresse si la sienne n'est pas confirmée.
+      if (navigator.onLine !== false) state.account.verified().then(function(ok){ if (ok === false && shareView === view && view.page === "compte") confirm(); }).catch(function(){});
+    }
+
+    function confirm(){
+      view.page = "confirmer";
+      body.textContent = "";
+      body.appendChild(node("p", "note", "Confirme d'abord ton adresse e-mail : la personne saura que la demande vient bien de toi."));
+      var err = node("p", "err"), sent = false, acts = node("div", "acts");
+      err.setAttribute("role", "alert");
+      var go = btn("b1", "Confirmer mon e-mail", function(){
+        go.disabled = true;
+        err.textContent = "";
+        state.account.verified().then(function(ok){
+          if (ok){ el("btnVerify").hidden = true; if (shareView === view) form(); return null; }
+          if (sent){ err.textContent = "Pas encore confirmé : ouvre le lien reçu à " + shares.mail(); return null; }
+          return state.account.sendVerification().then(function(){
+            sent = true;
+            go.lastChild.textContent = "C'est confirmé";
+            body.firstChild.textContent = "E-mail envoyé à " + shares.mail() + ". Ouvre le lien reçu, puis reviens ici.";
+          });
+        }).catch(function(e){ err.textContent = offLine(e) || "L'e-mail n'a pas pu partir, réessaie dans quelques minutes"; })
+          .then(function(){ go.disabled = false; });
+      });
+      acts.appendChild(go);
+      acts.appendChild(btn("b2", "Retour", choices));
+      body.appendChild(err);
+      body.appendChild(acts);
+    }
+
+    job.seen = view.paint;
+    choices();
+    openSheet("shShare");
+  }
+
+  /* ---- la demande reçue */
+  var askView = null;
+  function askWhat(r){ return isBill({ doc: r.card && r.card.doc }) ? "une facture" : "un ticket"; }
+  function openAsk(id){
+    var all = state.shares.received(), r = all.filter(function(x){ return x.id === id; })[0] || all[0];
+    if (!r){ toast("Cette demande n'est plus disponible"); return; }
+    var it = cardToItem(r.card, {}), body = el("askBody"), view = askView = { id: r.id, busy: false };
+    body.textContent = "";
+    body.appendChild(node("p", "sh-sub", (r.name || r.mail) + " veut partager " + askWhat(r) + " avec toi."));
+    var dl = node("dl", "kv");
+    kvAdd(dl, "De", r.name);
+    kvAdd(dl, "E-mail", r.mail);
+    kvAdd(dl, "Produit", titleOf(it));
+    kvAdd(dl, "Document", it.doc === "facture" ? "Facture" : "Ticket");
+    body.appendChild(dl);
+    body.appendChild(node("p", "note", "Si tu acceptes, une copie s'ajoute à tes fiches. Vérifie que tu connais cette adresse."));
+    var err = node("p", "err"), acts = node("div", "acts");
+    err.setAttribute("role", "alert");
+    function answer(b, word, job, done){
+      var was = b.lastChild.textContent;
+      view.busy = yes.disabled = no.disabled = true;
+      err.textContent = "";
+      b.lastChild.textContent = word;
+      job().then(function(){
+        if (askView === view){
+          askView = null;
+          // Une autre demande attend : elle prend la place.
+          if (state.shares.received().length) openAsk(); else closeSheet("shAsk");
+        }
+        done();
+      }, function(e){
+        view.busy = yes.disabled = no.disabled = false;
+        b.lastChild.textContent = was;
+        if (e && e.message === "disparue"){ over(view); return; }
+        err.textContent = offLine(e) || "Ça n'a pas abouti : réessaie dans un instant";
+      });
+    }
+    var yes = btn("b1", "Accepter", function(){
+      answer(yes, "Ajout…", function(){ return state.shares.accept(r.id, cardToItem); }, function(){
+        pulseLogo();
+        toast("Ajouté à tes fiches", "Voir", function(){ closeSheet("shAsk"); openItem("recu-" + r.id); });
+      });
+    });
+    var no = btn("b2", "Refuser", function(){
+      answer(no, "Un instant…", function(){ return state.shares.refuse(r.id); }, function(){ toast("Demande écartée"); });
+    });
+    acts.appendChild(yes); acts.appendChild(no);
+    body.appendChild(err);
+    body.appendChild(acts);
+    openSheet("shAsk");
+  }
+  function over(view){
+    if (askView !== view) return;
+    askView = null;
+    closeSheet("shAsk");
+    toast("Cette demande n'est plus disponible");
+  }
+  function startShares(user){
+    state.shares = user.shares;
+    state.account = user;
+    user.shares.watch(function(){
+      if (state.ready) renderNudges();
+      if (shareView && sheets.shShare.open) shareView.paint();
+      if (askView && !askView.busy && sheets.shAsk.open && !user.shares.received().some(function(x){ return x.id === askView.id; })) over(askView);
+    });
+    user.shares.onTapped(function(){ openAsk(); });
   }
 
   function showDoc(title, hint, text, filename){
@@ -8723,6 +8998,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
   /* Le compte en ligne : l'adresse à confirmer, et où en est l'envoi. */
   function goOnline(user){
     state.online = true;
+    if (user.shares) startShares(user);
     el("outTxt").textContent = "Tes fiches restent dans ton compte en ligne";
     el("delTxt").textContent = "Efface le compte, ses fiches et ses photos, sur tous tes appareils";
     user.onSync(function(s){
@@ -8787,8 +9063,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
 
   /* =============================================================== rappels
    *
-   * Trois petits mots en tête de l'accueil, jamais plus d'un à la fois par
-   * sujet : un produit rappelé, une sauvegarde qui date. */
+   * Quelques petits mots en tête de l'accueil, jamais plus d'un à la fois par
+   * sujet : une demande de partage, un produit rappelé, une sauvegarde qui date. */
   function daysSinceISO(iso){
     var d = parseDate(iso);
     return d ? -daysUntil(d) : null;
@@ -8833,6 +9109,14 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     var host = el("homeNudge");
     host.textContent = "";
     if (!state.ready) return;
+    var asked = state.shares ? state.shares.received() : [];
+    if (asked.length){
+      var first = asked[0];
+      host.appendChild(nudge("", "mail",
+        asked.length > 1 ? plural(asked.length, "demande de partage", "demandes de partage") : (first.name || first.mail) + " partage " + askWhat(first) + " avec toi",
+        asked.length > 1 ? "Accepte ou refuse chacune" : titleOf(cardToItem(first.card, {})), "Voir",
+        function(){ openAsk(asked.length > 1 ? null : first.id); }));
+    }
     var recalled = live().filter(function(it){ return it.recall && !it.recall.dismissed; });
     if (recalled.length){
       host.appendChild(nudge("warn", "bell",
@@ -9143,6 +9427,9 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           ex: "Garantie d'un ordinateur : coupe J-14 et J-1 pour être prévenu seulement un mois et une semaine avant, puis le jour même." },
         { h: "Partager", p: "Sous la photo, « Partager » ouvre la feuille de partage du téléphone avec le vrai fichier : Mail, Messages, AirDrop… Le bouton est aussi sous le document en grand. Sans document, « Partager » est dans les options et envoie le nom, le vendeur, la date, le prix et l'échéance ; jamais le n° de série, les notes ni le lien de résiliation. La position GPS d'une photo est retirée. Là où le partage n'existe pas, le bouton propose d'enregistrer le fichier.",
           ex: "Le SAV demande la facture : ouvre la fiche, « Partager », Mail. Le PDF « facture-darty-lave-linge-2026-03-14.pdf » est joint." },
+        { h: "Partager avec un compte Lapse", local: true, p: "Avec une facture ou un ticket, « Partager » demande d'abord à qui. Choisis « Avec un compte Lapse », écris l'adresse e-mail de la personne et touche « Envoyer » : elle reçoit une notification, puis accepte ou refuse. Elle voit ton nom et ton adresse, et reçoit une copie du document et des infos utiles ; jamais le n° de série, les notes ni le lien de résiliation. Le même panneau montre où en est chaque envoi, et « Annuler » le reprend tant qu'il est en attente. Sans réponse, il expire après 30 jours. Il faut que les deux adresses soient confirmées.",
+          ex: "Tu as acheté le lave-linge à deux : envoie la facture, la garantie est suivie des deux côtés." },
+        { h: "Recevoir un document", local: true, p: "La demande s'affiche en haut de l'accueil, et en notification si elles sont activées. Vérifie le nom et surtout l'adresse e-mail, puis « Accepter » ou « Refuser ». Une fois acceptée, la fiche est à toi, avec ses propres rappels : ce que l'autre change ensuite ne change rien chez toi." },
         { h: "Ajouter à mon agenda", p: "Crée un événement à la date de l'échéance, avec ses alarmes, pour Calendrier d'Apple, Google Agenda ou Outlook." },
         { h: "Garantie : lettre SAV et annonce de revente", p: "« Lettre SAV » prépare une lettre de mise en œuvre de la garantie légale de conformité, à compléter avec ta panne. « Revendre » rédige une annonce qui met en avant la garantie restante. « Partager » envoie le texte, « Copier » et « Enregistrer » le gardent." },
         { h: "Abonnement", p: "« Payé — période suivante » note un prélèvement et passe à l'échéance d'après. Avec un lien de résiliation enregistré, le bouton « Résilier » l'ouvre." },
@@ -9347,11 +9634,11 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         : "Dans l'espace privé de ton compte Claude. Personne d'autre n'y accède sans que tu partages l'app."],
       ["h3", "Ce qui sort de l'appareil"],
       ["p", local
-        ? "Les bibliothèques de lecture (PDF.js, Tesseract) et la police se téléchargent depuis leur CDN, sans recevoir tes données. La lecture des tickets se fait dans le navigateur. Si tu actives la vérification RappelConso, seules les marques de tes produits sont envoyées à data.economie.gouv.fr."
+        ? "Les bibliothèques de lecture (PDF.js, Tesseract) et la police se téléchargent depuis leur CDN, sans recevoir tes données. La lecture des tickets se fait dans le navigateur. Si tu actives la vérification RappelConso, seules les marques de tes produits sont envoyées à data.economie.gouv.fr. Si tu partages avec un compte Lapse, la personne reçoit une copie du document, ton nom et ton adresse e-mail ; le serveur, lui, ne peut pas lire le document."
         : "Les photos et e-mails que tu demandes à analyser sont lus par Claude. Rien n'est envoyé à un autre service."],
       ["h3", "Tes droits"],
       ["p", local
-        ? "Exporter (sauvegarde complète, CSV), corriger, ou tout effacer avec « Supprimer mon compte » : les fiches, les photos et le compte disparaissent du serveur."
+        ? "Exporter (sauvegarde complète, CSV), corriger, ou tout effacer avec « Supprimer mon compte » : les fiches, les photos, les partages et le compte disparaissent du serveur. Une copie déjà acceptée par quelqu'un reste chez cette personne."
         : "Tu peux exporter tes fiches (sauvegarde complète, CSV) et les supprimer à tout moment depuis l'app."]
     ].forEach(function(x){ pr.appendChild(node(x[0], null, x[1])); });
     if (local){

@@ -27,5 +27,61 @@ service cloud.firestore {
           && request.resource.data.d is bytes && request.resource.data.d.size() <= 900000;
       }
     }
+
+    /* Le partage d'un compte à un autre. Il faut une adresse e-mail confirmée. */
+    function mail() { return request.auth.token.email.lower().trim(); }
+    function sure() { return request.auth != null && request.auth.token.email_verified == true; }
+    function myCard(h) { return h == hashing.sha256(mail()).toHexString().lower(); }
+
+    // L'annuaire : une adresse (son empreinte) donne une clé publique. Une à la fois, jamais la liste.
+    match /annuaire/{h} {
+      allow get: if sure();
+      allow create, update: if sure() && myCard(h) && only(['uid', 'pub', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.pub is string && request.resource.data.pub.size() == 88
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && myCard(h);
+    }
+
+    match /partages/{id} {
+      function boxed(b, max) {
+        return b.keys().hasOnly(['e', 'iv']) && b.e is string && b.e.size() < max && b.iv is string && b.iv.size() == 16;
+      }
+      // Sans réponse après trente jours, la demande ne vaut plus rien.
+      function late(d) { return request.time > d.cree + duration.value(30, 'd'); }
+      function closed(d) { return d.etat in ['accepte', 'refuse', 'annule'] || late(d); }
+      function turns(from, to) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['etat'])
+          && resource.data.etat in from && request.resource.data.etat in to;
+      }
+
+      // Une demande effacée se lit comme « n'existe plus », au lieu d'un refus : les appareils
+      // qui l'affichent encore la retirent tout de suite. Son numéro ne se devine pas.
+      allow get: if request.auth != null && (resource == null || me(resource.data.de) || me(resource.data.a));
+      allow list: if me(resource.data.de) || me(resource.data.a);
+      allow create: if sure() && only(['de', 'mail', 'a', 'etat', 'cree', 'eph', 'nom', 'fiche', 'n'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.mail == request.auth.token.email
+        && request.resource.data.a is string && request.resource.data.a.size() > 0 && request.resource.data.a.size() <= 128
+        && request.resource.data.a != request.auth.uid
+        && request.resource.data.etat == 'envoi'
+        && request.resource.data.cree == request.time
+        && request.resource.data.eph is string && request.resource.data.eph.size() == 88
+        && boxed(request.resource.data.nom, 2000) && boxed(request.resource.data.fiche, 30000)
+        && request.resource.data.n is int && request.resource.data.n > 0 && request.resource.data.n <= 24;
+      // L'expéditeur envoie ou annule ; le destinataire accepte ou refuse. Personne ne touche au reste.
+      allow update: if (me(resource.data.de) && (turns(['envoi'], ['attente']) || turns(['envoi', 'attente'], ['annule'])))
+        || (me(resource.data.a) && !late(resource.data) && turns(['attente'], ['accepte', 'refuse']));
+      allow delete: if me(resource.data.de) || (me(resource.data.a) && closed(resource.data));
+
+      match /parts/{k} {
+        function share() { return get(/databases/$(database)/documents/partages/$(id)).data; }
+        allow get: if me(share().de) || me(share().a);
+        allow create: if me(share().de) && share().etat == 'envoi'
+          && k.matches('^[0-9]{1,2}$') && int(k) < share().n
+          && only(['d']) && request.resource.data.d is bytes && request.resource.data.d.size() <= 900000;
+        allow delete: if me(share().de) || (me(share().a) && closed(share()));
+      }
+    }
   }
 }
