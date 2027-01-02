@@ -625,6 +625,12 @@ label.f textarea{min-height:76px;resize:vertical}
   background:var(--surface-3);color:var(--txt);display:inline-flex;align-items:center;gap:6px;
   transition:transform .14s var(--ease),background .18s var(--ease)}
 .b-sm:active{transform:scale(.97)}
+.b-sm[aria-disabled=true],.b1[aria-disabled=true]{opacity:.55;cursor:default}
+/* Sous le document : voir et partager, côte à côte, l'un sous l'autre s'il manque de place. */
+.paper-acts{display:flex;flex-wrap:wrap;gap:8px}
+.paper-acts .b-sm{flex:1 1 auto;justify-content:center}
+.acts>.wide{grid-column:1/-1}
+.toast{width:max-content;max-width:calc(100vw - 32px)}
 
 /* ------------------------------------------------------------- fiche */
 .verdict{border-radius:var(--r-md);padding:16px;display:flex;flex-direction:column;gap:4px}
@@ -2515,7 +2521,8 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       <p class="note" id="docHint"></p>
       <div class="doc" id="docText"></div>
       <div class="acts">
-        <button class="b1" type="button" id="btnCopyDoc">Copier</button>
+        <button class="b1 wide" type="button" id="btnShareDoc"><span class="i" data-icon="share"></span><span>Partager</span></button>
+        <button class="b2" type="button" id="btnCopyDoc">Copier</button>
         <button class="b2" type="button" id="btnDlDoc">Enregistrer</button>
       </div>
     </div>
@@ -2538,6 +2545,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     navgear:'<path transform="translate(.4 .4) scale(.8)" fill-rule="evenodd" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 8.600a3.400 3.400 0 1 0 0 6.800a3.400 3.400 0 1 0 0-6.800z"/>',
     gear:'<g transform="translate(.4 .4) scale(.8)" stroke-width="1.875"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g>',
     plus:'<path d="M10 4.2v11.6M4.2 10h11.6"/>',
+    share:'<path d="M7 7.600H5.800A1.800 1.800 0 0 0 4 9.400v6a1.800 1.800 0 0 0 1.800 1.800h8.400a1.800 1.800 0 0 0 1.800-1.800v-6a1.800 1.800 0 0 0-1.800-1.800H13M10 12.200V2.800M6.900 5.900L10 2.800l3.100 3.100"/>',
     key:'<circle cx="7" cy="13" r="3.4"/><path d="M9.5 10.500l6-6M13 7l2.200 2.200"/>',
     lock:'<rect x="4.4" y="9" width="11.2" height="7.600" rx="2"/><path d="M6.800 9V6.800a3.200 3.200 0 016.400 0V9"/>',
     exit:'<path d="M11.500 4H5.600A1.600 1.600 0 004 5.600v8.800A1.600 1.600 0 005.600 16h5.900M9 10h8M14 6.800l3.200 3.200-3.200 3.200"/>',
@@ -6097,6 +6105,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     el("itemTitle").textContent = titleOf(it);
     var body = el("itemBody");
     body.textContent = "";
+    dropShare("fiche");
     body.appendChild(node("p", "sh-sub", ((TYPES[it.type] || {}).label || "Fiche") + (it.seller ? " · " + it.seller : "")));
 
     if (it.receipt && ticketLogo(it) && !brandLogo({ type: it.type, name: it.seller || "" })){
@@ -6114,16 +6123,23 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       img.style.objectFit = "contain";
       img.style.cursor = "zoom-in";
       img.style.background = "var(--surface-2)";
-      img.addEventListener("error", function(){ shot.remove(); });
+      // Pas encore descendue sur cet appareil : l'image s'efface, les boutons restent.
+      img.addEventListener("error", function(){ img.remove(); });
       img.addEventListener("click", function(){ openShot(it); });
       shot.appendChild(img);
-      shot.appendChild(btn("b-sm", isBill(it) ? "Voir la facture en grand" : it.receiptPdf ? "Voir le ticket et la facture" : "Voir le ticket en grand",
+      var under = node("div", "paper-acts");
+      under.appendChild(btn("b-sm", isBill(it) ? "Voir la facture en grand" : it.receiptPdf ? "Voir le ticket et la facture" : "Voir le ticket en grand",
         function(){ openShot(it); }, "doc"));
+      addShare(under, "fiche", "b-sm", it);
+      shot.appendChild(under);
       body.appendChild(shot);
     } else if (it.receiptPdf){
       var only = node("div", "col");
       only.appendChild(node("p", "note", "Facture PDF conservée avec la fiche."));
-      only.appendChild(btn("b-sm", "Ouvrir la facture", function(){ openShot(it); }, "doc"));
+      var below = node("div", "paper-acts");
+      below.appendChild(btn("b-sm", "Ouvrir la facture", function(){ openShot(it); }, "doc"));
+      addShare(below, "fiche", "b-sm", it);
+      only.appendChild(below);
       body.appendChild(only);
     } else body.appendChild(ticketCard(it, d));
 
@@ -6265,6 +6281,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     if (d) opt("calendar", "Ajouter à mon agenda", "Avec ses rappels", function(){
       saveCalendar([it], "lapse-" + slug(it.name),
         "Les apps d'agenda lisent ce format. Copie ce bloc dans un fichier .ics, ou note simplement la date : " + fmtFull(d) + ".");
+    });
+
+    if (!it.receipt && !it.receiptPdf) opt("share", "Partager", "Nom, vendeur, date, prix et échéance", function(){
+      shareWords(shareCard(it));
     });
 
     if (it.type === "abonnement" && it.cancelUrl){
@@ -7869,30 +7889,244 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     }
     var acts = el("shotActs");
     acts.textContent = "";
+    dropShare("vue");
+    addShare(acts, "vue", "b1 wide", it);
     if (downloads){
-      if (it.receiptPdf) acts.appendChild(btn("b1", "Enregistrer le PDF", function(){
-        saveAsset(it.receiptPdf, "facture-" + slug(it.name), "pdf");
+      if (it.receiptPdf) acts.appendChild(btn("b2", "Enregistrer le PDF", function(){
+        saveAsset(it.receiptPdf, paperName(it, "facture"));
       }, "doc"));
       if (it.receipt) acts.appendChild(btn("b2", "Enregistrer l'image", function(){
-        saveAsset(it.receipt, (isBill(it) ? "facture-" : "ticket-") + slug(it.name), null);
+        saveAsset(it.receipt, paperName(it, isBill(it) ? "facture" : "ticket"));
       }, "doc"));
     }
-    acts.appendChild(btn("b2", "Fermer", function(){ closeSheet("shShot"); }));
+    acts.appendChild(btn(downloads && it.receipt && it.receiptPdf ? "b2 wide" : "b2", "Fermer", function(){ closeSheet("shShot"); }));
     openSheet("shShot");
   }
-  function saveAsset(id, base, forcedExt){
+  /* doc : l'identifiant d'une pièce jointe, ou un fichier déjà préparé. */
+  function saveAsset(doc, base){
     if (!downloads) return;
-    fetch(blobURL(id)).then(function(r){
-      if (!r.ok) throw new Error("http " + r.status);
-      return r.blob();
-    }).then(function(b){
-      var ext = forcedExt || ((b.type || "").indexOf("png") !== -1 ? "png" : "jpg");
-      return downloads.save({ filename: base + "." + ext, data: b });
+    (typeof doc === "string" ? fetchDoc(doc) : Promise.resolve(doc)).then(function(b){
+      return headOf(b).then(function(u){
+        return downloads.save({ filename: base + "." + fileKind(u, b.type).ext, data: b });
+      });
     }).then(function(){ toast("Fichier enregistré"); })
       .catch(function(err){
         if (err && err.code === "declined") return;
         toast("Le fichier n'a pas pu être récupéré ici");
       });
+  }
+
+  /* ============================================================== partage
+   *
+   * La feuille de partage du téléphone, avec les vrais fichiers. Rien ne passe
+   * par un serveur. Safari ne l'ouvre que si l'appui la lance directement :
+   * les fichiers sont donc préparés dès l'ouverture de la fiche ou du document.
+   */
+  /* Les pièces qui partent. D'une facture en PDF, le PDF seul : l'image n'est
+     que sa première page. */
+  function sharePapers(it){
+    var bill = isBill(it), out = [];
+    if (it.receipt && !(bill && it.receiptPdf)) out.push({ id: it.receipt, kind: bill ? "facture" : "ticket" });
+    if (it.receiptPdf) out.push({ id: it.receiptPdf, kind: "facture" });
+    return out;
+  }
+  function paperName(it, kind){
+    var d = parseDate(it.purchaseDate);
+    return [kind, it.seller, it.name, d ? toISO(d) : ""].filter(function(x){ return /[a-z0-9]/.test(plain(x || "")); })
+      .map(function(x){ return slug(x).replace(/-+$/, ""); }).join("-");
+  }
+  /* Une fiche sans document : seulement ce qui est rempli. Jamais le n° de
+     série, les notes ni le lien de résiliation. */
+  function shareCard(it){
+    var sub = it.type === "abonnement", p = Number(sub ? it.amount : it.price), b = parseDate(it.purchaseDate), d = dueDate(it), L = [titleOf(it)];
+    if (it.seller) L.push("Vendeur : " + it.seller);
+    if (b) L.push("Date d'achat : " + fmtFull(b));
+    if (p > 0) L.push("Prix : " + euro(p, true) + (sub ? " " + (PERIODS[it.period] || PERIODS.mensuel).label : ""));
+    if (d) L.push((it.type === "garantie" ? "Garantie jusqu'au" : sub ? (reconduit(it) ? "Prochain prélèvement le" : "Prend fin le") : it.type === "peremption" ? "À utiliser avant le" : "À remplacer le") + " " + fmtFull(d));
+    return L.join("\n");
+  }
+
+  /* Le vrai type d'un fichier se lit dans ses premiers octets. */
+  function hasText(u, at, t){
+    for (var i = 0; i < t.length; i++) if (u[at + i] !== t.charCodeAt(i)) return false;
+    return true;
+  }
+  function fileKind(u, type){
+    if (hasText(u, 0, "%PDF")) return { ext: "pdf", type: "application/pdf" };
+    if (u[0] === 0xFF && u[1] === 0xD8) return { ext: "jpg", type: "image/jpeg" };
+    if (hasText(u, 1, "PNG")) return { ext: "png", type: "image/png" };
+    if (hasText(u, 0, "RIFF") && hasText(u, 8, "WEBP")) return { ext: "webp", type: "image/webp" };
+    if (hasText(u, 0, "GIF8")) return { ext: "gif", type: "image/gif" };
+    if (hasText(u, 4, "ftyp")) return { ext: "heic", type: "image/heic" };
+    return /pdf/.test(type || "") ? { ext: "pdf", type: "application/pdf" } : { ext: "jpg", type: type || "image/jpeg" };
+  }
+  /* Une photo peut porter le lieu où elle a été prise. Ces deux fonctions
+     recopient l'image sans ses informations cachées et sans toucher aux pixels ;
+     le sens de lecture et les couleurs sont gardés. null : à redessiner. */
+  function exifTurn(u, at, end){
+    var little = u[at] === 0x49;
+    function n(p, size){
+      var v = 0;
+      for (var i = 0; i < size; i++) v = v * 256 + (u[p + (little ? size - 1 - i : i)] || 0);
+      return v;
+    }
+    var dir = at + n(at + 4, 4), count = n(dir, 2);
+    for (var i = 0, p = dir + 2; i < count && p + 12 <= end; i++, p += 12) if (n(p, 2) === 0x0112) return n(p + 8, 2);
+    return 1;
+  }
+  function bareJpeg(u){
+    var out = [u.subarray(0, 2)], i = 2, n = u.length, turn = 1, drawn = false;
+    while (i + 1 < n){
+      if (u[i] !== 0xFF) return null;
+      var m = u[i + 1];
+      if (m === 0xFF){ i++; continue; }
+      // Ce qui suit la fin de l'image (une seconde vue, une vidéo) ne part pas.
+      if (m === 0xD9) break;
+      var to = i + 2 + u[i + 2] * 256 + u[i + 3];
+      if (!(to >= i + 4 && to <= n)) return null;
+      if (m === 0xE1 && hasText(u, i + 4, "Exif")) turn = exifTurn(u, i + 10, to);
+      var keep = m === 0xE2 ? hasText(u, i + 4, "ICC_PROFILE") : m === 0xE0 || m === 0xEE || m < 0xE0 || (m > 0xEF && m !== 0xFE);
+      if (m === 0xDA){
+        drawn = true;
+        while (to + 1 < n && !(u[to] === 0xFF && u[to + 1] && u[to + 1] !== 0xFF && (u[to + 1] < 0xD0 || u[to + 1] > 0xD7))) to++;
+        if (to + 1 >= n) to = n;
+      }
+      if (keep) out.push(u.subarray(i, to));
+      i = to;
+    }
+    if (!drawn) return null;
+    out.push(new Uint8Array([0xFF, 0xD9]));
+    if (turn > 1 && turn < 9) out.splice(1, 0, new Uint8Array([0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0,
+      0x4D, 0x4D, 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0]));
+    return out;
+  }
+  function barePng(u){
+    var out = [u.subarray(0, 8)], i = 8, n = u.length;
+    while (i + 12 <= n){
+      var to = i + 12 + (u[i] * 16777216 + u[i + 1] * 65536 + u[i + 2] * 256 + u[i + 3]);
+      if (to > n) return null;
+      if (hasText(u, i + 4, "eXIf")){ if (exifTurn(u, i + 8, to - 4) > 1) return null; }
+      else if (!hasText(u, i + 4, "tEXt") && !hasText(u, i + 4, "zTXt") && !hasText(u, i + 4, "iTXt")) out.push(u.subarray(i, to));
+      if (hasText(u, i + 4, "IEND")) return out;
+      i = to;
+    }
+    return null;
+  }
+  function redraw(blob){
+    return new Promise(function(ok, no){
+      var url = URL.createObjectURL(blob), im = new Image();
+      im.onerror = function(){ URL.revokeObjectURL(url); no(new Error("image")); };
+      im.onload = function(){
+        var k = Math.min(1, Math.sqrt(16000000 / (im.naturalWidth * im.naturalHeight))), cv = document.createElement("canvas");
+        cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+        var cx = cv.getContext("2d");
+        cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+        cx.drawImage(im, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function(b){ b ? ok(b) : no(new Error("canvas")); }, "image/jpeg", 0.92);
+      };
+      im.src = url;
+    });
+  }
+  function headOf(blob){ return blob.slice(0, 16).arrayBuffer().then(function(a){ return new Uint8Array(a); }); }
+  function fetchDoc(id){
+    // Sur le site, une pièce absente de la table n'est pas encore descendue sur cet appareil.
+    if (window.__lapseBlobs && !window.__lapseBlobs[id]) return Promise.reject(new Error("absent"));
+    return fetch(blobURL(id)).then(function(r){
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.blob();
+    });
+  }
+  function shareFile(paper, it){
+    return fetchDoc(paper.id).then(function(blob){
+      return blob.arrayBuffer().then(function(a){
+        var u = new Uint8Array(a), k = fileKind(u, blob.type), parts = null;
+        if (k.ext === "pdf" || k.ext === "gif") parts = [u];
+        else if (k.ext === "jpg") parts = bareJpeg(u);
+        else if (k.ext === "png") parts = barePng(u);
+        if (parts) return new File(parts, paperName(it, paper.kind) + "." + k.ext, { type: k.type });
+        return redraw(blob).then(function(b){ return new File([b], paperName(it, paper.kind) + ".jpg", { type: "image/jpeg" }); });
+      });
+    });
+  }
+  function canShareFiles(files){
+    try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: files || [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); }
+    catch (e){ return false; }
+  }
+
+  /* L'unique porte vers la feuille de partage, à appeler pendant l'appui.
+     Renoncer n'est pas une erreur ; et l'app ne sait pas si l'envoi a eu lieu,
+     elle n'en dit donc rien. */
+  var shareBusy = false;
+  function share(data, failed){
+    if (shareBusy) return;
+    shareBusy = true;
+    function done(err){
+      shareBusy = false;
+      if (err && err.name !== "AbortError" && err.name !== "InvalidStateError") failed();
+    }
+    try { navigator.share(data).then(function(){ done(); }, function(e){ done(e || {}); }); }
+    catch (e){ done(e || {}); }
+  }
+  function shareWords(text, where){
+    if (!navigator.share){ copyText(text, where, "Le partage ne marche pas ici : texte copié"); return; }
+    share({ text: text }, function(){
+      toast("Le partage ne marche pas ici.", "Copier", function(){ copyText(text, where); });
+    });
+  }
+
+  /* Un bouton par document affiché, avec ses propres fichiers : ouvrir une
+     autre fiche oublie ceux de la précédente. */
+  var shareJobs = {};
+  function dropShare(slot){
+    var old = shareJobs[slot];
+    if (old){ old.dead = true; old.files = null; clearTimeout(old.timer); }
+    shareJobs[slot] = null;
+    shareBusy = false;
+  }
+  function addShare(host, slot, cls, it){
+    var papers = sharePapers(it), can = canShareFiles();
+    dropShare(slot);
+    if (!papers.length) return;
+    var what = papers.length > 1 ? "le ticket et la facture" : papers[0].kind === "facture" ? "la facture" : "le ticket";
+    var job = shareJobs[slot] = { dead: false, files: null, late: false, timer: null, since: Date.now() };
+    var b = btn(cls, "", tap, "share"), word = node("span");
+    b.appendChild(word);
+    function paint(){
+      var wait = !job.files && !job.late;
+      var slow = wait && Date.now() - job.since > 180;
+      word.textContent = slow ? "Préparation…" : "Partager";
+      // Lu à voix haute, le bouton dit aussi ce qui part.
+      b.setAttribute("aria-label", slow ? "Préparation…" : "Partager " + what);
+      b.setAttribute("aria-disabled", String(wait));
+    }
+    function save(){ (job.files || []).forEach(function(f){ saveAsset(f, f.name.replace(/\.\w+$/, "")); }); }
+    function sorry(){ toast("Le partage ne marche pas ici.", downloads ? "Enregistrer" : "", save); }
+    function tap(){
+      if (job.files){
+        if (can) share({ files: job.files }, sorry); else sorry();
+      } else if (job.late) toast(navigator.onLine === false
+        ? "Document indisponible hors ligne. Réessaie avec du réseau."
+        : "Document pas encore arrivé sur cet appareil. Réessaie dans un instant.");
+    }
+    function prepare(){
+      Promise.all(papers.map(function(p){ return shareFile(p, it); })).then(function(files){
+        if (job.dead) return;
+        job.files = files;
+        can = can && canShareFiles(files);
+        paint();
+      }, function(){
+        if (job.dead) return;
+        // Absente pour l'instant : on guette son arrivée, sans bloquer le bouton pour toujours.
+        job.late = navigator.onLine === false || Date.now() - job.since > 8000;
+        paint();
+        job.timer = setTimeout(prepare, Math.min(15000, 1000 + (Date.now() - job.since) / 4));
+      });
+    }
+    paint();
+    setTimeout(function(){ if (!job.dead) paint(); }, 200);
+    host.appendChild(b);
+    prepare();
   }
 
   function showDoc(title, hint, text, filename){
@@ -7903,6 +8137,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
     el("btnDlDoc").hidden = !downloads;
     openSheet("shDoc");
   }
+  el("btnShareDoc").addEventListener("click", function(){ if (state.doc) shareWords(state.doc.text, el("docText")); });
   el("btnCopyDoc").addEventListener("click", function(){ if (state.doc) copyText(state.doc.text, el("docText")); });
   el("btnDlDoc").addEventListener("click", function(){
     if (!state.doc || !downloads) return;
@@ -7910,14 +8145,26 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
       .then(function(){ toast("Fichier enregistré"); })
       .catch(function(err){ if (!err || err.code !== "declined") toast("Enregistrement non abouti"); });
   });
-  function copyText(text, fallback){
+  function copyText(text, fallback, said){
     try {
       if (navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(text).then(function(){ toast("Copié"); }, function(){ selectNode(fallback); });
+        navigator.clipboard.writeText(text).then(function(){ toast(said || "Copié"); }, function(){ byHand(); });
         return;
       }
     } catch (e){ /* ignore */ }
-    selectNode(fallback);
+    byHand();
+    // Presse-papiers refusé : le texte affiché est sélectionné ; sans texte affiché, l'ancienne copie.
+    function byHand(){
+      if (fallback){ selectNode(fallback); return; }
+      var t = document.createElement("textarea"), ok = false;
+      t.value = text; t.readOnly = true;
+      t.style.cssText = "position:fixed;top:0;opacity:0;font-size:16px";
+      document.body.appendChild(t);
+      t.select(); t.setSelectionRange(0, text.length);
+      try { ok = document.execCommand("copy"); } catch (e){ /* ignore */ }
+      t.remove();
+      toast(ok ? said || "Copié" : "Copie impossible ici");
+    }
   }
   function selectNode(n){
     if (!n){ toast("Copie impossible ici"); return; }
@@ -8894,8 +9141,10 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
         { h: "Le verdict", p: "En tête, le statut, le compte à rebours et ce qu'il faut savoir maintenant." },
         { h: "Les rappels", p: "Une garantie te prévient 30, 14, 7 et 1 jour avant la fin, puis le jour même : touche un jour pour le couper. Pour les autres fiches, choisis J-30, J-7 ou J-1. Sans choix, c'est le délai par défaut du type.",
           ex: "Garantie d'un ordinateur : coupe J-14 et J-1 pour être prévenu seulement un mois et une semaine avant, puis le jour même." },
+        { h: "Partager", p: "Sous la photo, « Partager » ouvre la feuille de partage du téléphone avec le vrai fichier : Mail, Messages, AirDrop… Le bouton est aussi sous le document en grand. Sans document, « Partager » est dans les options et envoie le nom, le vendeur, la date, le prix et l'échéance ; jamais le n° de série, les notes ni le lien de résiliation. La position GPS d'une photo est retirée. Là où le partage n'existe pas, le bouton propose d'enregistrer le fichier.",
+          ex: "Le SAV demande la facture : ouvre la fiche, « Partager », Mail. Le PDF « facture-darty-lave-linge-2026-03-14.pdf » est joint." },
         { h: "Ajouter à mon agenda", p: "Crée un événement à la date de l'échéance, avec ses alarmes, pour Calendrier d'Apple, Google Agenda ou Outlook." },
-        { h: "Garantie : lettre SAV et annonce de revente", p: "« Lettre SAV » prépare une lettre de mise en œuvre de la garantie légale de conformité, à compléter avec ta panne. « Revendre » rédige une annonce qui met en avant la garantie restante." },
+        { h: "Garantie : lettre SAV et annonce de revente", p: "« Lettre SAV » prépare une lettre de mise en œuvre de la garantie légale de conformité, à compléter avec ta panne. « Revendre » rédige une annonce qui met en avant la garantie restante. « Partager » envoie le texte, « Copier » et « Enregistrer » le gardent." },
         { h: "Abonnement", p: "« Payé — période suivante » note un prélèvement et passe à l'échéance d'après. Avec un lien de résiliation enregistré, le bouton « Résilier » l'ouvre." },
         { h: "Péremption et entretien", p: "« Ouvert aujourd'hui » lance la durée après ouverture ; « Remplacé aujourd'hui » relance l'intervalle d'entretien." },
         { h: "Modifier, archiver, supprimer", p: "Une fiche archivée sort des priorités mais reste consultable. La suppression efface aussi sa photo et sa facture, sans retour." }

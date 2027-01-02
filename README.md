@@ -40,6 +40,13 @@ la garantie légale de conformité**, préremplie et appuyée sur les articles L
 et L.217-7 du code de la consommation ; et une **annonce de revente** qui met en
 avant la garantie restante et la preuve d'achat.
 
+**Partager** ouvre la feuille de partage du téléphone avec le vrai fichier : le PDF
+d'une facture, la photo d'un ticket, ou les deux. Une fiche sans document part en
+quelques lignes de texte (nom, vendeur, date d'achat, prix, échéance), jamais avec le
+n° de série, les notes ou le lien de résiliation. Rien ne passe par un serveur, et la
+position GPS d'une photo est retirée de la copie partagée, sans toucher à l'image. Là
+où le partage n'existe pas, le bouton propose d'enregistrer le fichier, ou copie le texte.
+
 ---
 
 Un **guide d'utilisation** illustré de 31 pages (dossier `guide/`)
@@ -297,7 +304,7 @@ sauvegarde complète est là pour partir avec.
 | `sw.js` | Le service worker : l'app s'ouvre hors ligne, réseau d'abord quand il répond. |
 | `build.py` | Reconstruit `index.html` à partir de `artifact/page.html`. |
 | `confidentialite.html` | La politique de confidentialité et les mentions légales. |
-| `tests/` | Les tests de l'analyseur de tickets et des catégories, sur des tickets fictifs. |
+| `tests/` | Les tests de l'analyseur de tickets, des catégories et du partage, sur des tickets fictifs. |
 | `serve.py` | Un serveur statique, si `file://` coince. |
 | `icon.svg` | Le favicon : le ticket de caisse qui retombe en L, noir ou blanc selon le thème. |
 | `logo/` | Le logo : le L seul (symbole) et le nom complet, une seule couleur, fond transparent. Le « APSE » est en Playfair Display (licence OFL). |
@@ -310,7 +317,7 @@ sauvegarde complète est là pour partir avec.
 Après une modification de `artifact/page.html`, `python3 build.py` régénère
 `index.html`.
 
-Les tests de l'analyseur de tickets et des catégories tournent sans navigateur :
+Les tests de l'analyseur de tickets, des catégories et du partage tournent sans navigateur :
 
 ```bash
 sh tests/run.sh
@@ -329,6 +336,7 @@ Les tickets de `tests/fixtures.js` sont fictifs.
 | Les phrases affichées | `advice` et `shortPhrase` |
 | La lettre SAV | `function savLetter` |
 | L'annonce de revente | `function resaleListing` |
+| Ce qui est partagé, et le nom des fichiers | `sharePapers`, `shareCard`, `paperName` |
 | Les consignes de lecture des tickets | les variables `RULES` et `SHAPE` |
 
 ---
@@ -339,7 +347,8 @@ Les tickets de `tests/fixtures.js` sont fictifs.
   d'un petit programme hébergé chez Cloudflare, qui ne reçoit que des textes
   chiffrés. Sur iPhone, il faut iOS 16.4 et Lapse sur l'écran d'accueil. Elles
   demandent un compte en ligne.
-- **Pas de partage entre plusieurs personnes.**
+- **Pas d'inventaire commun à plusieurs personnes.** « Partager » envoie un document,
+  pas un accès aux fiches.
 - **L'agenda n'est pas synchronisé.** Le fichier `.ics` est une photo à l'instant
   de l'export ; une fiche modifiée ensuite se réexporte.
 - **Quatre pages de PDF lues** au plus.
