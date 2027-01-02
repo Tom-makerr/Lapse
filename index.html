@@ -8663,6 +8663,7 @@ label.f select,#lapseAuth select{appearance:none;-webkit-appearance:none;padding
           err.textContent = c === "soi" ? "C'est ton adresse"
             : c === "inconnue" ? "Cette adresse ne peut pas recevoir de partage. La personne doit avoir un compte Lapse, confirmer son e-mail et ouvrir la dernière version de l'app."
             : c === "trop lourd" ? "Ce document est trop lourd pour être partagé"
+            : c === "limite" ? "Tu as atteint la limite de 20 partages par jour. Réessaie demain."
             : offLine(e) ? NO_NET : "Ça n'a pas abouti : réessaie dans un instant";
         });
       });

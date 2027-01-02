@@ -12,6 +12,7 @@ const PUSHES = 8;             // par minute : la formule gratuite limite le calc
 const CALLS = 45;
 const MAX_SUBS = 10, MAX_DAYS = 300, MAX_TEXT = 3800, MAX_BODY = 600000;
 const SHARES = 20;            // notifications de partage par jour et par expéditeur
+const PER_MINUTE = 30, PER_DAY = 500;   // demandes par compte ; l'app en fait quelques-unes par jour
 const FORGET = 400;           // jours sans nouvelles d'un compte avant d'oublier ses rappels
 const HOUR = 9, ZONE = "Europe/Paris";
 // Le texte affiché est écrit dans sw.js : l'expéditeur ne choisit rien.
@@ -70,12 +71,20 @@ function shift(iso, n) {
   const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+/* Une demande de plus pour ce compte, si ses limites le permettent. Une demande
+   refusée n'écrit rien. Les effacements ne passent pas ici : retirer un
+   téléphone ou supprimer son compte doit toujours marcher. */
+async function allowed(db, uid, today) {
+  const row = await db.prepare("INSERT INTO requetes (uid, minute, m, jour, n) VALUES (?1, ?2, 1, ?3, 1) ON CONFLICT (uid) DO UPDATE SET m=CASE WHEN minute=?2 THEN m+1 ELSE 1 END, minute=?2, n=CASE WHEN jour=?3 THEN n+1 ELSE 1 END, jour=?3 WHERE (minute<>?2 OR m<?4) AND (jour<>?3 OR n<?5) RETURNING n")
+    .bind(uid, Math.floor(Date.now() / 60000), today, PER_MINUTE, PER_DAY).first();
+  return !!row;
+}
 async function answer(req, env, who, ctx, tools) {
   const path = new URL(req.url).pathname, db = env.DB, today = parisNow().day;
   const uid = await who((req.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
   if (!uid) return 401;
 
-  // Le compteur de partages du jour reste jusqu'au lendemain : l'effacer ici remettrait la limite à zéro.
+  // Les compteurs du jour restent jusqu'au lendemain : les effacer ici remettrait les limites à zéro.
   if (req.method === "DELETE" && path === "/compte") {
     await db.batch([db.prepare("DELETE FROM appareils WHERE uid=?").bind(uid), db.prepare("DELETE FROM comptes WHERE uid=?").bind(uid)]);
     return 204;
@@ -85,6 +94,7 @@ async function answer(req, env, who, ctx, tools) {
     return 204;
   }
   if (req.method !== "PUT") return 404;
+  if (!await allowed(db, uid, today)) return 429;
   if (+(req.headers.get("Content-Length") || 0) > MAX_BODY) return 413;
   const text = await req.text();
   if (text.length > MAX_BODY) return 413;
@@ -218,7 +228,8 @@ export async function forget(env, today) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM appareils WHERE uid IN (SELECT uid FROM comptes WHERE vu<?)").bind(old),
     env.DB.prepare("DELETE FROM comptes WHERE vu<?").bind(old),
-    env.DB.prepare("DELETE FROM envois WHERE jour<?").bind(today)
+    env.DB.prepare("DELETE FROM envois WHERE jour<?").bind(today),
+    env.DB.prepare("DELETE FROM requetes WHERE jour<?").bind(today)
   ]);
 }
 

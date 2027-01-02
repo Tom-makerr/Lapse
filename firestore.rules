@@ -43,6 +43,29 @@ service cloud.firestore {
       allow delete: if request.auth != null && myCard(h);
     }
 
+    /* Vingt partages par jour et par compte. Le compteur avance dans la même écriture
+       que le partage, et porte son numéro : un partage sans compteur est refusé, et un
+       compteur ne sert qu'une fois. Il ne s'efface pas, sinon la limite repartirait à zéro. */
+    function quota() { return /databases/$(database)/documents/quotas/$(request.auth.uid); }
+    function counted(id) {
+      return getAfter(quota()).data.dernier == id
+        && (!exists(quota()) || get(quota()).data.dernier != id);
+    }
+    match /quotas/{uid} {
+      function fresh() { return request.resource.data.n == 1 && request.resource.data.debut == request.time; }
+      function shaped() {
+        return only(['n', 'debut', 'dernier']) && request.resource.data.n is int
+          && request.resource.data.dernier is string && request.resource.data.dernier.size() <= 40
+          && existsAfter(/databases/$(database)/documents/partages/$(request.resource.data.dernier));
+      }
+      allow get: if me(uid);
+      allow create: if me(uid) && shaped() && fresh();
+      allow update: if me(uid) && shaped() && request.resource.data.dernier != resource.data.dernier
+        && ((request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 20
+             && request.resource.data.debut == resource.data.debut)
+          || (fresh() && request.time > resource.data.debut + duration.value(1, 'd')));
+    }
+
     match /partages/{id} {
       function boxed(b, max) {
         return b.keys().hasOnly(['e', 'iv']) && b.e is string && b.e.size() < max && b.iv is string && b.iv.size() == 16;
@@ -68,7 +91,8 @@ service cloud.firestore {
         && request.resource.data.cree == request.time
         && request.resource.data.eph is string && request.resource.data.eph.size() == 88
         && boxed(request.resource.data.nom, 2000) && boxed(request.resource.data.fiche, 30000)
-        && request.resource.data.n is int && request.resource.data.n > 0 && request.resource.data.n <= 24;
+        && request.resource.data.n is int && request.resource.data.n > 0 && request.resource.data.n <= 24
+        && counted(id);
       // L'expéditeur envoie ou annule ; le destinataire accepte ou refuse. Personne ne touche au reste.
       allow update: if (me(resource.data.de) && (turns(['envoi'], ['attente']) || turns(['envoi', 'attente'], ['annule'])))
         || (me(resource.data.a) && !late(resource.data) && turns(['attente'], ['accepte', 'refuse']));

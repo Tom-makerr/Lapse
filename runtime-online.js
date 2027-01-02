@@ -1219,6 +1219,27 @@
   }
   function scrap(ref, n) { return Promise.all([dropParts(ref, n), ref.delete()]); }
 
+  /* Le partage et son compteur partent ensemble : firestore.rules refuse l'un sans
+     l'autre. Vingt partages, puis il faut que vingt-quatre heures soient passées
+     depuis le premier ; c'est l'horloge du serveur qui le dit, pas celle du téléphone. */
+  var SHARES = 20;
+  function book(ref, d) {
+    var q = fs.collection("quotas").doc(me.uid), seen = false, full = false;
+    return fs.runTransaction(function (t) {
+      return t.get(q).then(function (s) {
+        var v = s.exists ? s.data() : null;
+        seen = true; full = !!v && v.n >= SHARES;
+        t.set(q, v && !full ? { n: v.n + 1, debut: v.debut, dernier: ref.id } : { n: 1, debut: stamp(), dernier: ref.id });
+        t.set(ref, d);
+      });
+    }).catch(function (e) {
+      if (gone(e) && full) throw fail("limite");
+      // Les règles en ligne ne connaissent pas encore le compteur : comme avant.
+      if (gone(e) && !seen) return ref.set(d);
+      throw e;
+    });
+  }
+
   /* list : [{ slot: "receipt" | "receiptPdf", file: Blob }], déjà sans position. */
   function send(email, card, list, item) {
     var to = String(email || "").trim().toLowerCase(), ref = null, who = null, n = 0, begun = false;
@@ -1250,7 +1271,7 @@
         n = parts.length;
         return Promise.all([lockText(k, "fiche", { card: card, pieces: pieces }), lockText(k, "nom", (acc.first + " " + acc.last).trim())]).then(function (b) {
           begun = true;
-          return landed([ref.set({ de: me.uid, mail: me.email, a: who.uid, etat: "envoi", cree: stamp(), eph: K.b64(r[1]), nom: b[1], fiche: b[0], n: n })], 30000);
+          return landed([book(ref, { de: me.uid, mail: me.email, a: who.uid, etat: "envoi", cree: stamp(), eph: K.b64(r[1]), nom: b[1], fiche: b[0], n: n })], 30000);
         }).then(function () {
           return landed(parts.map(function (u, i) { return ref.collection("parts").doc(String(i)).set({ d: Bytes.fromUint8Array(u) }); }), 45000);
         });
